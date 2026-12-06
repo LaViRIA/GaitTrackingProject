@@ -114,14 +114,14 @@ def print_top_n(results: list[dict], n: int = 10):
     sorted_results = sorted(results, key=lambda r: r["mean_error"])
 
     print(f"\n{'═' * 120}")
-    print(f"  ✅ Top-{n} BEST hyperparameter combinations")
+    print(f"  Top-{n} BEST hyperparameter combinations")
     print(f"{'═' * 120}")
     _print_table_header()
     for i, r in enumerate(sorted_results[:n]):
         _print_table_row(i + 1, r)
     print(f"{'═' * 120}")
 
-    print(f"\n  ❌ Bottom-{n} WORST combinations")
+    print(f"\n  Bottom-{n} WORST combinations")
     print(f"{'─' * 120}")
     _print_table_header()
     for i, r in enumerate(sorted_results[-n:]):
@@ -215,7 +215,7 @@ def plot_trend_lines(results: list[dict], output_dir: Path):
     plt.tight_layout()
     fig.savefig(output_dir / "trend_lines.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ Trends saved: {output_dir / 'trend_lines.png'}")
+    print(f"  Trends saved: {output_dir / 'trend_lines.png'}")
 
 
 # ─────────────────────────────────────────────────────────────
@@ -262,7 +262,7 @@ def plot_box_plots(results: list[dict], output_dir: Path):
     plt.tight_layout()
     fig.savefig(output_dir / "box_plots.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ Box plots saved: {output_dir / 'box_plots.png'}")
+    print(f"  Box plots saved: {output_dir / 'box_plots.png'}")
 
 
 # ─────────────────────────────────────────────────────────────
@@ -327,7 +327,7 @@ def plot_pairwise_heatmaps(results: list[dict], output_dir: Path):
         fname = f"heatmap_{param_x}_vs_{param_y}.png"
         fig.savefig(output_dir / fname, dpi=200, bbox_inches="tight")
         plt.close(fig)
-        print(f"  ✓ Heatmap saved: {fname}")
+        print(f"  Heatmap saved: {fname}")
 
 
 # ─────────────────────────────────────────────────────────────
@@ -384,7 +384,7 @@ def sensitivity_analysis(results: list[dict], output_dir: Path):
     plt.tight_layout()
     fig.savefig(output_dir / "sensitivity_analysis.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ Sensitivity saved: {output_dir / 'sensitivity_analysis.png'}")
+    print(f"  Sensitivity saved: {output_dir / 'sensitivity_analysis.png'}")
 
     return sorted_importance
 
@@ -456,7 +456,7 @@ def plot_summary_table(results: list[dict], output_dir: Path, n: int = 15):
     plt.tight_layout()
     fig.savefig(output_dir / "summary_table.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ Summary table saved: {output_dir / 'summary_table.png'}")
+    print(f"  Summary table saved: {output_dir / 'summary_table.png'}")
 
 
 # ─────────────────────────────────────────────────────────────
@@ -493,7 +493,7 @@ def plot_error_distribution(results: list[dict], output_dir: Path):
     plt.tight_layout()
     fig.savefig(output_dir / "error_distribution.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ Distribution saved: {output_dir / 'error_distribution.png'}")
+    print(f"  Distribution saved: {output_dir / 'error_distribution.png'}")
 
 
 # ─────────────────────────────────────────────────────────────
@@ -504,7 +504,7 @@ def print_best_combination(results: list[dict]):
     best = min(results, key=lambda r: r["mean_error"])
 
     print(f"\n{'═' * 60}")
-    print(f"  🏆 BEST COMBINATION FOUND")
+    print(f"  BEST COMBINATION FOUND")
     print(f"{'═' * 60}")
     print(f"  Cut-off frequency:          {best['cutoff_freq']} Hz")
     print(f"  Filter order:               {best['filter_order']}")
@@ -549,7 +549,7 @@ def plot_filter_comparison(results: list[dict], output_dir: Path):
             ekf_errs.append(filters["ekf"])
 
     if not madgwick_errs:
-        print("  ⚠ No comparable Madgwick vs EKF pairs")
+        print("  WARNING: No comparable Madgwick vs EKF pairs")
         return
 
     madgwick_errs = np.array(madgwick_errs)
@@ -592,7 +592,7 @@ def plot_filter_comparison(results: list[dict], output_dir: Path):
     plt.tight_layout()
     fig.savefig(output_dir / "filter_comparison.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ Filter comparison: {output_dir / 'filter_comparison.png'}")
+    print(f"  Filter comparison: {output_dir / 'filter_comparison.png'}")
 
 
 # ─────────────────────────────────────────────────────────────
@@ -611,7 +611,7 @@ def analyze_filter_differences(results: list[dict], output_dir: Path):
 
     filters = sorted(set(r["fusion_filter"] for r in results))
     if len(filters) < 2:
-        print("  ⚠ There is only one fusion-filter type; nothing to compare.")
+        print("  WARNING: There is only one fusion-filter type; nothing to compare.")
         return
 
     # ── Descriptive statistics per filter ──
@@ -637,7 +637,7 @@ def analyze_filter_differences(results: list[dict], output_dir: Path):
 
     # ── Console report ──
     print(f"\n{'═' * 80}")
-    print(f"  📊 DETAILED ANALYSIS: DIFFERENCES PER FUSION FILTER")
+    print(f"  DETAILED ANALYSIS: DIFFERENCES PER FUSION FILTER")
     print(f"{'═' * 80}")
 
     print(f"\n  {'Metric':<30}", end="")
@@ -747,7 +747,7 @@ def analyze_filter_differences(results: list[dict], output_dir: Path):
     param_comparison = {}  # For the plot
     for param in numeric_params:
         values = sorted(set(str(r[param]) for r in results))
-        print(f"\n  📌 {param}:")
+        print(f"\n  {param}:")
         param_comparison[param] = {"values": values, "filter_means": {}}
         for f in filters:
             param_comparison[param]["filter_means"][f] = []
@@ -960,7 +960,7 @@ def analyze_filter_differences(results: list[dict], output_dir: Path):
     plt.tight_layout()
     fig.savefig(output_dir / "filter_fusion_differences.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ Filter difference analysis: {output_dir / 'filter_fusion_differences.png'}")
+    print(f"  Filter difference analysis: {output_dir / 'filter_fusion_differences.png'}")
 
 
 # ─────────────────────────────────────────────────────────────
@@ -974,11 +974,11 @@ if __name__ == "__main__":
         csv_path = DEFAULT_CSV
 
     if not csv_path.exists():
-        print(f"❌ File not found: {csv_path}")
+        print(f"ERROR: File not found: {csv_path}")
         print(f"   Usage: python {Path(__file__).name} [path/to/file.csv]")
         sys.exit(1)
 
-    print(f"\n📂 Reading: {csv_path}")
+    print(f"\nReading: {csv_path}")
 
     # 1. Read the data
     results = read_csv(csv_path)
@@ -993,7 +993,7 @@ if __name__ == "__main__":
     best = print_best_combination(results)
 
     # 4. Generate visualizations
-    print("\n🎨 Generating visualizations...")
+    print("\nGenerating visualizations...")
     plot_trend_lines(results, OUTPUT_DIR)
     plot_box_plots(results, OUTPUT_DIR)
     plot_pairwise_heatmaps(results, OUTPUT_DIR)
@@ -1003,7 +1003,7 @@ if __name__ == "__main__":
     plot_summary_table(results, OUTPUT_DIR, n=15)
 
     # 5. Detailed analysis of the differences per fusion filter
-    print("\n🔬 Analysing the differences between fusion filters...")
+    print("\nAnalysing the differences between fusion filters...")
     analyze_filter_differences(results, OUTPUT_DIR)
 
-    print(f"\n✅ Analysis complete. Results saved to: {OUTPUT_DIR.resolve()}")
+    print(f"\nAnalysis complete. Results saved to: {OUTPUT_DIR.resolve()}")

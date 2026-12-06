@@ -748,7 +748,7 @@ if __name__ == "__main__":
 
     # Best combination on train
     best = min(all_results, key=lambda r: r["mean_error"])
-    print(f"\n✓ BEST COMBINATION (train):")
+    print(f"\nBEST COMBINATION (train):")
     print(f"  Cut-off frequency:          {best['cutoff_freq']} Hz")
     print(f"  Filter order:               {best['filter_order']}")
     print(f"  PCA percentile:             {best['pca_percentile']}%")

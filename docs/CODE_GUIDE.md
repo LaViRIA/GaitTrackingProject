@@ -1,11 +1,11 @@
-# 📚 Code guide: GaitTrackingProject
+# Code guide: GaitTrackingProject
 > **Motion-capture (MoCap) system and 3D kinematic reconstruction of human gait based on IMUs and deep learning.**
 
 All commands are run from the repository root. The models live in the `models/` package and are launched with `python -m models.<name>`.
 
 ---
 
-## 🧭 1. Project overview and architecture
+## 1. Project overview and architecture
 
 The goal of the project is to reconstruct the 3D pose and the global trajectory of human lower-limb gait using only **4 inertial sensors (IMUs)** worn on the body (right thigh `RF`, left thigh `LF`, right shank `RT`, left shank `LT`) and **3 anthropometric measurements** (femur length, tibia length and hip width).
 
@@ -19,24 +19,24 @@ The project has two main branches:
 
 ---
 
-## 🗺️ 2. Data flow and relationship between scripts
+## 2. Data flow and relationship between scripts
 
 ```mermaid
 flowchart TD
-    subgraph Data ["📂 Input data (captures)"]
+    subgraph Data ["Input data (captures)"]
         IMU["mcd-*.csv (24 IMU channels + anthropometry)"]
         ARUCO["arUcos-*.csv (ground-truth 3D positions)"]
         SPLIT["data_split.json\n(generate_split.py)"]
     end
 
-    subgraph Analytical ["⚙️ 1. Analytical pipeline"]
+    subgraph Analytical ["1. Analytical pipeline"]
         P_ALL["process_all.py\n(Madgwick/EKF + PCA + forward kinematics)"]
         EXP_MAT["experiment_matrix.py\n(grid search over 9 hyperparameters)"]
         ANA_RES["analyze_results.py\n(heatmaps, boxplots, sensitivity)"]
         P_ALL --> EXP_MAT --> ANA_RES
     end
 
-    subgraph Neural_Seq ["🧠 2. Sequence networks (models/)"]
+    subgraph Neural_Seq ["2. Sequence networks (models/)"]
         NN_TCN["nn_tcn_lite.py\n(dilated TCN Lite)"]
         NN_MULTI["nn_transformer_multitask.py\n(CNN1D + BiLSTM + Transformer)"]
         NN_TTL["nn_ttl_lite.py\n(TCN + Transformer hybrid)"]
@@ -44,12 +44,12 @@ flowchart TD
         NN_TCN --> EXP_TCN
     end
 
-    subgraph Neural_Mod ["🧩 3. Modular / static networks (models/)"]
+    subgraph Neural_Mod ["3. Modular / static networks (models/)"]
         PIVOT_NET["nn_pivot_classifier.py\n(GaitStaticPivotNet: stance detection)"]
         STATIC_NET["nn_static_pivot.py\n(GaitStaticNet: pose relative to the pivot foot)"]
     end
 
-    subgraph Eval ["📊 4. Evaluation and figures"]
+    subgraph Eval ["4. Evaluation and figures"]
         EVAL_FULL["evaluate_full_neural_vs_analytical.py\n(full 3D + odometry comparison)"]
         FIGS["generate_manuscript_figures.py\n(manuscript figures)"]
         EVAL_FULL --> FIGS
@@ -71,11 +71,11 @@ flowchart TD
 
 ---
 
-## 📖 3. Details of each code file
+## 3. Details of each code file
 
-### 🟢 1. Analytical pipeline and classical processing
+### 1. Analytical pipeline and classical processing
 
-#### 📄 `process_all.py`
+#### `process_all.py`
 * **What is it?** The main script of the **traditional analytical pipeline**, and the base library imported by all the other scripts (file reading, filtering, kinematics and metrics).
 * **What does it do, step by step?**
   1. **Reading and filtering:** reads the `mcd-*.csv` and `arUcos-*.csv` files. Applies a zero-phase Butterworth low-pass filter (`filtfilt`) to the inertial readings.
@@ -96,14 +96,14 @@ flowchart TD
      - Accumulated global displacement error.
   6. **Animation/visualization:** includes an `animation()` function to render the analytical skeleton vs ArUco in 3D.
 
-#### 📄 `generate_split.py`
+#### `generate_split.py`
 * **What does it do?** Generates `data_split.json` with the fixed split of subjects into training / validation / test. All the models and experiment matrices use this file so that the comparison is fair.
 
 ---
 
-### 🧪 2. Parameter optimization and statistical analysis
+### 2. Parameter optimization and statistical analysis
 
-#### 📄 `experiment_matrix.py`
+#### `experiment_matrix.py`
 * **What is it?** Grid-search script that optimizes the 9 key hyperparameters of the analytical pipeline (`process_all.py`).
 * **What does it evaluate?**
   1. Butterworth cut-off frequency (`CUTOFF_FREQS`: [7, 9, 11, 13] Hz).
@@ -119,10 +119,10 @@ flowchart TD
 * **Selected configuration** (`DEFAULT_VALS`): 9 Hz, order 6, 20th percentile, Madgwick gain 0.02, Slerp clip 0.5 (fixed midpoint), 100 calibration samples, Madgwick, pivot threshold 0.005 m, swing threshold 0.3 rad/s.
 * **Output:** runs the combinations with parallel processing (`multiprocessing.Pool`) and saves the results to `Results/experiment_matrix/experiment_matrix.csv`.
 
-#### 📄 `analyze_results.py`
+#### `analyze_results.py`
 * **What does it do?** Reads the CSV of `experiment_matrix.py` and produces heatmaps, boxplots and a sensitivity analysis in `Results/analysis/`.
 
-#### 📄 `experiment_matrix_tcn.py`
+#### `experiment_matrix_tcn.py`
 * **What is it?** Experiment matrix and grid search for the **TCN Lite** neural network (`models/nn_tcn_lite.py`).
 * **Hyperparameters explored** in the committed results (`experiment_matrix_tcn.csv`, 42 runs). The search varied one factor (or the two subject counts together) at a time around lr 5e-4, batch 24, window 50, stride 3:
   1. `lr`: learning rate (`5e-5, 1e-4, 5e-4, 1e-3, 5e-3`).
@@ -140,56 +140,56 @@ flowchart TD
 
 ---
 
-### 🧠 3. Deep-learning models (`models/`)
+### 3. Deep-learning models (`models/`)
 
 All checkpoints are stored in `nn-results/<type>/checkpoints/`.
 
-#### 📄 `models/nn_tcn_lite.py`
+#### `models/nn_tcn_lite.py`
 * **Architecture:** `GaitMultiTaskNetTCN` = **non-causal dilated TCN backbone (Temporal Convolutional Network, symmetric padding)** with residual connections and a multi-task head (3D pose + pelvic displacement).
 * **Purpose:** complete, continuous 3D kinematic reconstruction of the lower limbs with low latency and high temporal efficiency. It is the model proposed in the manuscript.
 * **Outputs:** 3D pose of 6 joints (18 values) + frame-to-frame translation `[dx, dy, dz]`.
 * **Output directory:** `nn-results/tcn_lite/` (checkpoints in `nn-results/tcn_lite/checkpoints/best_tcn_lite.pt`).
 
-#### 📄 `models/nn_ttl_lite.py`
+#### `models/nn_ttl_lite.py`
 * **Architecture:** `GaitMultiTaskNetTTLLite` = hybrid of **TCN + BiLSTM + Transformer Lite**.
 * **Purpose:** combines the fast local feature extraction of the TCN with the long-range temporal attention of the Transformer.
 * **Output directory:** `nn-results/ttl_lite/` (checkpoints in `nn-results/ttl_lite/checkpoints/best_ttl_lite.pt`).
 
-#### 📄 `models/nn_transformer_multitask.py`
+#### `models/nn_transformer_multitask.py`
 * **Architecture:** `GaitMultiTaskNet` = **Conv1D** + **BiLSTM** + **Transformer encoder** (self-attention) + multi-task linear heads.
 * **Multi-task physical loss (`deep_multitask_loss`):** pose, displacement, accumulated trajectory, bone lengths, height above the ground and temporal smoothness.
 * **Output directory:** `nn-results/transformer_multitask/` (checkpoints in `nn-results/transformer_multitask/checkpoints/best_multitask_model_trans.pt`).
 
-#### 📄 `models/nn_pivot_classifier.py`
+#### `models/nn_pivot_classifier.py`
 * **Architecture:** `GaitStaticPivotNet` (deep MLP) and `GaitTCNPivotNet` (1D TCN).
 * **Purpose:** determine at every instant which foot is the stance pivot (1 = right, 0 = left) from the IMU readings.
 * **Output directory:** `nn-results/pivot_classifier/` (checkpoints in `nn-results/pivot_classifier/checkpoints/best_pivot_classifier.pt`).
 
-#### 📄 `models/nn_static_pivot.py`
+#### `models/nn_static_pivot.py`
 * **Architecture:** `GaitStaticNet` = dense residual MLP centred on the current pivot foot.
 * **Purpose:** predicts the 6 joints anchored to the stance foot, for a step-by-step cumulative global reconstruction.
 * **Output directory:** `nn-results/static_pivot/` (checkpoints in `nn-results/static_pivot/checkpoints/best_static_model.pt`).
 
 ---
 
-### 📊 4. Evaluation and manuscript figures
+### 4. Evaluation and manuscript figures
 
-#### 📄 `evaluate_full_neural_vs_analytical.py`
+#### `evaluate_full_neural_vs_analytical.py`
 * **What does it do?** The **final benchmarking script of the project**. It runs a rigorous comparison between all the implemented methods:
   1. **Traditional analytical method** (Madgwick + heuristic + kinematics).
   2. **Static modular neural pipeline** (`nn_pivot_classifier` + `nn_static_pivot` + `accumulate_global_trajectory`).
   3. **End-to-end sequence models** (`nn_transformer_multitask`, `nn_tcn_lite`, `nn_ttl_lite`).
 * **Outputs:** produces synchronized 3D animations, plots and tables in `nn-results/full_neural_vs_analytical/`.
 
-#### 📄 `generate_manuscript_figures.py`
+#### `generate_manuscript_figures.py`
 * **What does it do?** Reuses the evaluation of `evaluate_full_neural_vs_analytical.py` and produces the final figures (PNG/PDF) in `v2_manuscript/figures/`. It keeps a cache (`eval_cache.pkl`) to avoid repeating the evaluation.
 
-#### 📄 `benchmark_timing.py` and `reproducibility/`
+#### `benchmark_timing.py` and `reproducibility/`
 * **What do they do?** `benchmark_timing.py` measures the execution time of the networks and of the analytical pipeline. The `reproducibility/` folder contains the scripts to reproduce the evaluation, the multi-seed retraining and the timing; see [`reproducibility/README.md`](../reproducibility/README.md).
 
 ---
 
-## ⚡ 4. Summary table: "which script should I use?"
+## 4. Summary table: "which script should I use?"
 
 | If you want to... | Example command | Output folder / checkpoints |
 | :--- | :--- | :--- |

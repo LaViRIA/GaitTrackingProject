@@ -304,12 +304,12 @@ def resolve_window_size(cli_value, ckpt: dict, label: str) -> int:
         ws = cli_value
         if "window_size" in config and config["window_size"] != cli_value:
             print(
-                f"  ⚠️ {label}: window {cli_value} differs from the training one "
+                f"  WARNING: {label}: window {cli_value} differs from the training one "
                 f"({config['window_size']})"
             )
     else:
         ws = config.get("window_size", DEFAULT_TRAIN_WINDOW_SIZE)
-    print(f"  ✓ {label}: inference window = {ws}")
+    print(f"  {label}: inference window = {ws}")
     return ws
 
 
@@ -327,7 +327,7 @@ def load_pivot_model(ckpt_path: Path):
     w8_shape = state_dict["net.8.weight"].shape
 
     hidden_layers = [w0_shape[0], w4_shape[0], w8_shape[0]]
-    print(f"  ✓ Loading PivotNet with hidden layers: {hidden_layers}")
+    print(f"  Loading PivotNet with hidden layers: {hidden_layers}")
 
     model = GaitStaticPivotNet(hidden_layers=hidden_layers).to(DEVICE)
     model.load_state_dict(state_dict)
@@ -351,7 +351,7 @@ def load_pose_model(ckpt_path: Path):
     w8_shape = state_dict["net.8.weight"].shape
 
     hidden_layers = [w0_shape[0], w4_shape[0], w8_shape[0]]
-    print(f"  ✓ Loading PoseNet with hidden layers: {hidden_layers}")
+    print(f"  Loading PoseNet with hidden layers: {hidden_layers}")
 
     model = GaitStaticNet(hidden_layers=hidden_layers).to(DEVICE)
     model.load_state_dict(state_dict)
@@ -555,7 +555,7 @@ def plot_trajectory_2d_and_bars(
     save_path = save_dir / "global_trajectory_and_error.png"
     fig.savefig(save_path, dpi=200, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ Trajectory and global error plots saved to: {save_path}")
+    print(f"  Trajectory and global error plots saved to: {save_path}")
 
 
 def save_global_comparison_animation(
@@ -711,11 +711,11 @@ def save_global_comparison_animation(
 
     ani = animation.FuncAnimation(fig, update, frames=n_frames, interval=50)
     print(
-        f"\n  🎥 Generating 3D GIF animation with global displacement ({n_frames} frames)..."
+        f"\n  Generating 3D GIF animation with global displacement ({n_frames} frames)..."
     )
     ani.save(save_path, writer="pillow", fps=20)
     plt.close(fig)
-    print(f"  ✓ Animation with displacement saved to: {save_path}")
+    print(f"  Animation with displacement saved to: {save_path}")
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -777,14 +777,14 @@ def main():
     torch.manual_seed(args.seed)
 
     print("═" * 80)
-    print("  🏃 RECONSTRUCTION AND COMPARISON WITH 3D GLOBAL DISPLACEMENT")
+    print("  RECONSTRUCTION AND COMPARISON WITH 3D GLOBAL DISPLACEMENT")
     print("  (PivotNet + PoseNet + step accumulation vs analytical vs real ArUco)")
     print("═" * 80)
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
     # 1. Load the trained models
-    print("\n  📦 Loading the trained neural networks...")
+    print("\n  Loading the trained neural networks...")
     pivot_model, norm_stats_pivot = load_pivot_model(PIVOT_CKPT_PATH)
     pose_model, norm_stats_pose = load_pose_model(POSE_CKPT_PATH)
 
@@ -841,7 +841,7 @@ def main():
         else 48
     )
     print(
-        f"  ✓ Loading TCN Lite from {tcn_ckpt_path.name} with channels={tcn_ch}, kernels={tcn_k}"
+        f"  Loading TCN Lite from {tcn_ckpt_path.name} with channels={tcn_ch}, kernels={tcn_k}"
     )
     tcn_model = GaitMultiTaskNetTCN(
         input_dim=in_dim_tcn,
@@ -884,7 +884,7 @@ def main():
     )
     head_h_ttl = state_ttl["pose_head.1.weight"].shape[0]
     print(
-        f"  ✓ Loading TTL Lite with TCN={ttl_ch}, LSTM_H={lstm_h_ttl}, "
+        f"  Loading TTL Lite with TCN={ttl_ch}, LSTM_H={lstm_h_ttl}, "
         f"LSTM_L={lstm_l_ttl}, Attn_L={attn_l_ttl}"
     )
     ttl_model = GaitMultiTaskNetTTLLite(
@@ -941,7 +941,7 @@ def main():
         if k.startswith("attention.layers.") and k.endswith(".norm1.weight")
     )
     print(
-        f"  ✓ Loading Transformer with CNN={cnn_ch_trans}, LSTM_H={lstm_hidden_trans}, "
+        f"  Loading Transformer with CNN={cnn_ch_trans}, LSTM_H={lstm_hidden_trans}, "
         f"LSTM_L={lstm_layers_trans}, Attn_L={n_attn_layers_trans}"
     )
     trans_model = GaitMultiTaskNet(
@@ -967,7 +967,7 @@ def main():
     )
 
     # 2. Discover the dataset and split it by subject
-    print("\n  📂 Discovering captures and preparing the test set...")
+    print("\n  Discovering captures and preparing the test set...")
     dataset_path = Path(args.dataset)
     captures_info = discover_captures(dataset_path)
 
@@ -1011,7 +1011,7 @@ def main():
         all_test_files.extend(file_paths_by_subject[subj])
 
     print(
-        f"\n  ⚙️ Running the analytical method in parallel ({len(all_test_files)} captures)..."
+        f"\n  Running the analytical method in parallel ({len(all_test_files)} captures)..."
     )
     process_func = partial(
         process_files,
@@ -1061,7 +1061,7 @@ def main():
 
     test_sample_for_anim = None
 
-    print("\n  🔬 Running inference with displacement accumulation...")
+    print("\n  Running inference with displacement accumulation...")
 
     for subj in test_subjs:
         for cap, (mcd_path, aruco_path) in zip(
@@ -1505,7 +1505,7 @@ def main():
         mpjpe_ana_rel = compute_mpjpe(ana_rel_all, gt_ana_rel_all, percentile=pct)
 
     # --- Relative metrics table ---
-    print(f"\n  📐 METRICS IN RELATIVE SPACE (pelvis at [0, 0, 0]){pct_str}")
+    print(f"\n  METRICS IN RELATIVE SPACE (pelvis at [0, 0, 0]){pct_str}")
     print("  " + "─" * 110)
     print(
         f"     {'Joint':<14}  {'Static(P+P)':>15} {'Oracle(GT Piv)':>15}  {'TCN Lite':>15}  {'TTL Lite':>15}  {'Transformer':>15}  {'Analytical':>12}  {'Winner':>10}"
@@ -1550,7 +1550,7 @@ def main():
     )
 
     if has_ana_rel:
-        print("\n  🏆 RELATIVE IMPROVEMENTS VS ANALYTICAL — RELATIVE SPACE:")
+        print("\n  RELATIVE IMPROVEMENTS VS ANALYTICAL — RELATIVE SPACE:")
         for model_name, mpjpe_dict in [
             ("Static (P+P)", mpjpe_nn_rel),
             ("TCN Lite", mpjpe_tcn_rel),
@@ -1565,7 +1565,7 @@ def main():
     # 5. Print the results
     print()
     print("═" * 85)
-    print(f"  📊 RESULTS WITH 3D GLOBAL DISPLACEMENT (Test Set{pct_str})")
+    print(f"  RESULTS WITH 3D GLOBAL DISPLACEMENT (Test Set{pct_str})")
     print("═" * 85)
     print(
         f"  • PivotNet classification accuracy: {np.mean(all_pivot_acc_nn)*100:.2f}%"
@@ -1656,7 +1656,7 @@ def main():
 
     if has_ana:
         print(
-            "\n  🏆 RELATIVE IMPROVEMENTS VS THE ANALYTICAL METHOD (positive values mean improvement):"
+            "\n  RELATIVE IMPROVEMENTS VS THE ANALYTICAL METHOD (positive values mean improvement):"
         )
 
         def print_improvement(model_name, mpjpe_dict, mae_dict):

@@ -200,7 +200,7 @@ def load_and_cache_dataset(
     """
     print()
     print("═" * W)
-    print("  📂 LOADING AND PRE-PROCESSING THE FULL DATASET IN MEMORY")
+    print("  LOADING AND PRE-PROCESSING THE FULL DATASET IN MEMORY")
     print("═" * W)
     t0 = time.time()
 
@@ -225,7 +225,7 @@ def load_and_cache_dataset(
     elapsed = time.time() - t0
 
     print(
-        f"  ✓ {total_caps} captures processed from {len(available_subjects)} subjects in {elapsed:.2f}s"
+        f"  {total_caps} captures processed from {len(available_subjects)} subjects in {elapsed:.2f}s"
     )
     print(f"  Available subjects: {available_subjects}")
     print("═" * W)
@@ -465,7 +465,7 @@ def generate_analysis_plots(csv_path: Path, output_dir: Path):
 
     print()
     print("═" * W)
-    print(f"  🎨 GENERATING ANALYSIS AND PLOTS ({len(records)} EXPERIMENTS)")
+    print(f"  GENERATING ANALYSIS AND PLOTS ({len(records)} EXPERIMENTS)")
     print("═" * W)
 
     # 1. One-dimensional trend plots
@@ -524,7 +524,7 @@ def generate_analysis_plots(csv_path: Path, output_dir: Path):
     plt.tight_layout()
     fig.savefig(plots_dir / "hyperparam_trends.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ {plots_dir / 'hyperparam_trends.png'}")
+    print(f"  Saved: {plots_dir / 'hyperparam_trends.png'}")
 
     # 2. Heatmap: LR vs Batch Size
     plot_heatmap_2d(
@@ -614,7 +614,7 @@ def plot_heatmap_2d(
     plt.tight_layout()
     fig.savefig(save_path, dpi=300, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ {save_path}")
+    print(f"  Saved: {save_path}")
 
 
 def generate_summary_table_image(records: list[dict], save_path: Path):
@@ -690,7 +690,7 @@ def generate_summary_table_image(records: list[dict], save_path: Path):
     plt.tight_layout()
     fig.savefig(save_path, dpi=300, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ {save_path}")
+    print(f"  Saved: {save_path}")
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -761,7 +761,7 @@ def main():
 
     print()
     print("═" * W)
-    print("  🚀 EXPERIMENT MATRIX: MULTI-TASK TCN LITE NETWORK")
+    print("  EXPERIMENT MATRIX: MULTI-TASK TCN LITE NETWORK")
     print("═" * W)
     print(f"  Mode:              {args.mode.upper()}")
     print(f"  Total runs:        {len(combinations)}")
@@ -822,7 +822,7 @@ def main():
                 )
                 existing_exp_keys.add(key)
         print(
-            f"  ℹ️ Resuming: {len(existing_exp_keys)} experiments already completed."
+            f"  Resuming: {len(existing_exp_keys)} experiments already completed."
         )
 
     csv_file = open(csv_path, "a" if csv_exists else "w", newline="", encoding="utf-8")
@@ -847,13 +847,13 @@ def main():
         )
         if args.skip_existing and combo_key in existing_exp_keys:
             print(
-                f"  ⏭️ [{exp_idx:02d}/{len(combinations):02d}] Skipping already processed combo: {combo}"
+                f"  [{exp_idx:02d}/{len(combinations):02d}] Skipping already processed combo: {combo}"
             )
             continue
 
         print()
         print("─" * W)
-        print(f"  🧪 EXPERIMENT [{exp_idx:02d}/{len(combinations):02d}]")
+        print(f"  EXPERIMENT [{exp_idx:02d}/{len(combinations):02d}]")
         print(
             f"     LR={combo['lr']:.1e} │ Batch={combo['batch_size']} │ Window={combo['window_size']} │ Stride={combo['window_stride']} │ Test={combo['n_test_subjects']} │ Val={combo['n_val_subjects']}"
         )
@@ -879,14 +879,14 @@ def main():
             mpjpe_val = record["test_mpjpe_mean_mm"]
             ate_val = record["test_ate_mean_cm"]
             print(
-                f"     ★ Result: MPJPE = {mpjpe_val:.1f} mm │ ATE = {ate_val:.1f} cm │ Epoch {record['best_epoch']} │ {time.time() - t_exp_0:.1f}s"
+                f"     Result: MPJPE = {mpjpe_val:.1f} mm │ ATE = {ate_val:.1f} cm │ Epoch {record['best_epoch']} │ {time.time() - t_exp_0:.1f}s"
             )
 
             if mpjpe_val < best_global_mpjpe:
                 best_global_mpjpe = mpjpe_val
                 best_global_config = combo
                 print(
-                    f"     🏆 NEW BEST GLOBAL MODEL! MPJPE = {best_global_mpjpe:.1f} mm"
+                    f"     NEW BEST GLOBAL MODEL! MPJPE = {best_global_mpjpe:.1f} mm"
                 )
 
     csv_file.close()
@@ -894,10 +894,10 @@ def main():
 
     print()
     print("═" * W)
-    print(f"  ✅ EXPERIMENT MATRIX COMPLETED IN {total_time / 60:.2f} MINUTES")
+    print(f"  EXPERIMENT MATRIX COMPLETED IN {total_time / 60:.2f} MINUTES")
     if best_global_config:
         print(
-            f"  🏆 Best configuration found: MPJPE = {best_global_mpjpe:.1f} mm"
+            f"  Best configuration found: MPJPE = {best_global_mpjpe:.1f} mm"
         )
         for k, v in best_global_config.items():
             print(f"     • {k:20s}: {v}")

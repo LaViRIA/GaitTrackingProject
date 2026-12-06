@@ -107,7 +107,7 @@ from scipy.signal import find_peaks
 def run_pipeline_evaluation(use_cache: bool = True):
     """Runs inference across the 5 test subjects (20 captures) or loads from cache."""
     if use_cache and CACHE_FILE.exists():
-        print(f"  ✓ Loading evaluation cache from: {CACHE_FILE}")
+        print(f"  Loading evaluation cache from: {CACHE_FILE}")
         with open(CACHE_FILE, "rb") as f:
             data = pickle.load(f)
         return data["trials_data"], data["all_ana"], data["all_tcn"], data["all_static"]
@@ -385,7 +385,7 @@ def run_pipeline_evaluation(use_cache: bool = True):
             },
             f,
         )
-    print(f"  ✓ Cached evaluation data to: {CACHE_FILE}")
+    print(f"  Cached evaluation data to: {CACHE_FILE}")
 
     return trials_data, all_ana_arr, all_tcn_arr, all_static_arr
 
@@ -493,7 +493,7 @@ def plot_fig2_temporal_error(trials_data):
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ Saved Figure 2: {out_png}")
+    print(f"  Saved Figure 2: {out_png}")
 
 
 def plot_fig3_statistical_distribution(
@@ -668,7 +668,7 @@ def plot_fig3_statistical_distribution(
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ Saved Figure 3: {out_png}")
+    print(f"  Saved Figure 3: {out_png}")
 
 
 def plot_fig4_trajectory_and_drift(trials_data):
@@ -819,7 +819,7 @@ def plot_fig4_trajectory_and_drift(trials_data):
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ Saved Figure 4: {out_png}")
+    print(f"  Saved Figure 4: {out_png}")
 
 
 def plot_fig5_biomechanical_and_bland_altman(trials_data):
@@ -953,7 +953,7 @@ def plot_fig5_biomechanical_and_bland_altman(trials_data):
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ Saved Figure 5: {out_png}")
+    print(f"  Saved Figure 5: {out_png}")
 
 
 def plot_fig6_3d_joint_trajectories(trials_data):
@@ -1149,7 +1149,7 @@ def plot_fig6_3d_joint_trajectories(trials_data):
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ Saved Figure 6: {out_png}")
+    print(f"  Saved Figure 6: {out_png}")
 
 
 def compute_biomechanical_metrics(trials_data):
@@ -1282,7 +1282,7 @@ def compute_biomechanical_metrics(trials_data):
     )
 
     print("\n" + "=" * 70)
-    print("  📊 BIOMECHANICAL METRICS (Section 3.3) — held-out test set")
+    print("  BIOMECHANICAL METRICS (Section 3.3) — held-out test set")
     print(f"     {len(trials_data)} trials | 5 subjects | global 3D frame")
     print("=" * 70)
     print("  Right-knee swing-phase flexion peak:")
@@ -1334,7 +1334,7 @@ def main():
     DATASET_PATH = Path(args.dataset)
 
     print("=" * 80)
-    print("  🎨 ERROR FIGURE GENERATOR FOR THE MANUSCRIPT (v2_manuscript)")
+    print("  ERROR FIGURE GENERATOR FOR THE MANUSCRIPT (v2_manuscript)")
     print("  MDPI Sensors format")
     print("=" * 80)
 
@@ -1353,7 +1353,7 @@ def main():
     compute_biomechanical_metrics(trials_data)
 
     print("\n" + "=" * 80)
-    print(f"  ✓ All figures generated successfully in: {OUTPUT_DIR}")
+    print(f"  All figures generated successfully in: {OUTPUT_DIR}")
     print("=" * 80)
 
 

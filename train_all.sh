@@ -7,7 +7,7 @@
 #   ./train_all.sh tcn ttl         # only the given networks
 #
 # Networks: pivot, static, tcn, ttl, trans
-# ⚠ Overwrites the checkpoints in nn-results/<net>/checkpoints/. Make a backup first.
+# WARNING: Overwrites the checkpoints in nn-results/<net>/checkpoints/. Make a backup first.
 
 set -euo pipefail
 
@@ -32,8 +32,8 @@ NETS=("$@")
 mkdir -p "$LOG_DIR"
 for net in "${NETS[@]}"; do
     [ -n "${CMD[$net]:-}" ] || { echo "Unknown network: $net (use: pivot static tcn ttl trans)"; exit 1; }
-    echo "▶ $net: $PYTHON -m ${CMD[$net]} ${COMMON[*]}"
+    echo "> $net: $PYTHON -m ${CMD[$net]} ${COMMON[*]}"
     # shellcheck disable=SC2086
     "$PYTHON" -m ${CMD[$net]} "${COMMON[@]}" > "$LOG_DIR/$net.log" 2>&1
-    echo "  ✓ done (log: $LOG_DIR/$net.log)"
+    echo "  done (log: $LOG_DIR/$net.log)"
 done
