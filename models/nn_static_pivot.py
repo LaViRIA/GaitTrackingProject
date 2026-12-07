@@ -502,7 +502,7 @@ def print_model_summary(model: nn.Module):
     """Print a summary of the MLP model architecture."""
     print()
     print("═" * 80)
-    print("  🧠 STATIC NEURAL NETWORK ARCHITECTURE (GaitStaticNet)")
+    print("  STATIC NEURAL NETWORK ARCHITECTURE (GaitStaticNet)")
     print("═" * 80)
     print(f"  {'Module / Block':<32} │ {'Layer type':<24} │ {'Parameters':>15}")
     print("  " + "─" * 76)
@@ -558,7 +558,7 @@ def plot_training_curves(history: dict, save_dir: Path):
     save_path = save_dir / "training_curves.png"
     fig.savefig(save_path, dpi=200, bbox_inches="tight")
     plt.close(fig)
-    print(f"\n  ✓ Training curves saved to: {save_path}")
+    print(f"\n  Training curves saved to: {save_path}")
 
 
 def train_epoch(model, loader, optimizer, epoch, total_epochs):
@@ -761,10 +761,10 @@ def save_comparison_animation(
 
     n_frames = min(max_frames, len(gt))
     ani = animation.FuncAnimation(fig, update, frames=n_frames, interval=50)
-    print(f"\n  🎥 Generating animation ({n_frames} frames)...")
+    print(f"\n  Generating animation ({n_frames} frames)...")
     ani.save(save_path, writer="pillow", fps=20)
     plt.close(fig)
-    print(f"  ✓ Animation saved to: {save_path}")
+    print(f"  Animation saved to: {save_path}")
 
 
 @torch.no_grad()
@@ -778,7 +778,7 @@ def evaluate_static_model(
     all_ana_predictions = []
     all_ana_targets = []
 
-    print("\n  🔬 Evaluating on the test set and comparing with the analytical method...")
+    print("\n  Evaluating on the test set and comparing with the analytical method...")
 
     for cap, (mcd_path, aruco_path) in zip(test_captures, test_file_paths):
         # Infer NN
@@ -867,9 +867,9 @@ def evaluate_static_model(
     print()
     print("═" * 80)
     title = (
-        "  📊 COMPARATIVE EVALUATION – Test Set (NN vs analytical pipeline)"
+        "  COMPARATIVE EVALUATION – Test Set (NN vs analytical pipeline)"
         if has_ana
-        else "  📊 EVALUATION – Test Set"
+        else "  EVALUATION – Test Set"
     )
     print(title)
     print("═" * 80)
@@ -881,7 +881,7 @@ def evaluate_static_model(
             f"     {'Joint':<14}  {'Neural network (NN)':>20}  {'Analytical pipeline':>20}  {'Winner':>12}"
         )
         print(f"     {'─' * 14}  {'─' * 20}  {'─' * 20}  {'─' * 12}")
-        win_m = "✅ NN" if mpjpe["mean"] < mpjpe_ana["mean"] else "📐 Analytical"
+        win_m = "NN" if mpjpe["mean"] < mpjpe_ana["mean"] else "Analytical"
         print(
             f"     {'General':<14}  {mpjpe['mean']:>18.4f} m  {mpjpe_ana['mean']:>18.4f} m  {win_m:>12}"
         )
@@ -889,7 +889,7 @@ def evaluate_static_model(
             f"     {'General (P95)':<14}  {mpjpe_p95['mean']:>18.4f} m  {'--':>18}    {'--':>12}"
         )
         for name in JOINT_NAMES:
-            win_j = "✅ NN" if mpjpe[name] < mpjpe_ana[name] else "📐 Analytical"
+            win_j = "NN" if mpjpe[name] < mpjpe_ana[name] else "Analytical"
             print(
                 f"     {name:<14}  {mpjpe[name]:>18.4f} m  {mpjpe_ana[name]:>18.4f} m  {win_j:>12}"
             )
@@ -906,7 +906,7 @@ def evaluate_static_model(
             f"     {'Joint':<14}  {'Neural network (NN)':>20}  {'Analytical pipeline':>20}  {'Winner':>12}"
         )
         print(f"     {'─' * 14}  {'─' * 20}  {'─' * 20}  {'─' * 12}")
-        win_mae = "✅ NN" if mae["mean"] < mae_ana["mean"] else "📐 Analytical"
+        win_mae = "NN" if mae["mean"] < mae_ana["mean"] else "Analytical"
         print(
             f"     {'General':<14}  {mae['mean']:>18.4f} m  {mae_ana['mean']:>18.4f} m  {win_mae:>12}"
         )
@@ -914,7 +914,7 @@ def evaluate_static_model(
             f"     {'General (P95)':<14}  {mae_p95['mean']:>18.4f} m  {'--':>18}    {'--':>12}"
         )
         for name in JOINT_NAMES:
-            win_j = "✅ NN" if mae[name] < mae_ana[name] else "📐 Analytical"
+            win_j = "NN" if mae[name] < mae_ana[name] else "Analytical"
             print(
                 f"     {name:<14}  {mae[name]:>18.4f} m  {mae_ana[name]:>18.4f} m  {win_j:>12}"
             )
@@ -931,7 +931,7 @@ def evaluate_static_model(
             f"     {'Joint':<14}  {'Neural network (NN)':>20}  {'Analytical pipeline':>20}  {'Winner':>12}"
         )
         print(f"     {'─' * 14}  {'─' * 20}  {'─' * 20}  {'─' * 12}")
-        win_rmse = "✅ NN" if rmse["mean"] < rmse_ana["mean"] else "📐 Analytical"
+        win_rmse = "NN" if rmse["mean"] < rmse_ana["mean"] else "Analytical"
         print(
             f"     {'General':<14}  {rmse['mean']:>18.4f} m  {rmse_ana['mean']:>18.4f} m  {win_rmse:>12}"
         )
@@ -939,7 +939,7 @@ def evaluate_static_model(
             f"     {'General (P95)':<14}  {rmse_p95['mean']:>18.4f} m  {'--':>18}    {'--':>12}"
         )
         for name in JOINT_NAMES:
-            win_j = "✅ NN" if rmse[name] < rmse_ana[name] else "📐 Analytical"
+            win_j = "NN" if rmse[name] < rmse_ana[name] else "Analytical"
             print(
                 f"     {name:<14}  {rmse[name]:>18.4f} m  {rmse_ana[name]:>18.4f} m  {win_j:>12}"
             )
@@ -954,7 +954,7 @@ def evaluate_static_model(
         imp_mae = ((mae_ana["mean"] - mae["mean"]) / mae_ana["mean"]) * 100
         imp_rmse = ((rmse_ana["mean"] - rmse["mean"]) / rmse_ana["mean"]) * 100
 
-        print("\n  🏆 Global relative improvements (NN vs analytical):")
+        print("\n  Global relative improvements (NN vs analytical):")
         print(f"     • MPJPE: {imp_mpjpe:+.2f}%")
         print(f"     • MAE:   {imp_mae:+.2f}%")
         print(f"     • RMSE:  {imp_rmse:+.2f}%")
@@ -981,7 +981,7 @@ def evaluate_static_model(
         }
     with open(RESULTS_DIR / "final_metrics.json", "w") as f:
         json.dump(final_metrics, f, indent=2)
-    print(f"  ✅ Final metrics saved to: {RESULTS_DIR / 'final_metrics.json'}")
+    print(f"  Final metrics saved to: {RESULTS_DIR / 'final_metrics.json'}")
 
     # Generate the animation for the longest capture of the test set
     if len(all_predictions) > 0:
@@ -1062,7 +1062,7 @@ def main():
         torch.cuda.manual_seed_all(args.seed)
 
     print("═" * 80)
-    print("  🏃 STATIC RECONSTRUCTION (NO SEQUENCE)")
+    print("  STATIC RECONSTRUCTION (NO SEQUENCE)")
     print("═" * 80)
     print(f"  Dataset:       {args.dataset}")
     print(f"  Data split:    {args.data_split}")
@@ -1078,14 +1078,14 @@ def main():
     CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    print("\n  📂 Discovering captures...")
+    print("\n  Discovering captures...")
     captures_info = discover_captures(dataset_path)
 
     if len(captures_info) == 0:
         print("  [ERROR] No files found")
         return
 
-    print("\n  ⚙️ Loading static captures...")
+    print("\n  Loading static captures...")
     subjects_data = {}
     file_paths_by_subject = {}
 
@@ -1110,12 +1110,12 @@ def main():
         filled = int(bar_len * progress)
         bar = "█" * filled + "░" * (bar_len - filled)
         print(
-            f"\r  Loading captures │{bar}│ {idx}/{total_captures} ({progress*100:.1f}%) │ ✓ {success_count} │ ✗ {failed_count}",
+            f"\r  Loading captures │{bar}│ {idx}/{total_captures} ({progress*100:.1f}%) │ ok {success_count} │ failed {failed_count}",
             end="",
             flush=True,
         )
 
-    print(f"\n  ✓ Captures loaded successfully: {success_count}")
+    print(f"\n  Captures loaded successfully: {success_count}")
 
     split_path = Path(args.data_split) if getattr(args, "data_split", None) else None
     if split_path and not split_path.exists():
@@ -1148,14 +1148,14 @@ def main():
                 val_subjs = cand_val
                 test_subjs = cand_test
                 loaded_from_split = True
-                print(f"\n  📊 Dataset split by subject (from {split_path}):")
+                print(f"\n  Dataset split by subject (from {split_path}):")
             else:
                 print(
-                    f"\n  ⚠️ [WARN] The file {split_path} does not contain enough valid subjects. An automatic split will be used."
+                    f"\n  [WARN] The file {split_path} does not contain enough valid subjects. An automatic split will be used."
                 )
         except Exception as e:
             print(
-                f"\n  ⚠️ [WARN] Error reading {split_path}: {e}. An automatic split will be used."
+                f"\n  [WARN] Error reading {split_path}: {e}. An automatic split will be used."
             )
 
     if not loaded_from_split:
@@ -1168,7 +1168,7 @@ def main():
         test_subjs = subjects[-n_test:]
         val_subjs = subjects[-(n_test + n_val) : -n_test]
         train_subjs = subjects[: -(n_test + n_val)]
-        print("\n  📊 Dataset split:")
+        print("\n  Dataset split:")
 
     # Save the split used
     split_record = {
@@ -1198,7 +1198,7 @@ def main():
     )
     print(f"    Test  ({len(test_subjs)} subjects): {test_subjs}")
 
-    print("\n  📦 Preparing tensors (Dataset)...")
+    print("\n  Preparing tensors (Dataset)...")
     train_dataset = GaitStaticDataset(train_caps)
     norm_stats = train_dataset.get_stats()
     val_dataset = GaitStaticDataset(val_caps, stats=norm_stats)
@@ -1253,7 +1253,7 @@ def main():
         if not ckpt_path.exists():
             print(f"  [ERROR] No checkpoint found at {ckpt_path}")
             return
-        print(f"\n  📥 Loading GaitStaticNet from {ckpt_path}")
+        print(f"\n  Loading GaitStaticNet from {ckpt_path}")
         checkpoint = torch.load(ckpt_path, map_location=DEVICE, weights_only=False)
         model.load_state_dict(checkpoint["model_state_dict"])
         if "norm_stats" in checkpoint:
@@ -1283,7 +1283,7 @@ def main():
 
         history = {"train_loss": [], "val_loss": [], "lr": []}
 
-        print("\n  🚀 Starting training...")
+        print("\n  Starting training...")
         t_start = time.time()
         for epoch in range(1, args.epochs + 1):
             t_epoch = time.time()
@@ -1313,7 +1313,7 @@ def main():
                     ckpt_path,
                 )
                 print(
-                    f"\r  Epoch {epoch:3d}/{args.epochs} │ Train: {tr_loss:.4f} │ Val: {val_loss:.4f} ★ │ LR: {current_lr:.1e} │ {elapsed:.1f}s"
+                    f"\r  Epoch {epoch:3d}/{args.epochs} │ Train: {tr_loss:.4f} │ Val: {val_loss:.4f} * │ LR: {current_lr:.1e} │ {elapsed:.1f}s"
                 )
             else:
                 patience_counter += 1
@@ -1331,12 +1331,12 @@ def main():
 
                 if patience_counter >= args.patience:
                     print(
-                        f"\n  ⏹ Early stopping at epoch {epoch} (best epoch: {best_epoch})"
+                        f"\n  Early stopping at epoch {epoch} (best epoch: {best_epoch})"
                     )
                     break
 
         total_time = time.time() - t_start
-        print(f"\n  ✅ Training completed in {total_time / 60:.1f} min")
+        print(f"\n  Training completed in {total_time / 60:.1f} min")
         print(f"  Best validation loss: {best_val_loss:.6f} at epoch {best_epoch}")
 
         # Save the history and plot

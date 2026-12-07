@@ -1,26 +1,26 @@
 ════════════════════════════════════════════════════════════════════════════════
-  🏃 RECONSTRUCTION AND COMPARISON WITH 3D GLOBAL DISPLACEMENT
+  RECONSTRUCTION AND COMPARISON WITH 3D GLOBAL DISPLACEMENT
   (PivotNet + PoseNet + step accumulation vs analytical vs real ArUco)
 ════════════════════════════════════════════════════════════════════════════════
 
-  📦 Loading the trained neural networks...
-  ✓ Loading PivotNet with hidden layers: [16, 8, 8]
-  ✓ Loading PoseNet with hidden layers: [64, 64, 32]
-  ✓ Loading TCN Lite from best_tcn_lite.pt with channels=[8, 16, 32, 32], kernels=[7, 7, 5, 5]
-  ✓ Loading TTL Lite with TCN=[16, 16, 32], LSTM_H=32, LSTM_L=1, Attn_L=2
-  ✓ Loading Transformer with CNN=[4, 8, 16], LSTM_H=12, LSTM_L=3, Attn_L=3
+  Loading the trained neural networks...
+  Loading PivotNet with hidden layers: [16, 8, 8]
+  Loading PoseNet with hidden layers: [64, 64, 32]
+  Loading TCN Lite from best_tcn_lite.pt with channels=[8, 16, 32, 32], kernels=[7, 7, 5, 5]
+  Loading TTL Lite with TCN=[16, 16, 32], LSTM_H=32, LSTM_L=1, Attn_L=2
+  Loading Transformer with CNN=[4, 8, 16], LSTM_H=12, LSTM_L=3, Attn_L=3
 
-  📂 Discovering captures and preparing the test set...
+  Discovering captures and preparing the test set...
     Test subjects (from data_split.json): ['24', '18', '14', '21', '15']
     Test subjects (5): ['24', '18', '14', '21', '15']
 
-  ⚙️ Running the analytical method in parallel (20 captures)...
+  Running the analytical method in parallel (20 captures)...
 
-  🔬 Running inference with displacement accumulation...
+  Running inference with displacement accumulation...
 
   Frames evaluated: P+P/Oracle=7231, TCN=7025, TTL=6525, Trans=6525, Ana=7231
 
-  📐 METRICS IN RELATIVE SPACE (pelvis at [0, 0, 0]) (95th percentile)
+  METRICS IN RELATIVE SPACE (pelvis at [0, 0, 0]) (95th percentile)
   ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
      Joint               Static(P+P)  Oracle(GT Piv)         TCN Lite         TTL Lite      Transformer    Analytical      Winner
      ──────────────  ───────────────  ───────────────  ───────────────  ───────────────  ───────────────  ────────────  ──────────
@@ -33,14 +33,14 @@
      ──────────────  ───────────────  ───────────────  ───────────────  ───────────────  ───────────────  ────────────  ──────────
      GENERAL                0.0774 m         0.0515 m         0.8240 m         0.8240 m         0.8315 m      0.8166 m      Static
 
-  🏆 RELATIVE IMPROVEMENTS VS ANALYTICAL — RELATIVE SPACE:
+  RELATIVE IMPROVEMENTS VS ANALYTICAL — RELATIVE SPACE:
      [Static (P+P)] Relative MPJPE reduction: +90.53%
      [TCN Lite] Relative MPJPE reduction: -0.91%
      [TTL Lite] Relative MPJPE reduction: -0.91%
      [Transformer] Relative MPJPE reduction: -1.82%
 
 ═════════════════════════════════════════════════════════════════════════════════════
-  📊 RESULTS WITH 3D GLOBAL DISPLACEMENT (Test Set (95th percentile))
+  RESULTS WITH 3D GLOBAL DISPLACEMENT (Test Set (95th percentile))
 ═════════════════════════════════════════════════════════════════════════════════════
   • PivotNet classification accuracy: 88.25%
   ────────────────────────────────────────────────────────────────────────────────
@@ -84,7 +84,7 @@
      ──────────────  ───────────────  ───────────────  ───────────────  ───────────────  ───────────────  ────────────  ──────────
      GENERAL                0.1470 m         0.1594 m         0.0401 m         0.0500 m         0.0570 m      0.0749 m         TCN
 
-  🏆 RELATIVE IMPROVEMENTS VS THE ANALYTICAL METHOD (positive values mean improvement):
+  RELATIVE IMPROVEMENTS VS THE ANALYTICAL METHOD (positive values mean improvement):
      [Static network (P+P)]
        • MPJPE error reduction: -107.47%
        • MAE error reduction:   -65.00%
@@ -103,8 +103,8 @@
 
 ═════════════════════════════════════════════════════════════════════════════════════
 ═══════════════════════════════════════════════════════════════════════════════════════════════
-  ✓ Trajectory and global error plots saved to: nn-results/full_neural_vs_analytical/global_trajectory_and_error.png
+  Trajectory and global error plots saved to: nn-results/full_neural_vs_analytical/global_trajectory_and_error.png
 
-  🎥 Generating 3D GIF animation with global displacement (400 frames)...
-  ✓ Animation with displacement saved to: nn-results/full_neural_vs_analytical/global_pipeline_comparison.gif
+  Generating 3D GIF animation with global displacement (400 frames)...
+  Animation with displacement saved to: nn-results/full_neural_vs_analytical/global_pipeline_comparison.gif
 

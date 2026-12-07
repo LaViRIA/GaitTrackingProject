@@ -777,7 +777,7 @@ def print_model_summary(model: nn.Module):
     print()
     print("═" * 80)
     print(
-        "  🧠 MULTI-TASK NEURAL NETWORK ARCHITECTURE (GaitMultiTaskNetTTLLite — TTL Lite)"
+        "  MULTI-TASK NEURAL NETWORK ARCHITECTURE (GaitMultiTaskNetTTLLite — TTL Lite)"
     )
     print("═" * 80)
     print(f"  {'Module / Block':<32} │ {'Layer type':<24} │ {'Parameters':>15}")
@@ -1144,7 +1144,7 @@ def train_multitask_model(
 
     print()
     print("═" * W)
-    print("  🧠 UNIFIED MULTI-TASK TRAINING (Option C)")
+    print("  UNIFIED MULTI-TASK TRAINING (Option C)")
     print("═" * W)
     print(f"  Parameters:        {model.count_parameters():,}")
     print(f"  Train batches:     {len(train_loader)}")
@@ -1198,7 +1198,7 @@ def train_multitask_model(
 
         if patience_counter == 0:
             print(
-                f"\r  Epoch {epoch:3d}/{epochs} │ Train: {tr['total']:.4f} │ Val: {va['total']:.4f} ★ │ LR: {current_lr:.1e} │ {elapsed:.1f}s"
+                f"\r  Epoch {epoch:3d}/{epochs} │ Train: {tr['total']:.4f} │ Val: {va['total']:.4f} * │ LR: {current_lr:.1e} │ {elapsed:.1f}s"
             )
         elif epoch % 10 == 0 or epoch == 1 or epoch == epochs:
             print(
@@ -1207,7 +1207,7 @@ def train_multitask_model(
 
         if patience_counter >= patience:
             print(
-                f"\n  ⏹ Multi-task early stopping at epoch {epoch} (best: {best_epoch})"
+                f"\n  Multi-task early stopping at epoch {epoch} (best: {best_epoch})"
             )
             break
 
@@ -1215,7 +1215,7 @@ def train_multitask_model(
         model.load_state_dict(best_state)
 
     total_time = time.time() - t_start
-    print(f"\n  ✅ Multi-task training completed in {total_time / 60:.1f} min")
+    print(f"\n  Multi-task training completed in {total_time / 60:.1f} min")
     print(f"  Best val loss: {best_val_loss:.6f} (epoch {best_epoch})")
 
     return history
@@ -1705,9 +1705,9 @@ def evaluate_on_captures(
     print()
     print("═" * W)
     title_label = (
-        f"  📊 COMPARATIVE EVALUATION – {label} (NN vs analytical pipeline)"
+        f"  COMPARATIVE EVALUATION – {label} (NN vs analytical pipeline)"
         if has_ana
-        else f"  📊 EVALUATION – {label}"
+        else f"  EVALUATION – {label}"
     )
     print(title_label)
     print("═" * W)
@@ -1721,12 +1721,12 @@ def evaluate_on_captures(
         print(
             f"     {'─' * 14}  {'─' * 10}  {'─' * 10}  {'─' * 16}  {'─' * 16}  {'─' * 9}"
         )
-        win_m = "✅ NN" if mpjpe_p95["mean"] < mpjpe_ana_p95["mean"] else "📐 Analytical"
+        win_m = "NN" if mpjpe_p95["mean"] < mpjpe_ana_p95["mean"] else "Analytical"
         print(
             f"     {'General':<14}  {mpjpe['mean']:>8.4f} m  {mpjpe_p95['mean']:>8.4f} m  {mpjpe_ana['mean']:>14.4f} m  {mpjpe_ana_p95['mean']:>14.4f} m  {win_m:>9}"
         )
         for name in JOINT_NAMES:
-            win_j = "✅ NN" if mpjpe_p95[name] < mpjpe_ana_p95[name] else "📐 Analytical"
+            win_j = "NN" if mpjpe_p95[name] < mpjpe_ana_p95[name] else "Analytical"
             print(
                 f"     {name:<14}  {mpjpe[name]:>8.4f} m  {mpjpe_p95[name]:>8.4f} m  {mpjpe_ana[name]:>14.4f} m  {mpjpe_ana_p95[name]:>14.4f} m  {win_j:>9}"
             )
@@ -1748,12 +1748,12 @@ def evaluate_on_captures(
         print(
             f"     {'─' * 14}  {'─' * 10}  {'─' * 10}  {'─' * 16}  {'─' * 16}  {'─' * 9}"
         )
-        win_mae = "✅ NN" if mae_p95["mean"] < mae_ana_p95["mean"] else "📐 Analytical"
+        win_mae = "NN" if mae_p95["mean"] < mae_ana_p95["mean"] else "Analytical"
         print(
             f"     {'General':<14}  {mae['mean']:>8.4f} m  {mae_p95['mean']:>8.4f} m  {mae_ana['mean']:>14.4f} m  {mae_ana_p95['mean']:>14.4f} m  {win_mae:>9}"
         )
         for name in JOINT_NAMES:
-            win_j = "✅ NN" if mae_p95[name] < mae_ana[name] else "📐 Analytical"
+            win_j = "NN" if mae_p95[name] < mae_ana[name] else "Analytical"
             print(
                 f"     {name:<14}  {mae[name]:>8.4f} m  {mae_p95[name]:>8.4f} m  {mae_ana[name]:>14.4f} m  {mae_ana_p95[name]:>14.4f} m  {win_j:>9}"
             )
@@ -1773,12 +1773,12 @@ def evaluate_on_captures(
         print(
             f"     {'─' * 14}  {'─' * 10}  {'─' * 10}  {'─' * 16}  {'─' * 16}  {'─' * 9}"
         )
-        win_r = "✅ NN" if rmse_p95["mean"] < rmse_ana_p95["mean"] else "📐 Analytical"
+        win_r = "NN" if rmse_p95["mean"] < rmse_ana_p95["mean"] else "Analytical"
         print(
             f"     {'General':<14}  {rmse['mean']:>8.4f} m  {rmse_p95['mean']:>8.4f} m  {rmse_ana['mean']:>14.4f} m  {rmse_ana_p95['mean']:>14.4f} m  {win_r:>9}"
         )
         for name in JOINT_NAMES:
-            win_j = "✅ NN" if rmse_p95[name] < rmse_ana[name] else "📐 Analytical"
+            win_j = "NN" if rmse_p95[name] < rmse_ana[name] else "Analytical"
             print(
                 f"     {name:<14}  {rmse[name]:>8.4f} m  {rmse_p95[name]:>8.4f} m  {rmse_ana[name]:>14.4f} m  {rmse_ana_p95[name]:>14.4f} m  {win_j:>9}"
             )
@@ -1844,34 +1844,34 @@ def evaluate_on_captures(
             f"     {'Metric':<30}  {'NN (m)':>12}  {'Analytical (m)':>15}  {'Winner':>12}"
         )
         print(f"     {'─' * 30}  {'─' * 12}  {'─' * 15}  {'─' * 12}")
-        w_ate = "✅ NN" if d_nn["ate_mean"] < d_an["ate_mean"] else "📐 Analytical"
+        w_ate = "NN" if d_nn["ate_mean"] < d_an["ate_mean"] else "Analytical"
         print(
             f"     {'ATE Global':<30}  {d_nn['ate_mean']:>12.4f}  {d_an['ate_mean']:>15.4f}  {w_ate:>12}"
         )
-        w_x = "✅ NN" if d_nn["ate_x"] < d_an["ate_x"] else "📐 Analytical"
+        w_x = "NN" if d_nn["ate_x"] < d_an["ate_x"] else "Analytical"
         print(
             f"     {'ATE X axis (forward progression)':<30}  {d_nn['ate_x']:>12.4f}  {d_an['ate_x']:>15.4f}  {w_x:>12}"
         )
-        w_y = "✅ NN" if d_nn["ate_y"] < d_an["ate_y"] else "📐 Analytical"
+        w_y = "NN" if d_nn["ate_y"] < d_an["ate_y"] else "Analytical"
         print(
             f"     {'ATE Y axis (lateral displ.)':<30}  {d_nn['ate_y']:>12.4f}  {d_an['ate_y']:>15.4f}  {w_y:>12}"
         )
-        w_z = "✅ NN" if d_nn["ate_z"] < d_an["ate_z"] else "📐 Analytical"
+        w_z = "NN" if d_nn["ate_z"] < d_an["ate_z"] else "Analytical"
         print(
             f"     {'ATE Z axis (vertical osc.)':<30}  {d_nn['ate_z']:>12.4f}  {d_an['ate_z']:>15.4f}  {w_z:>12}"
         )
-        w_epe = "✅ NN" if d_nn["epe_mean"] < d_an["epe_mean"] else "📐 Analytical"
+        w_epe = "NN" if d_nn["epe_mean"] < d_an["epe_mean"] else "Analytical"
         print(
             f"     {'EPE (final drift)':<30}  {d_nn['epe_mean']:>12.4f}  {d_an['epe_mean']:>15.4f}  {w_epe:>12}"
         )
         w_rx = (
-            "✅ NN" if d_nn["pearson"]["X"] > d_an["pearson"]["X"] else "📐 Analytical"
+            "NN" if d_nn["pearson"]["X"] > d_an["pearson"]["X"] else "Analytical"
         )
         print(
             f"     {'Correlation r (forward X)':<30}  {d_nn['pearson']['X']:>12.4f}  {d_an['pearson']['X']:>15.4f}  {w_rx:>12}"
         )
         w_rz = (
-            "✅ NN" if d_nn["pearson"]["Z"] > d_an["pearson"]["Z"] else "📐 Analytical"
+            "NN" if d_nn["pearson"]["Z"] > d_an["pearson"]["Z"] else "Analytical"
         )
         print(
             f"     {'Correlation r (oscillation Z)':<30}  {d_nn['pearson']['Z']:>12.4f}  {d_an['pearson']['Z']:>15.4f}  {w_rz:>12}"
@@ -1912,18 +1912,18 @@ def evaluate_on_captures(
             f"     {'─' * 14}  {'─' * 10}  {'─' * 10}  {'─' * 16}  {'─' * 16}  {'─' * 9}"
         )
         win_gm = (
-            "✅ NN"
+            "NN"
             if global_mpjpe_p95["mean"] < global_mpjpe_ana_p95["mean"]
-            else "📐 Analytical"
+            else "Analytical"
         )
         print(
             f"     {'General':<14}  {global_mpjpe_100['mean']:>8.4f} m  {global_mpjpe_p95['mean']:>8.4f} m  {global_mpjpe_ana_100['mean']:>14.4f} m  {global_mpjpe_ana_p95['mean']:>14.4f} m  {win_gm:>9}"
         )
         for name in JOINT_NAMES:
             win_gj = (
-                "✅ NN"
+                "NN"
                 if global_mpjpe_p95[name] < global_mpjpe_ana_p95[name]
-                else "📐 Analytical"
+                else "Analytical"
             )
             print(
                 f"     {name:<14}  {global_mpjpe_100[name]:>8.4f} m  {global_mpjpe_p95[name]:>8.4f} m  {global_mpjpe_ana_100[name]:>14.4f} m  {global_mpjpe_ana_p95[name]:>14.4f} m  {win_gj:>9}"
@@ -2020,7 +2020,7 @@ def compare_with_analytical(
     """
     print()
     print("═" * W)
-    print("  🔀 COMPARISON: multi-task neural network vs analytical pipeline")
+    print("  COMPARISON: multi-task neural network vs analytical pipeline")
     print("═" * W)
 
     nn_errors = []
@@ -2109,7 +2109,7 @@ def compare_with_analytical(
             f"  {label:<30}  "
             f"NN: {nn_mpjpe:.4f} m  │  "
             f"Analytical: {analytical_mpjpe:.4f} m  │  "
-            f"{'✅ NN' if nn_mpjpe < analytical_mpjpe else '📐 Analytical'}"
+            f"{'NN' if nn_mpjpe < analytical_mpjpe else 'Analytical'}"
         )
 
     if len(nn_errors) == 0:
@@ -2199,7 +2199,7 @@ def plot_training_curves(history: dict, save_dir: Path):
     plt.tight_layout()
     fig.savefig(save_dir / "training_curves.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ {save_dir / 'training_curves.png'}")
+    print(f"  Saved: {save_dir / 'training_curves.png'}")
 
 
 def plot_mpjpe_comparison(eval_metrics: dict, save_dir: Path):
@@ -2248,7 +2248,7 @@ def plot_mpjpe_comparison(eval_metrics: dict, save_dir: Path):
     plt.tight_layout()
     fig.savefig(save_dir / "mpjpe_boxplot.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ {save_dir / 'mpjpe_boxplot.png'}")
+    print(f"  Saved: {save_dir / 'mpjpe_boxplot.png'}")
 
 
 def plot_trajectory_comparison(
@@ -2302,7 +2302,7 @@ def plot_trajectory_comparison(
         bbox_inches="tight",
     )
     plt.close(fig)
-    print(f"  ✓ {save_dir / f'trajectory_{capture_label}.png'}")
+    print(f"  Saved: {save_dir / f'trajectory_{capture_label}.png'}")
 
 
 def plot_nn_vs_analytical(comparison: dict, save_dir: Path):
@@ -2372,7 +2372,7 @@ def plot_nn_vs_analytical(comparison: dict, save_dir: Path):
     plt.tight_layout()
     fig.savefig(save_dir / "nn_vs_analytical.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ {save_dir / 'nn_vs_analytical.png'}")
+    print(f"  Saved: {save_dir / 'nn_vs_analytical.png'}")
 
 
 def plot_bland_altman_nn(eval_metrics: dict, save_dir: Path):
@@ -2432,7 +2432,7 @@ def plot_bland_altman_nn(eval_metrics: dict, save_dir: Path):
     plt.tight_layout()
     fig.savefig(save_dir / "bland_altman_nn.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ {save_dir / 'bland_altman_nn.png'}")
+    print(f"  Saved: {save_dir / 'bland_altman_nn.png'}")
 
 
 def plot_error_heatmap(eval_metrics: dict, save_dir: Path):
@@ -2479,7 +2479,7 @@ def plot_error_heatmap(eval_metrics: dict, save_dir: Path):
     plt.tight_layout()
     fig.savefig(save_dir / "rmse_heatmap.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ {save_dir / 'rmse_heatmap.png'}")
+    print(f"  Saved: {save_dir / 'rmse_heatmap.png'}")
 
 
 def create_3d_animation(
@@ -2621,11 +2621,11 @@ def create_3d_animation(
     )
 
     save_path.parent.mkdir(parents=True, exist_ok=True)
-    print(f"  🎬 Rendering and saving the 3D GIF animation to {save_path}...")
+    print(f"  Rendering and saving the 3D GIF animation to {save_path}...")
     try:
         writer = PillowWriter(fps=25)
         anim.save(str(save_path), writer=writer)
-        print(f"  ✓ 3D animation saved successfully: {save_path}")
+        print(f"  3D animation saved successfully: {save_path}")
     except Exception as e:
         print(f"  [ERROR] Could not save the GIF file: {e}")
 
@@ -2752,7 +2752,7 @@ def main():
 
     print()
     print("═" * W)
-    print("  🦿 GAIT RECONSTRUCTION WITH NEURAL NETWORKS")
+    print("  GAIT RECONSTRUCTION WITH NEURAL NETWORKS")
     print("═" * W)
     print(f"  Dataset:          {dataset_path}")
     print(f"  Device:           {DEVICE}")
@@ -2763,7 +2763,7 @@ def main():
     print("═" * W)
 
     # ── 1. Discover captures ─────────────────────────────────────────
-    print("\n  📂 Discovering captures...")
+    print("\n  Discovering captures...")
     captures_info = discover_captures(dataset_path)
     print(f"  Found: {len(captures_info)} file pairs")
 
@@ -2772,7 +2772,7 @@ def main():
         sys.exit(1)
 
     # ── 2. Prepare data ──────────────────────────────────────────────
-    print("\n  ⚙️  Loading and preparing captures...")
+    print("\n   Loading and preparing captures...")
     subjects_data: dict[str, list[dict]] = {}
     file_paths_by_subject: dict[str, list[tuple[str, str]]] = {}
 
@@ -2797,14 +2797,14 @@ def main():
         filled = int(bar_len * progress)
         bar = "█" * filled + "░" * (bar_len - filled)
         print(
-            f"\r  Loading captures │{bar}│ {idx}/{total_captures} ({progress*100:.1f}%) │ ✓ {success_count} │ ✗ {failed_count}",
+            f"\r  Loading captures │{bar}│ {idx}/{total_captures} ({progress*100:.1f}%) │ ok {success_count} │ failed {failed_count}",
             end="",
             flush=True,
         )
 
     print()  # New line at the end of the progress bar
-    print(f"\n  ✓ Captures loaded successfully: {success_count}/{total_captures}")
-    print(f"  ✗ Captures failed/skipped:      {failed_count}/{total_captures}")
+    print(f"\n  Captures loaded successfully: {success_count}/{total_captures}")
+    print(f"  Captures failed/skipped:      {failed_count}/{total_captures}")
 
     all_subjects = sorted(subjects_data.keys(), key=lambda x: int(x))
 
@@ -2837,7 +2837,7 @@ def main():
             for s in split_info.get("test_subjects", [])
             if str(s) in subjects_data
         ]
-        print(f"\n  📊 Data split loaded from {split_path}:")
+        print(f"\n  Data split loaded from {split_path}:")
         print(f"    Train ({len(train_subjects)} subjects):      {train_subjects}")
         print(f"    Validation ({len(val_subjects)} subjects): {val_subjects}")
         print(f"    Test ({len(test_subjects)} subjects):       {test_subjects}")
@@ -2864,7 +2864,7 @@ def main():
         train_subjects = [s for s in remaining_subjects if s not in val_subjects]
 
         print(
-            f"\n  📊 Data split (Shuffle={args.shuffle_subjects}, Seed={args.seed}):"
+            f"\n  Data split (Shuffle={args.shuffle_subjects}, Seed={args.seed}):"
         )
         print(f"    Train ({len(train_subjects)} subjects):      {train_subjects}")
         print(f"    Validation ({len(val_subjects)} subjects): {val_subjects}")
@@ -2889,7 +2889,7 @@ def main():
     print(f"    Test captures:   {len(test_captures)}")
 
     # ── 4. Create datasets ───────────────────────────────────────────
-    print("\n  📦 Creating datasets with sliding windows...")
+    print("\n  Creating datasets with sliding windows...")
 
     train_dataset = GaitDataset(
         train_captures,
@@ -2953,7 +2953,7 @@ def main():
             print(f"  [ERROR] No checkpoint found at {checkpoint_path}")
             sys.exit(1)
         print(
-            f"\n  📥 Loading GaitMultiTaskNetTTLLite (TTL Lite) from {checkpoint_path}"
+            f"\n  Loading GaitMultiTaskNetTTLLite (TTL Lite) from {checkpoint_path}"
         )
         checkpoint = torch.load(
             checkpoint_path, map_location=DEVICE, weights_only=False
@@ -3017,7 +3017,7 @@ def main():
             json.dump(history_to_save, f, indent=2)
 
     # ── 7. Evaluation on the test set ────────────────────────────────
-    print("\n  📊 Evaluating on the test set...")
+    print("\n  Evaluating on the test set...")
     eval_metrics = evaluate_on_captures(
         model,
         test_captures,
@@ -3028,7 +3028,7 @@ def main():
     )
 
     # ── 8. Comparison with the analytical pipeline ───────────────────
-    print("\n  🔀 Comparing with the analytical pipeline...")
+    print("\n  Comparing with the analytical pipeline...")
     comparison = compare_with_analytical(
         model,
         test_captures,
@@ -3094,10 +3094,10 @@ def plot_displacement_analysis(eval_metrics: dict, save_dir: Path):
     plt.tight_layout()
     fig.savefig(save_dir / "displacement_analysis.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ {save_dir / 'displacement_analysis.png'}")
+    print(f"  Saved: {save_dir / 'displacement_analysis.png'}")
 
     # ── 9. Evaluation plots ──────────────────────────────────────────
-    print("\n  🎨 Generating evaluation plots...")
+    print("\n  Generating evaluation plots...")
     if eval_metrics:
         plot_mpjpe_comparison(eval_metrics, RESULTS_DIR)
         plot_bland_altman_nn(eval_metrics, RESULTS_DIR)
@@ -3174,7 +3174,7 @@ def plot_displacement_analysis(eval_metrics: dict, save_dir: Path):
     # ── Final summary ────────────────────────────────────────────────
     print()
     print("═" * W)
-    print("  ✅ PROCESSING COMPLETE")
+    print("  PROCESSING COMPLETE")
     print("═" * W)
     print(f"  Results saved to:          {RESULTS_DIR.resolve()}")
     print(f"  Model saved to:            {CHECKPOINT_DIR.resolve()}")

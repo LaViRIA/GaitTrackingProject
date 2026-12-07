@@ -401,7 +401,7 @@ def print_model_summary(model: nn.Module):
     """Print a summary of the neural model architecture and its size in parameters and KB/MB."""
     print()
     print("═" * 80)
-    print("  🧠 CLASSIFIER NETWORK ARCHITECTURE (GaitStaticPivotNet)")
+    print("  CLASSIFIER NETWORK ARCHITECTURE (GaitStaticPivotNet)")
     print("═" * 80)
     print(
         f"  {'#':<4} │ {'Module / Layer':<28} │ {'Layer type':<20} │ {'Parameters':>15}"
@@ -556,7 +556,7 @@ def plot_training_curves(history: dict, save_dir: Path):
     save_path = save_dir / "training_curves.png"
     fig.savefig(save_path, dpi=200, bbox_inches="tight")
     plt.close(fig)
-    print(f"\n  ✓ Training curves saved to: {save_path}")
+    print(f"\n  Training curves saved to: {save_path}")
 
 
 def evaluate_and_plot_metrics(model, test_captures, norm_stats, save_dir: Path):
@@ -608,7 +608,7 @@ def evaluate_and_plot_metrics(model, test_captures, norm_stats, save_dir: Path):
 
     print()
     print("═" * 80)
-    print("  📊 TEST SET EVALUATION – PIVOT-FOOT CLASSIFIER")
+    print("  TEST SET EVALUATION – PIVOT-FOOT CLASSIFIER")
     print("═" * 80)
     print(f"  • Accuracy:              {acc * 100:.2f}%")
     print(f"  • Precision:             {prec * 100:.2f}%")
@@ -662,7 +662,7 @@ def evaluate_and_plot_metrics(model, test_captures, norm_stats, save_dir: Path):
     metrics_path = save_dir / "evaluation_metrics.png"
     fig.savefig(metrics_path, dpi=200, bbox_inches="tight")
     plt.close(fig)
-    print(f"  ✓ Confusion matrix and ROC curve saved to: {metrics_path}")
+    print(f"  Confusion matrix and ROC curve saved to: {metrics_path}")
 
     # ── Plot: timeline of the first test capture ──────────────────────
     if len(test_captures) > 0:
@@ -714,7 +714,7 @@ def evaluate_and_plot_metrics(model, test_captures, norm_stats, save_dir: Path):
         plt.tight_layout()
         fig.savefig(timeline_path, dpi=200, bbox_inches="tight")
         plt.close(fig)
-        print(f"  ✓ Example time series saved to: {timeline_path}")
+        print(f"  Example time series saved to: {timeline_path}")
 
     # Save the consolidated metrics
     final_metrics = {
@@ -727,7 +727,7 @@ def evaluate_and_plot_metrics(model, test_captures, norm_stats, save_dir: Path):
     }
     with open(save_dir / "final_metrics.json", "w") as f:
         json.dump(final_metrics, f, indent=2)
-    print(f"  ✅ Final metrics saved to: {save_dir / 'final_metrics.json'}")
+    print(f"  Final metrics saved to: {save_dir / 'final_metrics.json'}")
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -789,7 +789,7 @@ def main():
         torch.cuda.manual_seed_all(args.seed)
 
     print("═" * 80)
-    print("  🦶 PIVOT-FOOT NEURAL CLASSIFIER (STATIC, INSTANT BY INSTANT)")
+    print("  PIVOT-FOOT NEURAL CLASSIFIER (STATIC, INSTANT BY INSTANT)")
     print("═" * 80)
     print(f"  Dataset:       {args.dataset}")
     print(f"  Data split:    {args.data_split}")
@@ -805,14 +805,14 @@ def main():
     CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    print("\n  📂 Discovering captures...")
+    print("\n  Discovering captures...")
     captures_info = discover_captures(dataset_path)
 
     if len(captures_info) == 0:
         print("  [ERROR] No valid captures found.")
         return
 
-    print("\n  ⚙️ Processing captures and generating the ArUco ground truth...")
+    print("\n  Processing captures and generating the ArUco ground truth...")
     subjects_data = {}
     total_captures = len(captures_info)
     success_count = 0
@@ -833,12 +833,12 @@ def main():
         filled = int(bar_len * progress)
         bar = "█" * filled + "░" * (bar_len - filled)
         print(
-            f"\r  Loading captures │{bar}│ {idx}/{total_captures} ({progress*100:.1f}%) │ ✓ {success_count} │ ✗ {failed_count}",
+            f"\r  Loading captures │{bar}│ {idx}/{total_captures} ({progress*100:.1f}%) │ ok {success_count} │ failed {failed_count}",
             end="",
             flush=True,
         )
 
-    print(f"\n  ✓ Captures processed successfully: {success_count}")
+    print(f"\n  Captures processed successfully: {success_count}")
 
     # Split by subject (avoids data leakage)
     split_path = Path(args.data_split) if getattr(args, "data_split", None) else None
@@ -872,14 +872,14 @@ def main():
                 val_subjs = cand_val
                 test_subjs = cand_test
                 loaded_from_split = True
-                print(f"\n  📊 Dataset split by subject (from {split_path}):")
+                print(f"\n  Dataset split by subject (from {split_path}):")
             else:
                 print(
-                    f"\n  ⚠️ [WARN] The file {split_path} does not contain enough valid subjects. An automatic split will be used."
+                    f"\n  [WARN] The file {split_path} does not contain enough valid subjects. An automatic split will be used."
                 )
         except Exception as e:
             print(
-                f"\n  ⚠️ [WARN] Error reading {split_path}: {e}. An automatic split will be used."
+                f"\n  [WARN] Error reading {split_path}: {e}. An automatic split will be used."
             )
 
     if not loaded_from_split:
@@ -892,7 +892,7 @@ def main():
         test_subjs = subjects[-n_test:]
         val_subjs = subjects[-(n_test + n_val) : -n_test]
         train_subjs = subjects[: -(n_test + n_val)]
-        print("\n  📊 Dataset split by subject:")
+        print("\n  Dataset split by subject:")
 
     # Save the split used
     split_record = {
@@ -918,7 +918,7 @@ def main():
         f"    Test  ({len(test_subjs)} subjects): {test_subjs} -> {len(test_caps)} captures"
     )
 
-    print("\n  📦 Preparing tensors (Dataset)...")
+    print("\n  Preparing tensors (Dataset)...")
     train_dataset = GaitPivotDataset(train_caps)
     norm_stats = train_dataset.get_stats()
     val_dataset = GaitPivotDataset(val_caps, stats=norm_stats)
@@ -972,7 +972,7 @@ def main():
         if not ckpt_path.exists():
             print(f"  [ERROR] No checkpoint found at {ckpt_path}")
             return
-        print(f"\n  📥 Loading GaitStaticPivotNet from {ckpt_path}")
+        print(f"\n  Loading GaitStaticPivotNet from {ckpt_path}")
         checkpoint = torch.load(ckpt_path, map_location=DEVICE, weights_only=False)
         model.load_state_dict(checkpoint["model_state_dict"])
         if "norm_stats" in checkpoint:
@@ -1008,7 +1008,7 @@ def main():
             "lr": [],
         }
 
-        print("\n  🚀 Starting training...")
+        print("\n  Starting training...")
         t_start = time.time()
 
         for epoch in range(1, args.epochs + 1):
@@ -1044,7 +1044,7 @@ def main():
                     ckpt_path,
                 )
                 print(
-                    f"\r  Epoch {epoch:3d}/{args.epochs} │ Train L: {tr_loss:.4f} Acc: {tr_acc*100:.2f}% │ Val L: {val_loss:.4f} Acc: {val_acc*100:.2f}% ★ │ {elapsed:.1f}s"
+                    f"\r  Epoch {epoch:3d}/{args.epochs} │ Train L: {tr_loss:.4f} Acc: {tr_acc*100:.2f}% │ Val L: {val_loss:.4f} Acc: {val_acc*100:.2f}% * │ {elapsed:.1f}s"
                 )
             else:
                 patience_counter += 1
@@ -1057,12 +1057,12 @@ def main():
 
                 if patience_counter >= args.patience:
                     print(
-                        f"\n  ⏹ Early stopping at epoch {epoch} (best epoch: {best_epoch})"
+                        f"\n  Early stopping at epoch {epoch} (best epoch: {best_epoch})"
                     )
                     break
 
         total_time = time.time() - t_start
-        print(f"\n  ✅ Training completed in {total_time / 60:.1f} min")
+        print(f"\n  Training completed in {total_time / 60:.1f} min")
         print(
             f"  Best validation loss: {best_val_loss:.6f} (Acc: {history['val_acc'][best_epoch-1]*100:.2f}%) at epoch {best_epoch}"
         )
@@ -1079,7 +1079,7 @@ def main():
             model.load_state_dict(checkpoint["model_state_dict"])
 
     # Evaluate the model on the test set
-    print("\n  🔍 Evaluating the checkpoint on the test set...")
+    print("\n  Evaluating the checkpoint on the test set...")
     evaluate_and_plot_metrics(model, test_caps, norm_stats, RESULTS_DIR)
 
 

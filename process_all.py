@@ -1587,7 +1587,7 @@ if __name__ == "__main__":
 
     target_files = [f for f in files if f[0].split(split_char)[-2] != "0"]
 
-    print(f"\n  📂 Processing {len(target_files)} captures with multiprocessing...")
+    print(f"\n  Processing {len(target_files)} captures with multiprocessing...")
     t_start = time.time()
 
     with Pool() as pool:
@@ -1635,7 +1635,7 @@ if __name__ == "__main__":
     # ── 1. Overall Euclidean error ───────────────────────────────────────
     print()
     print("═" * W)
-    print("  📊 OVERALL EUCLIDEAN ERROR (centroid of 5 joints)")
+    print("  OVERALL EUCLIDEAN ERROR (centroid of 5 joints)")
     print("═" * W)
     print(f"  Mean error:                {np.mean(gen_mean_error):.6f} m")
     print(f"  Standard deviation:        {np.std(gen_mean_error):.6f} m")
@@ -1646,7 +1646,7 @@ if __name__ == "__main__":
         f"  Range:                     {np.max(gen_mean_error) - np.min(gen_mean_error):.6f} m"
     )
     print("─" * W)
-    print(f"  📐 Mean error per point (average over joints):")
+    print(f"  Mean error per point (average over joints):")
     print(f"  Mean:                      {np.mean(mean_error_per_point):.6f} m")
     print(f"  Standard deviation:        {np.std(mean_error_per_point):.6f} m")
     print(f"  Minimum:                   {np.min(mean_error_per_point):.6f} m")
@@ -1656,16 +1656,16 @@ if __name__ == "__main__":
     # ── 2. Notable captures ──────────────────────────────────────────────
     print()
     print("═" * W)
-    print("  🏆 NOTABLE CAPTURES")
+    print("  NOTABLE CAPTURES")
     print("═" * W)
-    for label, idx, icon in [
-        ("Best", best_idx, "🟢"),
-        ("Worst", worst_idx, "🔴"),
-        ("Mean", mean_idx, "🔵"),
+    for label, idx in [
+        ("Best", best_idx),
+        ("Worst", worst_idx),
+        ("Mean", mean_idx),
     ]:
         file_label = "/".join(target_files[idx][0].split(split_char)[-2:])
         print(
-            f"  {icon} {label + ':':<12} {file_label:<30} error = {gen_mean_error[idx]:.6f} m"
+            f"  {label + ':':<12} {file_label:<30} error = {gen_mean_error[idx]:.6f} m"
         )
     print("═" * W)
 
@@ -1683,7 +1683,7 @@ if __name__ == "__main__":
 
     print()
     print("═" * W)
-    print("  📋 ERROR PER SUBJECT")
+    print("  ERROR PER SUBJECT")
     print("═" * W)
     print(
         f"  {'Subject':>8}  {'Mean (m)':>12}  {'Std (m)':>12}  {'Min (m)':>12}  {'Max (m)':>12}"
@@ -1712,7 +1712,7 @@ if __name__ == "__main__":
 
     print()
     print("═" * W)
-    print("  🚶 WALKING SPEED (hip)")
+    print("  WALKING SPEED (hip)")
     print("═" * W)
     print(f"  {'':30}  {'Reconstruction':>16}  {'ArUco (GT)':>16}")
     print(f"  {'─'*30}  {'─'*16}  {'─'*16}")
@@ -1776,7 +1776,7 @@ if __name__ == "__main__":
 
     print()
     print("═" * W)
-    print("  🔬 SCIENTIFIC METRICS")
+    print("  SCIENTIFIC METRICS")
     print("═" * W)
 
     # 5a. RMSE
@@ -1900,7 +1900,8 @@ if __name__ == "__main__":
     # ─────────────────────────────────────────────────────────────────────
 
     print()
-    print("  🎨 Generating plots...")
+    print("  Generating plots...")
+    Path("Results").mkdir(exist_ok=True)
 
     # Error over time: best, worst, mean
     fig_best, ax_best = plt.subplots(1, 1, figsize=figsize)
@@ -1962,7 +1963,7 @@ if __name__ == "__main__":
     ax_box.grid(True)
     ax_box.set_ylim(0, 0.8)
     fig_box.savefig("Results/boxplot_error.png", dpi=300, bbox_inches="tight")
-    print("  ✓ Results/boxplot_error.png")
+    print("  Saved: Results/boxplot_error.png")
 
     # Speed: best, worst, mean, all
     for tag, idx in [("best", best_idx), ("worst", worst_idx), ("mean", mean_idx)]:
@@ -1996,7 +1997,7 @@ if __name__ == "__main__":
         ax_v.grid(True)
         ax_v.set_ylim(0, 3)
         fig_v.savefig(f"Results/velocity_{tag}.png", dpi=300, bbox_inches="tight")
-        print(f"  ✓ Results/velocity_{tag}.png")
+        print(f"  Saved: Results/velocity_{tag}.png")
 
     fig_vel_all, ax_vel_all = plt.subplots(1, 1, figsize=figsize)
     for err in gen_errors:
@@ -2017,7 +2018,7 @@ if __name__ == "__main__":
     ax_vel_all.grid(True)
     ax_vel_all.set_ylim(0, 3)
     fig_vel_all.savefig("Results/velocity_all.png", dpi=300, bbox_inches="tight")
-    print("  ✓ Results/velocity_all.png")
+    print("  Saved: Results/velocity_all.png")
 
     # Bland-Altman
     fig_ba, axs_ba = plt.subplots(1, 3, figsize=(15, 5))
@@ -2053,7 +2054,7 @@ if __name__ == "__main__":
         axs_ba[ax_i].grid(True, alpha=0.3)
     fig_ba.tight_layout()
     fig_ba.savefig("Results/bland_altman.png", dpi=300, bbox_inches="tight")
-    print("  ✓ Results/bland_altman.png")
+    print("  Saved: Results/bland_altman.png")
 
     # Knee ROM
     kr_mean = gen_errors[mean_idx][6]["knee_rom"]
@@ -2088,13 +2089,16 @@ if __name__ == "__main__":
         axs_rom[s_i].grid(True, alpha=0.3)
     fig_rom.tight_layout()
     fig_rom.savefig("Results/knee_rom.png", dpi=300, bbox_inches="tight")
-    print("  ✓ Results/knee_rom.png")
+    print("  Saved: Results/knee_rom.png")
 
     print()
     print("═" * W)
-    print("  ✅ Processing complete.")
+    print("  Processing complete.")
     print("═" * W)
 
     process_files(target_files[best_idx], use_3d=True)
 
-    animation(gen_errors[mean_idx][2], gen_errors[mean_idx][3], "mean")
+    # Interactive 3D animation of the mean capture; it runs until its window is closed,
+    # so skip it with a non-interactive backend (e.g. MPLBACKEND=Agg, or no display).
+    if plt.get_backend().lower() not in ("agg", "pdf", "ps", "svg", "cairo", "template"):
+        animation(gen_errors[mean_idx][2], gen_errors[mean_idx][3], "mean")
