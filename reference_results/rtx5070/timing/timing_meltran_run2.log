@@ -1,0 +1,47 @@
+Environment:
+  cpu: AMD Ryzen 7 9700X 8-Core Processor
+  logical_cpus: 16
+  gpu: NVIDIA GeForce RTX 5070
+  torch: 2.15.0+cu132
+  cuda_runtime: 13.2
+  python: 3.12.16
+  git_commit: 837e555e9a46de9373401cd428d46ff26ef694ac
+Test trials: 20 (7231 frames)
+
+── A0. Causal input filter, one 24-channel sample ──
+  median 0.011 ms | mean 0.011 ± 0.000 | p95 0.011 | p99 0.012 | max 0.013 (n=2000)
+
+── A. Streaming step, TCN Lite, cuda ──
+  median 0.404 ms | mean 0.405 ± 0.006 | p95 0.414 | p99 0.421 | max 0.529 (n=2000)
+   B. Offline full trials: 31.15 µs/frame (7231 frames, stride 12, median 10.5 ms/trial)
+── A. Streaming step, TTL Lite, cuda ──
+  median 0.874 ms | mean 0.875 ± 0.005 | p95 0.884 | p99 0.892 | max 0.934 (n=2000)
+   B. Offline full trials: 67.82 µs/frame (7231 frames, stride 12, median 22.7 ms/trial)
+── A. Streaming step, Transformer, cuda ──
+  median 1.425 ms | mean 1.426 ± 0.007 | p95 1.437 | p99 1.447 | max 1.481 (n=2000)
+   B. Offline full trials: 111.77 µs/frame (7231 frames, stride 12, median 37.5 ms/trial)
+
+── A. Streaming step, TCN Lite, cpu (8 threads) ──
+  median 0.202 ms | mean 0.203 ± 0.005 | p95 0.207 | p99 0.211 | max 0.377 (n=2000)
+   B. Offline full trials: 15.98 µs/frame (7231 frames, stride 12, median 5.4 ms/trial)
+── A. Streaming step, TTL Lite, cpu (8 threads) ──
+  median 0.416 ms | mean 0.418 ± 0.007 | p95 0.433 | p99 0.443 | max 0.484 (n=2000)
+   B. Offline full trials: 32.77 µs/frame (7231 frames, stride 12, median 11.0 ms/trial)
+── A. Streaming step, Transformer, cpu (8 threads) ──
+  median 0.597 ms | mean 0.599 ± 0.010 | p95 0.617 | p99 0.624 | max 0.819 (n=2000)
+   B. Offline full trials: 47.04 µs/frame (7231 frames, stride 12, median 16.0 ms/trial)
+
+── A. Streaming step, TCN Lite, cpu (1 thread) ──
+  median 0.190 ms | mean 0.190 ± 0.002 | p95 0.194 | p99 0.195 | max 0.225 (n=2000)
+   B. Offline full trials: 15.20 µs/frame (7231 frames, stride 12, median 5.1 ms/trial)
+── A. Streaming step, TTL Lite, cpu (1 thread) ──
+  median 0.400 ms | mean 0.401 ± 0.007 | p95 0.406 | p99 0.414 | max 0.605 (n=2000)
+   B. Offline full trials: 31.29 µs/frame (7231 frames, stride 12, median 10.5 ms/trial)
+── A. Streaming step, Transformer, cpu (1 thread) ──
+  median 0.530 ms | mean 0.532 ± 0.012 | p95 0.550 | p99 0.559 | max 0.844 (n=2000)
+   B. Offline full trials: 42.02 µs/frame (7231 frames, stride 12, median 14.1 ms/trial)
+
+── C. Analytical pipeline (single process) ──
+  read+filter 0.011 ms/frame | reconstruction 0.229 ms/frame | total 0.240 ms/frame (16917 frames, 20 trials)
+
+Saved: ../timing_meltran_run2.json

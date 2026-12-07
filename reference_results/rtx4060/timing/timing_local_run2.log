@@ -1,0 +1,47 @@
+Environment:
+  cpu: AMD Ryzen 5 7600 6-Core Processor
+  logical_cpus: 12
+  gpu: NVIDIA GeForce RTX 4060
+  torch: 2.15.0+cu132
+  cuda_runtime: 13.2
+  python: 3.12.16
+  git_commit: 837e555e9a46de9373401cd428d46ff26ef694ac
+Test trials: 20 (7231 frames)
+
+── A0. Causal input filter, one 24-channel sample ──
+  median 0.013 ms | mean 0.014 ± 0.001 | p95 0.014 | p99 0.017 | max 0.027 (n=2000)
+
+── A. Streaming step, TCN Lite, cuda ──
+  median 0.657 ms | mean 0.657 ± 0.008 | p95 0.669 | p99 0.684 | max 0.745 (n=2000)
+   B. Offline full trials: 49.11 µs/frame (7231 frames, stride 12, median 16.4 ms/trial)
+── A. Streaming step, TTL Lite, cuda ──
+  median 1.224 ms | mean 1.226 ± 0.008 | p95 1.240 | p99 1.256 | max 1.289 (n=2000)
+   B. Offline full trials: 95.86 µs/frame (7231 frames, stride 12, median 32.1 ms/trial)
+── A. Streaming step, Transformer, cuda ──
+  median 1.953 ms | mean 1.955 ± 0.009 | p95 1.970 | p99 1.992 | max 2.050 (n=2000)
+   B. Offline full trials: 153.37 µs/frame (7231 frames, stride 12, median 51.4 ms/trial)
+
+── A. Streaming step, TCN Lite, cpu (6 threads) ──
+  median 0.317 ms | mean 0.321 ± 0.016 | p95 0.327 | p99 0.342 | max 0.586 (n=2000)
+   B. Offline full trials: 25.26 µs/frame (7231 frames, stride 12, median 8.4 ms/trial)
+── A. Streaming step, TTL Lite, cpu (6 threads) ──
+  median 0.604 ms | mean 0.608 ± 0.036 | p95 0.620 | p99 0.845 | max 0.972 (n=2000)
+   B. Offline full trials: 47.21 µs/frame (7231 frames, stride 12, median 15.8 ms/trial)
+── A. Streaming step, Transformer, cpu (6 threads) ──
+  median 0.857 ms | mean 0.860 ± 0.030 | p95 0.869 | p99 0.902 | max 1.385 (n=2000)
+   B. Offline full trials: 67.42 µs/frame (7231 frames, stride 12, median 22.8 ms/trial)
+
+── A. Streaming step, TCN Lite, cpu (1 thread) ──
+  median 0.290 ms | mean 0.293 ± 0.012 | p95 0.301 | p99 0.319 | max 0.525 (n=2000)
+   B. Offline full trials: 22.79 µs/frame (7231 frames, stride 12, median 7.6 ms/trial)
+── A. Streaming step, TTL Lite, cpu (1 thread) ──
+  median 0.544 ms | mean 0.544 ± 0.016 | p95 0.552 | p99 0.567 | max 1.001 (n=2000)
+   B. Offline full trials: 42.06 µs/frame (7231 frames, stride 12, median 14.1 ms/trial)
+── A. Streaming step, Transformer, cpu (1 thread) ──
+  median 0.704 ms | mean 0.704 ± 0.007 | p95 0.712 | p99 0.728 | max 0.773 (n=2000)
+   B. Offline full trials: 55.37 µs/frame (7231 frames, stride 12, median 18.5 ms/trial)
+
+── C. Analytical pipeline (single process) ──
+  read+filter 0.014 ms/frame | reconstruction 0.303 ms/frame | total 0.317 ms/frame (16917 frames, 20 trials)
+
+Saved: ../timing_local_run2.json
