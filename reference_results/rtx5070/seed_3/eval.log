@@ -1,0 +1,113 @@
+════════════════════════════════════════════════════════════════════════════════
+  RECONSTRUCCIÓN Y COMPARATIVA CON DESPLAZAMIENTO GLOBAL 3D
+  (PivotNet + PoseNet + Acumulación de Paso vs Analítico vs ArUco Real)
+════════════════════════════════════════════════════════════════════════════════
+
+  Cargando Redes Neuronales Entrenadas...
+  Cargando PivotNet con capas ocultas: [16, 8, 8]
+  Cargando PoseNet con capas ocultas: [64, 64, 32]
+  Cargando TCN Lite desde best_tcn_lite.pt con canales=[8, 16, 32, 32], kernels=[7, 7, 5, 5]
+  Cargando TTL Lite con TCN=[16, 16, 32], LSTM_H=32, LSTM_L=1, Attn_L=2
+  Cargando Transformer con CNN=[4, 8, 16], LSTM_H=12, LSTM_L=3, Attn_L=3
+  TCN Lite: ventana de inferencia = 25
+  TTL Lite: ventana de inferencia = 25
+  Transformer: ventana de inferencia = 25
+
+  Descubriendo capturas y preparando conjunto de Test...
+    Sujetos de Test (desde data_split.json): ['24', '18', '14', '21', '15']
+    Sujetos de Test (5): ['24', '18', '14', '21', '15']
+
+  Ejecutando Método Analítico en paralelo (20 capturas)...
+
+  Ejecutando Inferencia con Acumulación de Desplazamiento...
+
+  Frames evaluados: P+P/Oracle=7231, TCN=7124, TTL=7124, Trans=7124, Ana=7231
+
+  MÉTRICAS EN ESPACIO RELATIVO (Pelvis en [0, 0, 0]) (Percentil 95%)
+  ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+     Articulación      Estático(P+P)  Oracle(GT Piv)         TCN Lite         TTL Lite      Transformer     Analítico     Ganador
+     ──────────────  ───────────────  ───────────────  ───────────────  ───────────────  ───────────────  ────────────  ──────────
+     hip_r                  0.0060 m         0.0060 m        0.0104 m         0.0110 m         0.0083 m      0.0219 m    Estático
+     hip_l                  0.0060 m         0.0060 m        0.0104 m         0.0108 m         0.0083 m      0.0219 m    Estático
+     knee_r                 0.0420 m         0.0419 m        0.0446 m         0.0517 m         0.0580 m      0.0623 m    Estático
+     knee_l                 0.0390 m         0.0393 m        0.0436 m         0.0501 m         0.0541 m      0.0699 m    Estático
+     ankle_r                0.0519 m         0.0522 m        0.0596 m         0.0670 m         0.0740 m      0.0835 m    Estático
+     ankle_l                0.0521 m         0.0523 m        0.0592 m         0.0714 m         0.0722 m      0.0925 m    Estático
+     ──────────────  ───────────────  ───────────────  ───────────────  ───────────────  ───────────────  ────────────  ──────────
+     GENERAL                0.0329 m         0.0330 m         0.0380 m         0.0437 m         0.0458 m      0.0587 m    Estático
+
+  MEJORAS RELATIVAS VS ANALÍTICO — ESPACIO RELATIVO:
+     [Estático (P+P)] Reducción MPJPE Relativo: +44.01%
+     [TCN Lite] Reducción MPJPE Relativo: +35.32%
+     [TTL Lite] Reducción MPJPE Relativo: +25.58%
+     [Transformer] Reducción MPJPE Relativo: +21.94%
+
+═════════════════════════════════════════════════════════════════════════════════════
+  RESULTADOS CON DESPLAZAMIENTO GLOBAL 3D (Test Set (Percentil 95%))
+═════════════════════════════════════════════════════════════════════════════════════
+  • Exactitud de Clasificación PivotNet: 89.22%
+  ────────────────────────────────────────────────────────────────────────────────
+
+  1) MPJPE (Percentil 95%) Global
+  ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+     Articulación      Estático(P+P)  Oracle(GT Piv)         TCN Lite         TTL Lite      Transformer     Analítico     Ganador
+     ──────────────  ───────────────  ───────────────  ───────────────  ───────────────  ───────────────  ────────────  ──────────
+     hip_r                  0.2757 m         0.2906 m        0.0830 m         0.0663 m         1.8120 m      0.1173 m         TTL
+     hip_l                  0.2757 m         0.2904 m        0.0827 m         0.0660 m         1.8111 m      0.1086 m         TTL
+     knee_r                 0.2695 m         0.2863 m        0.1015 m         0.0911 m         1.8131 m      0.1273 m         TTL
+     knee_l                 0.2737 m         0.2872 m        0.1054 m         0.0939 m         1.8046 m      0.1373 m         TTL
+     ankle_r                0.2623 m         0.2797 m        0.1082 m         0.1016 m         1.8124 m      0.1213 m         TTL
+     ankle_l                0.2610 m         0.2765 m        0.1120 m         0.1117 m         1.8136 m      0.1524 m         TTL
+     ──────────────  ───────────────  ───────────────  ───────────────  ───────────────  ───────────────  ────────────  ──────────
+     GENERAL                0.2696 m         0.2851 m         0.0988 m         0.0884 m         1.8111 m      0.1274 m         TTL
+
+  2) MAE (Percentil 95%) Global
+  ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+     Articulación      Estático(P+P)  Oracle(GT Piv)         TCN Lite         TTL Lite      Transformer     Analítico     Ganador
+     ──────────────  ───────────────  ───────────────  ───────────────  ───────────────  ───────────────  ────────────  ──────────
+     hip_r                  0.0932 m         0.1000 m        0.0275 m         0.0217 m         0.5568 m      0.0494 m         TTL
+     hip_l                  0.0927 m         0.0984 m        0.0274 m         0.0209 m         0.5560 m      0.0444 m         TTL
+     knee_r                 0.0911 m         0.0963 m        0.0363 m         0.0341 m         0.5651 m      0.0554 m         TTL
+     knee_l                 0.0911 m         0.0944 m        0.0380 m         0.0354 m         0.5609 m      0.0602 m         TTL
+     ankle_r                0.0864 m         0.0925 m        0.0408 m         0.0404 m         0.5704 m      0.0525 m         TTL
+     ankle_l                0.0838 m         0.0887 m        0.0427 m         0.0437 m         0.5711 m      0.0657 m         TCN
+     ──────────────  ───────────────  ───────────────  ───────────────  ───────────────  ───────────────  ────────────  ──────────
+     GENERAL                0.0897 m         0.0951 m         0.0355 m         0.0327 m         0.5634 m      0.0546 m         TTL
+
+  3) RMSE (Percentil 95%) Global
+  ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+     Articulación      Estático(P+P)  Oracle(GT Piv)         TCN Lite         TTL Lite      Transformer     Analítico     Ganador
+     ──────────────  ───────────────  ───────────────  ───────────────  ───────────────  ───────────────  ────────────  ──────────
+     hip_r                  0.1518 m         0.1565 m        0.0432 m         0.0330 m         1.0126 m      0.0694 m         TTL
+     hip_l                  0.1518 m         0.1562 m        0.0430 m         0.0331 m         1.0123 m      0.0631 m         TTL
+     knee_r                 0.1492 m         0.1535 m        0.0535 m         0.0469 m         1.0110 m      0.0765 m         TTL
+     knee_l                 0.1522 m         0.1547 m        0.0560 m         0.0501 m         1.0094 m      0.0794 m         TTL
+     ankle_r                0.1455 m         0.1516 m        0.0585 m         0.0559 m         1.0120 m      0.0726 m         TTL
+     ankle_l                0.1470 m         0.1514 m        0.0626 m         0.0616 m         1.0102 m      0.0867 m         TTL
+     ──────────────  ───────────────  ───────────────  ───────────────  ───────────────  ───────────────  ────────────  ──────────
+     GENERAL                0.1496 m         0.1540 m         0.0528 m         0.0468 m         1.0113 m      0.0746 m         TTL
+
+  MEJORAS RELATIVAS VS MÉTODO ANALÍTICO (Valores positivos indican mejora):
+     [Red Estática (P+P)]
+       • Reducción de Error MPJPE: -111.70%
+       • Reducción de Error MAE:   -64.29%
+
+     [TCN Lite]
+       • Reducción de Error MPJPE: +22.44%
+       • Reducción de Error MAE:   +35.07%
+
+     [TTL Lite]
+       • Reducción de Error MPJPE: +30.57%
+       • Reducción de Error MAE:   +40.10%
+
+     [Transformer]
+       • Reducción de Error MPJPE: -1321.96%
+       • Reducción de Error MAE:   -931.62%
+
+═════════════════════════════════════════════════════════════════════════════════════
+═══════════════════════════════════════════════════════════════════════════════════════════════
+  Gráficas de trayectoria y error global guardadas en: nn-results/full_neural_vs_analytical/global_trajectory_and_error.png
+
+  Generando animación GIF 3D con Desplazamiento Global (400 frames)...
+  Animación con desplazamiento guardada en: nn-results/full_neural_vs_analytical/global_pipeline_comparison.gif
+

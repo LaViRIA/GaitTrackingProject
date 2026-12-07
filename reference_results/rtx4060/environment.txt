@@ -1,0 +1,15 @@
+host: monster
+date_packaged: 2026-11-26T22:49:28-06:00
+os: Linux 7.0.0-44-generic x86_64
+cpu: AMD Ryzen 5 7600 6-Core Processor
+gpu: NVIDIA GeForce RTX 4060, 595.99.02, 8188 MiB
+python: 3.12.16
+torch: 2.15.0+cu132 (cuda 13.2, cudnn 92600)
+numpy: 2.4.4
+scipy: 1.17.1
+scikit-learn: 1.9.1
+matplotlib: 3.10.9
+ahrs: 0.4.0
+data_split_sha256: f933902cb71d7119edf39d334ff8ec6897a4d620d309ba121f36bf440a96e92e
+dataset_sha256 (sha256 of 'sha256sum' over all files, sorted relative paths): 8fbb39c3304fef2d66608b38ffb0236e8f9bfff455ac125d5a72c689a458c430
+dataset_files: 240

@@ -1,0 +1,16 @@
+host: Laviria-intel
+date_packaged: 2026-11-26T10:41:29-06:00
+git_commit: 6ed43f178108f8a11bd80fbcfa617d8fa275144a  dirty: no
+os: Linux 7.0.0-43-generic x86_64
+cpu: Intel(R) Core(TM) Ultra 9 285K
+gpu: NVIDIA GeForce RTX 5080, 595.99.02, 16303 MiB
+python: 3.12.3
+torch: 2.15.0+cu132 (cuda 13.2, cudnn 92600)
+numpy: 2.4.4
+scipy: 1.17.1
+scikit-learn: 1.9.1
+ahrs: 0.4.0
+matplotlib: 3.10.9
+data_split_sha256: f933902cb71d7119edf39d334ff8ec6897a4d620d309ba121f36bf440a96e92e
+dataset_sha256 (sha256 of 'sha256sum' over all files, sorted relative paths): 8fbb39c3304fef2d66608b38ffb0236e8f9bfff455ac125d5a72c689a458c430
+dataset_files: 240

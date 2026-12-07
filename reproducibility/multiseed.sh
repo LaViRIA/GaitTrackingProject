@@ -6,7 +6,7 @@
 #
 # Usage:  reproducibility/multiseed.sh [SEED ...]   (dataset: DataSet/ in the repo root, or set DATASET)
 #         (default seeds: 42 1 2 3 4; about 40 min per seed on an RTX 5070)
-# Then:   reproducibility/aggregate_seeds.py runs/seed_*
+# Then:   .venv/bin/python reproducibility/pool_runs.py runs
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 SEEDS=("$@"); [ ${#SEEDS[@]} -eq 0 ] && SEEDS=(42 1 2 3 4)
@@ -24,4 +24,4 @@ for s in "${SEEDS[@]}"; do
     echo "[$(date +%T)] seed $s: done"
     cd "$REPO"
 done
-echo "Aggregate with:  $PYTHON $REPO/reproducibility/aggregate_seeds.py $RUNS_DIR/seed_*"
+echo "Pool with:  $PYTHON $REPO/reproducibility/pool_runs.py $RUNS_DIR   (add $REPO/reference_results/rtx* to compare with the paper)"

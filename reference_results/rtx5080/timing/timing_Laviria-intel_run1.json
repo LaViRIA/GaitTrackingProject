@@ -1,0 +1,379 @@
+{
+  "environment": {
+    "date": "2026-11-23T14:10:30",
+    "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+    "cpu": "Intel(R) Core(TM) Ultra 9 285K",
+    "logical_cpus": 24,
+    "python": "3.12.3",
+    "torch": "2.15.0+cu132",
+    "cuda_runtime": "13.2",
+    "cudnn": 92600,
+    "gpu": "NVIDIA GeForce RTX 5080",
+    "numpy": "2.4.4",
+    "scipy": "1.17.1",
+    "torch_default_threads": 24,
+    "args": {
+      "dataset": "DataSet",
+      "data_split": "data_split.json",
+      "models": [
+        "tcn",
+        "ttl",
+        "trans"
+      ],
+      "devices": [
+        "cuda",
+        "cpu"
+      ],
+      "cpu_threads": [
+        24,
+        1
+      ],
+      "iters": 2000,
+      "warmup": 200,
+      "repeats": 3,
+      "skip_offline": false,
+      "skip_analytical": false,
+      "out": "./runs/timing/timing_Laviria-intel_run1.json"
+    },
+    "git_commit": "6ed43f178108f8a11bd80fbcfa617d8fa275144a",
+    "git_dirty": false
+  },
+  "models": {
+    "tcn": {
+      "name": "TCN Lite",
+      "checkpoint": "nn-results/tcn_lite/checkpoints/best_tcn_lite.pt",
+      "checkpoint_sha256": "8eb942090e22",
+      "trainable_params": 14549,
+      "input_dim": 28,
+      "window": 25
+    },
+    "ttl": {
+      "name": "TTL Lite",
+      "checkpoint": "nn-results/ttl_lite/checkpoints/best_ttl_lite.pt",
+      "checkpoint_sha256": "32a66975bd61",
+      "trainable_params": 98869,
+      "input_dim": 28,
+      "window": 25
+    },
+    "trans": {
+      "name": "Transformer",
+      "checkpoint": "nn-results/transformer_multitask/checkpoints/best_multitask_model_trans.pt",
+      "checkpoint_sha256": "fdd2b5de1f7a",
+      "trainable_params": 27455,
+      "input_dim": 28,
+      "window": 25
+    }
+  },
+  "stream": [
+    {
+      "model": "tcn",
+      "device": "cuda",
+      "n": 2000,
+      "mean": 0.545283125131391,
+      "std": 0.03059057608084539,
+      "median": 0.5400920344982296,
+      "p95": 0.5754230864113197,
+      "p99": 0.6767602375475689,
+      "max": 1.0017419699579477
+    },
+    {
+      "model": "ttl",
+      "device": "cuda",
+      "n": 2000,
+      "mean": 1.0941652212059125,
+      "std": 0.034090023426224164,
+      "median": 1.0843680065590888,
+      "p95": 1.1607912747422233,
+      "p99": 1.2392900802660733,
+      "max": 1.3759169960394502
+    },
+    {
+      "model": "trans",
+      "device": "cuda",
+      "n": 2000,
+      "mean": 1.6955925779184327,
+      "std": 0.04702819419901928,
+      "median": 1.6817300056573004,
+      "p95": 1.7820228007622063,
+      "p99": 1.8947782850591466,
+      "max": 2.116411051247269
+    },
+    {
+      "model": "tcn",
+      "device": "cpu (24 threads)",
+      "n": 2000,
+      "mean": 102.05166697804816,
+      "std": 24.674684881809917,
+      "median": 107.99368150765076,
+      "p95": 112.03016412619036,
+      "p99": 117.03639932035003,
+      "max": 128.07360204169527
+    },
+    {
+      "model": "ttl",
+      "device": "cpu (24 threads)",
+      "n": 2000,
+      "mean": 164.20315673958976,
+      "std": 118.68164372713308,
+      "median": 249.95590903563425,
+      "p95": 257.0241852692561,
+      "p99": 263.0280258494895,
+      "max": 292.03155502909794
+    },
+    {
+      "model": "trans",
+      "device": "cpu (24 threads)",
+      "n": 2000,
+      "mean": 0.9505321759206709,
+      "std": 0.8939913330598387,
+      "median": 0.9187430259771645,
+      "p95": 0.9777588245924562,
+      "p99": 1.1098833527648821,
+      "max": 38.969631015788764
+    },
+    {
+      "model": "tcn",
+      "device": "cpu (1 thread)",
+      "n": 2000,
+      "mean": 0.21650855996995233,
+      "std": 0.005267617903065108,
+      "median": 0.21544948685914278,
+      "p95": 0.2254890016047284,
+      "p99": 0.23869001539424062,
+      "max": 0.2708950196392834
+    },
+    {
+      "model": "ttl",
+      "device": "cpu (1 thread)",
+      "n": 2000,
+      "mean": 0.47623437381116673,
+      "std": 0.010306395970060543,
+      "median": 0.4746735212393105,
+      "p95": 0.4913429234875366,
+      "p99": 0.5180124327307567,
+      "max": 0.5779970088042319
+    },
+    {
+      "model": "trans",
+      "device": "cpu (1 thread)",
+      "n": 2000,
+      "mean": 0.6381619136664085,
+      "std": 0.012764666183538869,
+      "median": 0.6357254751492292,
+      "p95": 0.6595186598133296,
+      "p99": 0.6933376053348184,
+      "max": 0.7534110336564481
+    }
+  ],
+  "offline": [
+    {
+      "model": "tcn",
+      "device": "cuda",
+      "trials": 20,
+      "frames": 7231,
+      "total_ms": 301.7687119427137,
+      "ms_per_frame": 0.041732638907856966,
+      "per_trial_ms": {
+        "n": 20,
+        "mean": 15.088435597135685,
+        "std": 3.228158230295296,
+        "median": 13.917051517637447,
+        "p95": 20.760813428205438,
+        "p99": 21.74936671333853,
+        "max": 21.996505034621805
+      },
+      "stride": 12
+    },
+    {
+      "model": "ttl",
+      "device": "cuda",
+      "trials": 20,
+      "frames": 7231,
+      "total_ms": 613.8061030651443,
+      "ms_per_frame": 0.08488536897595689,
+      "per_trial_ms": {
+        "n": 20,
+        "mean": 30.690305153257214,
+        "std": 6.690776025489861,
+        "median": 28.39555748505518,
+        "p95": 42.127455305308104,
+        "p99": 44.17800064198673,
+        "max": 44.690636976156384
+      },
+      "stride": 12
+    },
+    {
+      "model": "trans",
+      "device": "cuda",
+      "trials": 20,
+      "frames": 7231,
+      "total_ms": 963.7256733258255,
+      "ms_per_frame": 0.1332769566209135,
+      "per_trial_ms": {
+        "n": 20,
+        "mean": 48.186283666291274,
+        "std": 10.367290688812883,
+        "median": 44.64279251988046,
+        "p95": 65.68501963629387,
+        "p99": 69.43796953069977,
+        "max": 70.37620700430125
+      },
+      "stride": 12
+    },
+    {
+      "model": "tcn",
+      "device": "cpu (24 threads)",
+      "trials": 20,
+      "frames": 7231,
+      "total_ms": 60116.217123984825,
+      "ms_per_frame": 8.313679591202437,
+      "per_trial_ms": {
+        "n": 20,
+        "mean": 3005.8108561992412,
+        "std": 847.684941881852,
+        "median": 2871.1985455302056,
+        "p95": 4225.5418973072665,
+        "p99": 4477.1172082429985,
+        "max": 4540.011035976931
+      },
+      "stride": 12
+    },
+    {
+      "model": "ttl",
+      "device": "cpu (24 threads)",
+      "trials": 20,
+      "frames": 7231,
+      "total_ms": 477.67041192855686,
+      "ms_per_frame": 0.0660586933935219,
+      "per_trial_ms": {
+        "n": 20,
+        "mean": 23.883520596427843,
+        "std": 5.20498134369393,
+        "median": 22.150339500512928,
+        "p95": 32.65123100136407,
+        "p99": 34.602834997931495,
+        "max": 35.09073599707335
+      },
+      "stride": 12
+    },
+    {
+      "model": "trans",
+      "device": "cpu (24 threads)",
+      "trials": 20,
+      "frames": 7231,
+      "total_ms": 532.4272050056607,
+      "ms_per_frame": 0.07363119969653723,
+      "per_trial_ms": {
+        "n": 20,
+        "mean": 26.621360250283033,
+        "std": 5.737823301206735,
+        "median": 24.69402350834571,
+        "p95": 36.50968395231757,
+        "p99": 38.43152558256406,
+        "max": 38.911985990125686
+      },
+      "stride": 12
+    },
+    {
+      "model": "tcn",
+      "device": "cpu (1 thread)",
+      "trials": 20,
+      "frames": 7231,
+      "total_ms": 122.02333501772955,
+      "ms_per_frame": 0.016875029044078213,
+      "per_trial_ms": {
+        "n": 20,
+        "mean": 6.1011667508864775,
+        "std": 1.270646984972367,
+        "median": 5.64080398180522,
+        "p95": 8.238163200439885,
+        "p99": 8.68186864652671,
+        "max": 8.792795008048415
+      },
+      "stride": 12
+    },
+    {
+      "model": "ttl",
+      "device": "cpu (1 thread)",
+      "trials": 20,
+      "frames": 7231,
+      "total_ms": 269.2834870540537,
+      "ms_per_frame": 0.03724014480072655,
+      "per_trial_ms": {
+        "n": 20,
+        "mean": 13.464174352702685,
+        "std": 2.9054355202626945,
+        "median": 12.539251503767446,
+        "p95": 18.301920741214417,
+        "p99": 19.400527376565147,
+        "max": 19.675179035402834
+      },
+      "stride": 12
+    },
+    {
+      "model": "trans",
+      "device": "cpu (1 thread)",
+      "trials": 20,
+      "frames": 7231,
+      "total_ms": 360.7426971429959,
+      "ms_per_frame": 0.049888355295670844,
+      "per_trial_ms": {
+        "n": 20,
+        "mean": 18.037134857149795,
+        "std": 3.871383559929827,
+        "median": 16.79956601583399,
+        "p95": 24.562787808827125,
+        "p99": 25.97249356738757,
+        "max": 26.324920007027686
+      },
+      "stride": 12
+    }
+  ],
+  "budget_ms_at_100Hz": 10.0,
+  "causal_filter_per_sample": {
+    "n": 2000,
+    "mean": 0.011896612617420033,
+    "std": 0.0005002451624270206,
+    "median": 0.011789961718022823,
+    "p95": 0.0127830368001014,
+    "p99": 0.013767015188932419,
+    "max": 0.016839010640978813
+  },
+  "analytical": {
+    "trials": 20,
+    "frames": 16917,
+    "read_filter_ms_per_frame": 0.010953811669360285,
+    "reconstruction_ms_per_frame": 0.2729922981114184,
+    "total_ms_per_frame": 0.2839461097807787,
+    "reconstruction_per_trial_ms": {
+      "n": 20,
+      "mean": 230.91053535754327,
+      "std": 29.25712852865096,
+      "median": 231.86185950180516,
+      "p95": 273.1726022582734,
+      "p99": 287.6739076740341,
+      "max": 291.2992340279743
+    },
+    "read_filter_per_trial_ms": {
+      "n": 20,
+      "mean": 9.265281600528397,
+      "std": 0.9947013627822073,
+      "median": 9.143820498138666,
+      "p95": 11.372422683052719,
+      "p99": 11.71154452022165,
+      "max": 11.796324979513884
+    },
+    "params": {
+      "cutoff_freq": 9,
+      "filter_order": 6,
+      "pca_percentile": 20,
+      "madgwick_gain": 0.02,
+      "slerp_clip_min": 0.5,
+      "slerp_clip_max": 0.5,
+      "calibration_samples": 100,
+      "fusion_filter": "madgwick",
+      "pivot_height_threshold": 0.005,
+      "swing_velocity_threshold": 0.3
+    }
+  }
+}
