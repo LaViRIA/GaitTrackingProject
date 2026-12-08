@@ -144,8 +144,8 @@ def main():
     nets = {}
     for tag in ("gt3d", "aug15"):
         for ck in sorted((ROOT / "runs/local").glob(f"{tag}_s*/nn-results/tcn_lite/checkpoints/best_tcn_lite.pt")):
-            log = ck.parents[3] / "eval.log"
-            if not (log.exists() and "RELATIVE IMPROVEMENTS" in log.read_text(errors="ignore")):
+            log = ck.parents[3] / "nn-results/train_logs/tcn.log"
+            if not (log.exists() and "Best val loss" in log.read_text(errors="ignore")):
                 continue  # training not finished
             seed = ck.parts[-5].split("_s")[-1]
             nets[f"{tag}_s{seed}"] = ck

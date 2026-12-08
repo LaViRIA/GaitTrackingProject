@@ -2,7 +2,7 @@
 # Local (CPU) TCN Lite trainings for the revision: misplacement augmentation and
 # 3D targets. Each run trains in its own copy of the package, then evaluates it.
 # Usage: revision/train_local.sh [PARALLEL_JOBS] [VARIANT ...]
-#   variants: aug15 (TCN_ROT_AUG_DEG=15), gt3d (TCN_GT_MODE=3d), gt3d_aug15 (both)
+#   variants: base (no new option; CPU control), aug15 (TCN_ROT_AUG_DEG=15), gt3d (TCN_GT_MODE=3d), gt3d_aug15 (both)
 # Seeds: SEEDS env (default "42 1 2"). Threads per job: THREADS env (default 4).
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../reproducibility/_common.sh"
@@ -16,6 +16,7 @@ export THREADS="${THREADS:-4}"
 run_one() {
   local name="$1" seed="$2" envs=""
   case "$name" in
+    base) envs="TCN_ROT_AUG_DEG=0" ;;  # CPU control without augmentation
     aug15) envs="TCN_ROT_AUG_DEG=15" ;;
     gt3d) envs="TCN_GT_MODE=3d" ;;
     gt3d_aug15) envs="TCN_GT_MODE=3d TCN_ROT_AUG_DEG=15" ;;

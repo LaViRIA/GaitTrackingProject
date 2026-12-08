@@ -1,7 +1,7 @@
 """
 Robustness of TCN Lite trained with simulated sensor misplacement (TCN_ROT_AUG_DEG=15,
 runs/local/aug15_s*/), under the same conditions as revision/robustness.py.
-Only finished runs (eval.log complete) are used. The representative seed-2 TCN Lite
+Only finished runs (training log complete) are used. The representative seed-2 TCN Lite
 is re-evaluated alongside as a cross-check of the conditions.
 
 Usage: .venv/bin/python -m revision.robustness_aug
@@ -18,8 +18,8 @@ SENSORS = ["RF", "RT", "LF", "LT"]
 def finished(tag):
     out = []
     for ck in sorted((ROOT / "runs/local").glob(f"{tag}_s*/nn-results/tcn_lite/checkpoints/best_tcn_lite.pt")):
-        log = ck.parents[3] / "eval.log"
-        if log.exists() and "RELATIVE IMPROVEMENTS" in log.read_text(errors="ignore"):
+        log = ck.parents[3] / "nn-results/train_logs/tcn.log"
+        if log.exists() and "Best val loss" in log.read_text(errors="ignore"):
             out.append((ck.parts[-5], str(ck)))
     return out
 
