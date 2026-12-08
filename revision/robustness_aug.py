@@ -2,7 +2,9 @@
 Robustness of TCN Lite trained with simulated sensor misplacement (TCN_ROT_AUG_DEG=15,
 runs/local/aug15_s*/), under the same conditions as revision/robustness.py.
 Only finished runs (training log complete) are used. The representative seed-2 TCN Lite
-is re-evaluated alongside as a cross-check of the conditions.
+is re-evaluated alongside as a cross-check of the conditions. If present, the CPU control
+(runs/local/base_s*/: same code, seeds and CPU, no augmentation) is evaluated too, to separate
+the effect of the augmentation from that of training on a CPU.
 
 Usage: .venv/bin/python -m revision.robustness_aug
 """
@@ -28,9 +30,10 @@ def main():
     runs = finished("aug15")
     if not runs:
         raise SystemExit("no finished aug15 runs")
-    for name, ck in runs:
+    base = finished("base")
+    for name, ck in runs + base:
         CKPTS[name] = {"tcn": ck}
-    nets = ("seed2",) + tuple(n for n, _ in runs)
+    nets = ("seed2",) + tuple(n for n, _ in runs + base)
     conds = [("Unperturbed", Perturbation())]
     for ax_name, ax in (("X", 0), ("Y", 1), ("Z", 2)):
         for deg in (5, 10, 20):
@@ -58,6 +61,12 @@ def main():
         r["aug mean"] = float(np.mean(v))
         r["aug sd"] = float(np.std(v, ddof=1)) if len(v) > 1 else 0.0
         r["aug rel"] = float(np.mean([metrics(tr, f"tcn_{n}")["RelMPJPE"] for n, _ in runs]))
+        if base:
+            v = [metrics(tr, f"tcn_{n}")["MPJPE"] for n, _ in base]
+            r["base runs"] = v
+            r["base mean"] = float(np.mean(v))
+            r["base sd"] = float(np.std(v, ddof=1)) if len(v) > 1 else 0.0
+            r["base rel"] = float(np.mean([metrics(tr, f"tcn_{n}")["RelMPJPE"] for n, _ in base]))
         return r
 
     rows = []
@@ -72,12 +81,18 @@ def main():
              "aug mean": float(np.mean([x["aug mean"] for x in rs])),
              "aug sd": float(np.std([x["aug mean"] for x in rs])),
              "aug rel": float(np.mean([x["aug rel"] for x in rs]))}
+        if base:
+            r.update({"base mean": float(np.mean([x["base mean"] for x in rs])),
+                      "base sd": float(np.std([x["base mean"] for x in rs])),
+                      "base rel": float(np.mean([x["base rel"] for x in rs]))})
         rows.append(r)
         print(r, flush=True)
     md = ["# TCN Lite trained with simulated misplacement (max 15°), global MPJPE (m)\n",
-          f"Runs: {', '.join(n for n, _ in runs)}. 'aug mean ± sd': mean over seeds (for random-axis rows: mean over seeds, then mean ± SD over the 5 draws).\n",
-          fmt_table([{**r, "aug mean ± sd": f"{r['aug mean']:.4f} ± {r['aug sd']:.4f}"} for r in rows],
-                    ["Condition", "TCN Lite (s2)", "aug mean ± sd", "aug rel"])]
+          f"Runs: {', '.join(n for n, _ in runs)}; CPU control (no augmentation): {', '.join(n for n, _ in base) or 'none'}. 'mean ± sd': mean over seeds (for random-axis rows: mean over seeds, then mean ± SD over the 5 draws). 'rel': pelvis-relative MPJPE, mean over seeds.\n",
+          fmt_table([{**r, "aug mean ± sd": f"{r['aug mean']:.4f} ± {r['aug sd']:.4f}",
+                      **({"control mean ± sd": f"{r['base mean']:.4f} ± {r['base sd']:.4f}"} if base else {})} for r in rows],
+                    ["Condition", "TCN Lite (s2)", "aug mean ± sd", "aug rel"]
+                    + (["control mean ± sd", "base rel"] if base else []))]
     (OUT / "robustness_aug.md").write_text("\n".join(md) + "\n")
     (OUT / "robustness_aug.json").write_text(json.dumps(rows, indent=1, default=float))
     print("\n".join(md))

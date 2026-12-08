@@ -44,7 +44,30 @@ Unless stated otherwise, "TCN Lite (seed 2)" and "Transformer (seed 2)" are the 
 | H | Literature (see `literature.md`) | R1 minors; R2 #1 |
 | I | Test-subject features vs training (Subject 21) | R1 MC8; R4 #3 |
 | J | Memory and processor load | R1 MC11; R4 |
+| K | Full-3D reference from the marker poses; 3D evaluation; TCN Lite trained on 3D targets | R1 MC5; R2 #5; R3 |
+| L | TCN Lite trained with simulated sensor misplacement; CPU control | R1 MC9; R2 #5 |
 """
+
+
+def gt3d_quality():
+    import json
+    import numpy as np
+    p = OUT / "gt3d_check.json"
+    if not p.exists():
+        return "*Not available: run `python -m revision.gt3d`.*\n"
+    d = json.loads(p.read_text())
+    keys = [("hip_sep", "hip-centre separation s (m)"), ("hip_width", "anthropometric hip width (m)"),
+            ("d_hip", "near hip-joint-centre depth behind the marker (m)"),
+            ("femur_near_sd", "within-trial SD, near femur (m)"), ("femur_far_sd", "within-trial SD, far femur (m)"),
+            ("tibia_near_sd", "within-trial SD, near tibia (m)"), ("tibia_far_sd", "within-trial SD, far tibia (m)"),
+            ("pelvis_lateral_sd_cm", "within-trial SD of the pelvis lateral position (cm)")]
+    rows = ["| Quantity | mean | SD |", "|---|---|---|"]
+    for k, lab in keys:
+        v = np.array([r[k] for r in d])
+        rows.append(f"| {lab} | {v.mean():.4f} | {v.std():.4f} |")
+    v = np.array([r["femur_near_mean"] - r["femur_far_mean"] for r in d])
+    rows.append(f"| near minus far femur length (m) | {v.mean():.4f} | {v.std():.4f} |")
+    return f"\n### K-ref. Quality of the 3D reference ({len(d)} trials, `runs/revision/gt3d_check.json`)\n\n" + "\n".join(rows) + "\n"
 
 
 def main():
@@ -63,6 +86,8 @@ def main():
     sec.append("\n## H. Literature\n\nSee `literature.md` and `revision_refs.bib`.\n")
     sec.append("\n## I. Test subjects vs training distribution\n" + body("subject21.md"))
     sec.append("\n## J. Resources\n" + body("resources.md"))
+    sec.append("\n## K. Full-3D evaluation\n" + gt3d_quality() + "\n" + body("eval3d.md"))
+    sec.append("\n## L. Misplacement-augmented TCN Lite\n" + body("robustness_aug.md"))
     txt = "\n".join(sec)
     # demote headings inside included bodies by one level where they were '##'
     open(out, "w").write(txt)
