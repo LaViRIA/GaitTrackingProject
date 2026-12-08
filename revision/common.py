@@ -379,7 +379,8 @@ def build_trials(
     models = {}
     for tag in nets:
         models[f"tcn_{tag}"] = ("tcn",) + load_tcn(CKPTS[tag]["tcn"])
-        models[f"trans_{tag}"] = ("trans",) + load_trans(CKPTS[tag]["trans"])
+        if "trans" in CKPTS[tag]:
+            models[f"trans_{tag}"] = ("trans",) + load_trans(CKPTS[tag]["trans"])
 
     trials = []
     for idx, (subj, mcd_path, aruco_path) in enumerate(files):
