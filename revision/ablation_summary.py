@@ -77,7 +77,7 @@ def main():
     rows = []
     full = res.get("full", {})
     md = ["# TCN Lite loss-term ablation\n",
-          "Each variant retrains TCN Lite with the listed terms of Eq. (12) set to zero (seeds 42, 1, 2; RTX 5070, same code path as the paper), and evaluates it on the 20 test trials. Mean ± SD over seeds. Δ = paired difference with the full loss for the same seed.\n",
+          "Each variant retrains TCN Lite with the listed terms of Eq. (12) set to zero (seeds 42, 1, 2 for all variants, plus seeds 3 and 4 for the full loss and the two variants without L_traj; RTX 5070, same code path as the paper), and evaluates it on the 20 test trials. Mean ± SD over seeds. Δ = paired difference with the full loss for the same seed.\n",
           "| Variant | n | MPJPE (cm) | Δ MPJPE (cm) | Rel. MPJPE (cm) | Pelvis ATE (cm) | Pelvis endpoint (cm) | runs |",
           "|---|---|---|---|---|---|---|---|"]
     for v in ORDER:
@@ -96,6 +96,19 @@ def main():
                   f"{rel.mean():.2f} ± {rel.std(ddof=1) if len(rel)>1 else 0:.2f} | {np.nanmean(ate):.1f} | {np.nanmean(end):.1f} | "
                   + ", ".join(f"s{s}: {R[s]['mpjpe']*100:.1f}" for s in seeds) + " |")
     md.append("\nFor reference, the 15 runs of Table 3 give TCN Lite MPJPE 9.4 ± 0.5 cm and Rel. MPJPE 4.1 ± 0.2 cm; with three seeds per variant, differences below about 1 cm are within seed variability.")
+    md.append("\n### Paired effects of the trajectory term\n")
+    md.append("| Variant | seeds | Δ Rel. MPJPE per seed (cm) | Δ MPJPE per seed (cm) | MPJPE variance ratio vs full | Levene p |")
+    md.append("|---|---|---|---|---|---|")
+    for v in ["no_traj", "no_bias_traj", "mse_only", "no_speed", "no_height"]:
+        if v not in res:
+            continue
+        common = sorted(s for s in res[v] if s in full)
+        drel = [(res[v][s]["rel"] - full[s]["rel"]) * 100 for s in common]
+        dmp = [(res[v][s]["mpjpe"] - full[s]["mpjpe"]) * 100 for s in common]
+        a = np.array([res[v][s]["mpjpe"] for s in res[v]])
+        b = np.array([full[s]["mpjpe"] for s in full])
+        md.append(f"| {LABEL[v]} | {', '.join(map(str, common))} | {', '.join(f'{x:+.2f}' for x in drel)} | "
+                  f"{', '.join(f'{x:+.1f}' for x in dmp)} | {a.var(ddof=1) / b.var(ddof=1):.1f} | {stats.levene(a, b).pvalue:.3f} |")
     (OUT / "ablation.md").write_text("\n".join(md) + "\n")
     (OUT / "ablation.json").write_text(json.dumps(res, indent=1, default=float))
     print("\n".join(md))
