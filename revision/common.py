@@ -90,9 +90,10 @@ class Perturbation:
     rotation_deg: dict = field(default_factory=dict)
     causal: bool = False
     anthro_lengths: bool = False  # segment lengths from the mcd header
+    geom3d: bool = False  # hip separation and segment lengths from the 3D reference (revision/gt3d.py)
 
     def is_identity(self):
-        return not self.rotation_deg and not self.causal and not self.anthro_lengths
+        return not self.rotation_deg and not self.causal and not self.anthro_lengths and not self.geom3d
 
 
 _ORIG_READ_MCD = pa.read_mcd_file
@@ -236,6 +237,19 @@ def run_analytical(files, cfg=None, pivot_override_fn=None, return_internals=Fal
     mcd["measures"]["tibia_length"] = tl
     if "hip_width" not in mcd["measures"] or mcd["measures"]["hip_width"] <= 0.05:
         mcd["measures"]["hip_width"] = 0.25
+    if _PERT.geom3d:
+        from revision.gt3d import build_gt3d, JOINTS as J3
+
+        r3 = build_gt3d(mcd_path, aruco_path)
+        g3, o3, nr = r3["gt"], r3["observed"], r3["near"]
+        seg = {}
+        for name, a, b in (("femur", f"hip_{nr}", f"knee_{nr}"), ("tibia", f"knee_{nr}", f"ankle_{nr}")):
+            ia, ib = J3.index(a), J3.index(b)
+            m = o3[:, ia] & o3[:, ib]
+            seg[name] = float(np.linalg.norm(g3[m, ia] - g3[m, ib], axis=1).mean())
+        mcd["measures"]["femur_length"] = seg["femur"]
+        mcd["measures"]["tibia_length"] = seg["tibia"]
+        mcd["measures"]["hip_width"] = r3["hip_sep"]
     override = pivot_override_fn(mcd, aruco_path) if pivot_override_fn else None
     rec, right_pivot, quats, pose = mcd_reconstruction_variant(mcd, cfg, override)
     z_target = 0 if direction == "L" else np.pi
