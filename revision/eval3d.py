@@ -56,11 +56,17 @@ def to3d(trials, **kw):
     return out
 
 
-def add_tcn(trials, name, ckpt):
+def add_tcn(trials, name, ckpt, lengths3d=False):
+    """lengths3d: feed the femur and tibia lengths of the 3D reference (mean of both
+    legs), as the 3D-trained variant received during training."""
     model, ns, ws = load_tcn(ckpt)
     for t in trials:
         cap = nsp.prepare_static_capture(t["mcd_path"], t["aruco_path"])
         fl, tl = t["femur_length"], t["tibia_length"]
+        if lengths3d:
+            j3 = t["gt"]
+            fl = float(np.mean([np.linalg.norm(j3[:, 2 + s] - j3[:, s], axis=1).mean() for s in (0, 1)]))
+            tl = float(np.mean([np.linalg.norm(j3[:, 4 + s] - j3[:, 2 + s], axis=1).mean() for s in (0, 1)]))
         anthro = np.array([fl / BONE_NORM, tl / BONE_NORM, t["hip_width"] / BONE_NORM,
                            1.0 if t["direction"] == "R" else 0.0], dtype=np.float32)
         n = len(t["gt"])
@@ -150,7 +156,7 @@ def main():
             seed = ck.parts[-5].split("_s")[-1]
             nets[f"{tag}_s{seed}"] = ck
     for name, ck in nets.items():
-        add_tcn(tr3, name, ck)
+        add_tcn(tr3, name, ck, lengths3d=name.startswith("gt3d"))
 
     cols = ["Method", "MPJPE", "RelMPJPE", "MPJPE_untrimmed", "|dX|", "|dY|", "|dZ|", "lat. pelvis ATE",
             "MPJPE obs. (untrimmed)"]
