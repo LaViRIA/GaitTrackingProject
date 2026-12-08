@@ -25,6 +25,7 @@ Usage:
 Author: GaitTracking Project
 """
 
+import os
 import sys
 import time
 import json
@@ -817,6 +818,18 @@ def deep_multitask_loss(
       6. Z-height anchoring to the ground derived from the GT ankles
       7. Bone consistency and temporal smoothness
     """
+    # Loss-term ablation (revision): TCN_LOSS_ZERO=bias,traj,... zeroes those weights.
+    # Unset by default, so training is unchanged.
+    _zero = {t.strip() for t in os.environ.get("TCN_LOSS_ZERO", "").split(",") if t.strip()}
+    if _zero:
+        disp_weight = 0.0 if "disp" in _zero else disp_weight
+        speed_weight = 0.0 if "speed" in _zero else speed_weight
+        traj_weight = 0.0 if "traj" in _zero else traj_weight
+        bias_weight = 0.0 if "bias" in _zero else bias_weight
+        height_weight = 0.0 if "height" in _zero else height_weight
+        bone_weight = 0.0 if "bone" in _zero else bone_weight
+        smooth_weight = 0.0 if "smooth" in _zero else smooth_weight
+
     # 1. 3D joint pose loss in metres [m^2]
     mse_pose = F.mse_loss(pred_pose, target_pose)
 
