@@ -1,0 +1,93 @@
+"""
+Shared full-3D training targets and augmentation for the networks (revision, 3D switch).
+
+GT_MODE (env GAIT_GT_MODE, alias TCN_GT_MODE; default "3d") selects the reference:
+  * "3d": joint centres from the ArUco marker poses (revision/gt3d.py);
+  * "sagittal": the reference of the first submission (both hips at the single hip
+    marker's X/Z, every joint on a fixed lateral plane at +-hip_width/2), kept to
+    reproduce the original results (manuscript appendix).
+
+ROT_AUG_DEG (env GAIT_ROT_AUG_DEG, alias TCN_ROT_AUG_DEG; default 0): simulated
+sensor misplacement during training (random-axis rotation per window and sensor).
+"""
+import os
+
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+
+def _env(name, alias, default):
+    v = os.environ.get(name)
+    if v is None or v == "":
+        v = os.environ.get(alias)
+    return default if v is None or v == "" else v
+
+
+GT_MODE = _env("GAIT_GT_MODE", "TCN_GT_MODE", "3d")
+if GT_MODE not in ("3d", "sagittal"):
+    raise ValueError(f"GAIT_GT_MODE must be '3d' or 'sagittal', got {GT_MODE!r}")
+ROT_AUG_DEG = float(_env("GAIT_ROT_AUG_DEG", "TCN_ROT_AUG_DEG", "0"))
+N_IMU = 4
+
+
+def segment_lengths(j3):
+    """Mean femur and tibia lengths (both legs) of a (n, 6, 3) joint array
+    ordered hip_r, hip_l, knee_r, knee_l, ankle_r, ankle_l."""
+    fl = float(np.mean([np.linalg.norm(j3[:, 2 + s] - j3[:, s], axis=1).mean() for s in (0, 1)]))
+    tl = float(np.mean([np.linalg.norm(j3[:, 4 + s] - j3[:, 2 + s], axis=1).mean() for s in (0, 1)]))
+    return fl, tl
+
+
+def lengths3d(mcd_path, aruco_path):
+    """Femur and tibia lengths from the 3D reference: the anthropometric inputs of the
+    3D-trained networks, in training and in evaluation."""
+    from revision.gt3d import build_gt3d
+
+    return segment_lengths(build_gt3d(mcd_path, aruco_path)["gt"])
+
+
+def apply_gt3d(mcd_path, aruco_path, valid_time_mask):
+    """Full-3D pose targets on the frames of valid_time_mask (length N).
+
+    Returns dict(gt_relative (N,18) pelvis-relative joints, gt_hip (N,3) pelvis centre,
+    gt_hip_disp (N,3) per-frame pelvis displacement incl. lateral, femur_length,
+    tibia_length, joints (n_valid,6,3))."""
+    from revision.gt3d import build_gt3d
+
+    g3 = build_gt3d(mcd_path, aruco_path)
+    if not np.array_equal(g3["valid_time_mask"], valid_time_mask):
+        raise ValueError("3D reference does not cover the same frames")
+    j3 = g3["gt"]
+    n_all = len(valid_time_mask)
+    pel3 = j3[:, :2].mean(axis=1)
+    gt_relative = np.zeros((n_all, 18))
+    gt_relative[valid_time_mask] = (j3 - pel3[:, None, :]).reshape(len(pel3), -1)
+    gt_hip = np.zeros((n_all, 3))
+    gt_hip[valid_time_mask] = pel3
+    gt_hip_disp = np.zeros((n_all, 3))
+    vi = np.where(valid_time_mask)[0]
+    if len(vi) > 1:
+        gt_hip_disp[vi[1:]] = np.diff(pel3, axis=0)
+    fl, tl = segment_lengths(j3)
+    return {"gt_relative": gt_relative, "gt_hip": gt_hip, "gt_hip_disp": gt_hip_disp,
+            "femur_length": fl, "tibia_length": tl, "joints": j3}
+
+
+def rotate_sensors(sensor, max_deg=None, n_imu=N_IMU):
+    """In place: rotate the accelerometer and gyroscope triplets of each IMU (6 columns
+    per IMU, acc then gyro) about a random axis by an angle ~U(0, max_deg)."""
+    max_deg = ROT_AUG_DEG if max_deg is None else max_deg
+    if max_deg <= 0:
+        return sensor
+    for i in range(n_imu):
+        axis = np.random.normal(size=3)
+        axis /= np.linalg.norm(axis)
+        m = Rotation.from_rotvec(np.deg2rad(np.random.uniform(0, max_deg)) * axis).as_matrix().astype(np.float32)
+        sensor[:, i * 6:i * 6 + 3] = sensor[:, i * 6:i * 6 + 3] @ m.T
+        sensor[:, i * 6 + 3:i * 6 + 6] = sensor[:, i * 6 + 3:i * 6 + 6] @ m.T
+    return sensor
+
+
+def config_tags():
+    """Recorded in every checkpoint's config."""
+    return {"gt_mode": GT_MODE, "rot_aug_deg": ROT_AUG_DEG}

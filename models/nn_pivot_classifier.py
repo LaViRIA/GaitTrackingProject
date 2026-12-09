@@ -35,6 +35,7 @@ import matplotlib.pyplot as plt
 from scipy.interpolate import interp1d
 
 import torch
+from models.targets3d import GT_MODE, config_tags
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.data import Dataset, DataLoader
@@ -206,6 +207,25 @@ def prepare_pivot_capture(mcd_path: str, aruco_path: str) -> dict | None:
 
         # 1.0 if the right foot is the pivot, 0.0 if it is the left one
         pivot_is_right = (score_r < score_l).astype(np.float32)
+        # Full-3D reference (default): same score on the 3D ankle joint centres
+        # (models/targets3d.py; GAIT_GT_MODE=sagittal keeps the marker-based label).
+        if GT_MODE == "3d":
+            from revision.gt3d import build_gt3d
+
+            # The classifier needs only the hip and ankle markers, so its frames can extend
+            # beyond those of the 3D reference (which needs the knees too); those frames
+            # keep the marker-based label.
+            g3 = build_gt3d(mcd_path, aruco_path)
+            m3 = g3["valid_time_mask"]
+            if np.any(m3 & ~valid_time_mask):
+                raise ValueError("3D reference extends beyond the classifier frames")
+            dt3 = np.gradient(mcd_time[m3])
+            dt3[dt3 == 0] = 1e-6
+            a_r, a_l = g3["gt"][:, 4], g3["gt"][:, 5]
+            v3_r = np.linalg.norm(np.gradient(a_r, axis=0) / dt3[:, np.newaxis], axis=1)
+            v3_l = np.linalg.norm(np.gradient(a_l, axis=0) / dt3[:, np.newaxis], axis=1)
+            lab3 = ((a_r[:, 2] + weight_v * v3_r) < (a_l[:, 2] + weight_v * v3_l)).astype(np.float32)
+            pivot_is_right[m3[valid_time_mask]] = lab3
 
         # Anthropometry
         femur_length = float(mcd_data["measures"].get("femur_length", 0.4))
@@ -946,6 +966,7 @@ def main():
 
     # Actual training configuration, saved inside the .pt checkpoint
     train_config = {
+        **config_tags(),
         "batch_size": args.batch_size,
         "lr": args.lr,
         "epochs": args.epochs,

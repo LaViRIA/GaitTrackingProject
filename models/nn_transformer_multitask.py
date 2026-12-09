@@ -38,6 +38,7 @@ from scipy.interpolate import interp1d
 from scipy.stats import pearsonr
 
 import torch
+from models.targets3d import GT_MODE, ROT_AUG_DEG, apply_gt3d, rotate_sensors, config_tags
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.data import Dataset, DataLoader
@@ -359,6 +360,13 @@ def prepare_capture(mcd_path: str, aruco_path: str, crop: bool = True) -> dict |
         if len(valid_indices) > 1:
             gt_hip_disp[valid_indices[1:]] = hip_disp_valid
 
+        # Full-3D targets (default; GAIT_GT_MODE=sagittal keeps the reference of the
+        # first submission): joint centres from the ArUco marker poses (models/targets3d.py).
+        if GT_MODE == "3d":
+            _t3 = apply_gt3d(mcd_path, aruco_path, valid_time_mask)
+            gt_relative, gt_hip, gt_hip_disp = _t3["gt_relative"], _t3["gt_hip"], _t3["gt_hip_disp"]
+            femur_length, tibia_length = _t3["femur_length"], _t3["tibia_length"]
+
         # Crop to the valid region for training efficiency
         if crop:
             first_valid = int(np.argmax(valid_time_mask))
@@ -478,6 +486,11 @@ class GaitDataset(Dataset):
         sensor = sensor.copy()  # Do not modify the original
         gt_pose = gt_pose.copy()
         gt_disp = gt_disp.copy()
+
+        # Simulated sensor misplacement (GAIT_ROT_AUG_DEG; models/targets3d.py), on the
+        # filtered physical signals before normalisation (rotation commutes with the filter).
+        if self.augment and ROT_AUG_DEG > 0:
+            rotate_sensors(sensor, ROT_AUG_DEG)
 
         if self.normalize:
             sensor = (sensor - self.mean) / self.std
@@ -2992,6 +3005,7 @@ def main():
             ckpt = torch.load(ckpt_path, weights_only=False)
             ckpt["norm_stats"] = {"mean": norm_stats["mean"], "std": norm_stats["std"]}
             ckpt["config"] = {
+                **config_tags(),
                 "window_size": args.window_size,
                 "window_stride": args.window_stride,
                 "batch_size": args.batch_size,

@@ -34,6 +34,7 @@ import matplotlib.pyplot as plt
 from scipy.interpolate import interp1d
 
 import torch
+from models.targets3d import GT_MODE, segment_lengths, config_tags
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.data import Dataset, DataLoader
@@ -290,6 +291,26 @@ def prepare_static_capture(mcd_path: str, aruco_path: str) -> dict | None:
 
         femur_length = float(np.mean(np.concatenate([femur_r_dists, femur_l_dists])))
         tibia_length = float(np.mean(np.concatenate([tibia_r_dists, tibia_l_dists])))
+
+        # Full-3D targets (default; GAIT_GT_MODE=sagittal keeps the first submission's
+        # reference): joints relative to the full 3D position of the pivot ankle centre,
+        # pivot chosen by the same height + speed score on the 3D ankle joint centres.
+        if GT_MODE == "3d":
+            from revision.gt3d import build_gt3d
+
+            g3 = build_gt3d(mcd_path, aruco_path)
+            if not np.array_equal(g3["valid_time_mask"], valid_time_mask):
+                raise ValueError("3D reference does not cover the same frames")
+            j3 = g3["gt"]
+            a_r, a_l = j3[:, 4], j3[:, 5]
+            v_r = np.linalg.norm(np.gradient(a_r, axis=0) / dt[:, np.newaxis], axis=1)
+            v_l = np.linalg.norm(np.gradient(a_l, axis=0) / dt[:, np.newaxis], axis=1)
+            right = (a_r[:, 2] + weight_v * v_r) < (a_l[:, 2] + weight_v * v_l)
+            pivot3 = np.where(right[:, None], a_r, a_l)
+            pivot_is_right = right.astype(np.float32)
+            gt_relative[:] = 0.0
+            gt_relative[valid_time_mask] = (j3 - pivot3[:, None, :]).reshape(n_valid, -1)
+            femur_length, tibia_length = segment_lengths(j3)
 
         first_valid = int(np.argmax(valid_time_mask))
         last_valid = N - int(np.argmax(valid_time_mask[::-1])) - 1
@@ -1227,6 +1248,7 @@ def main():
 
     # Actual training configuration, saved inside the .pt checkpoint
     train_config = {
+        **config_tags(),
         "batch_size": args.batch_size,
         "lr": args.lr,
         "epochs": args.epochs,

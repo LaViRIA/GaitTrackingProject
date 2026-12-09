@@ -38,7 +38,6 @@ import numpy as np
 import matplotlib
 import matplotlib.pyplot as plt
 from scipy.interpolate import interp1d
-from scipy.spatial.transform import Rotation
 from scipy.stats import pearsonr
 
 import torch
@@ -71,8 +70,7 @@ CHECKPOINT_PATH = CHECKPOINT_DIR / CHECKPOINT_NAME
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 # Revision experiments (opt-in, default off): maximum simulated misplacement angle
 # for training augmentation, and the ground-truth mode ("sagittal" or "3d").
-ROT_AUG_DEG = float(os.environ.get("TCN_ROT_AUG_DEG", "0") or 0)
-GT_MODE = os.environ.get("TCN_GT_MODE", "sagittal")
+from models.targets3d import GT_MODE, ROT_AUG_DEG, apply_gt3d, rotate_sensors, config_tags
 
 # ── Data ──────────────────────────────────────────────────────────────
 WINDOW_SIZE = 50  # samples per window (1.5s at 100Hz)
@@ -369,25 +367,12 @@ def prepare_capture(mcd_path: str, aruco_path: str, crop: bool = True) -> dict |
         if len(valid_indices) > 1:
             gt_hip_disp[valid_indices[1:]] = hip_disp_valid
 
-        # Opt-in full-3D targets (revision): joint centres from the ArUco marker
-        # poses (revision/gt3d.py) instead of the sagittal model above.
+        # Full-3D targets (default; GAIT_GT_MODE=sagittal keeps the reference of the
+        # first submission): joint centres from the ArUco marker poses (models/targets3d.py).
         if GT_MODE == "3d":
-            from revision.gt3d import build_gt3d
-
-            g3 = build_gt3d(mcd_path, aruco_path)
-            if not np.array_equal(g3["valid_time_mask"], valid_time_mask):
-                raise ValueError("3D reference does not cover the same frames")
-            j3 = g3["gt"]
-            pel3 = j3[:, :2].mean(axis=1)
-            gt_relative[:] = 0.0
-            gt_relative[valid_time_mask] = (j3 - pel3[:, None, :]).reshape(len(pel3), -1)
-            gt_hip[:] = 0.0
-            gt_hip[valid_time_mask] = pel3
-            gt_hip_disp[:] = 0.0
-            if len(valid_indices) > 1:
-                gt_hip_disp[valid_indices[1:]] = np.diff(pel3, axis=0)
-            femur_length = float(np.mean([np.linalg.norm(j3[:, 2 + s] - j3[:, s], axis=1).mean() for s in (0, 1)]))
-            tibia_length = float(np.mean([np.linalg.norm(j3[:, 4 + s] - j3[:, 2 + s], axis=1).mean() for s in (0, 1)]))
+            _t3 = apply_gt3d(mcd_path, aruco_path, valid_time_mask)
+            gt_relative, gt_hip, gt_hip_disp = _t3["gt_relative"], _t3["gt_hip"], _t3["gt_hip_disp"]
+            femur_length, tibia_length = _t3["femur_length"], _t3["tibia_length"]
 
         # Crop to the valid region for training efficiency
         if crop:
@@ -509,18 +494,10 @@ class GaitDataset(Dataset):
         gt_pose = gt_pose.copy()
         gt_disp = gt_disp.copy()
 
-        # Opt-in simulated sensor misplacement (revision experiment): rotate the
-        # accelerometer and gyroscope triplets of each IMU by a random axis and an
-        # angle ~U(0, TCN_ROT_AUG_DEG). Applied to the filtered physical signals,
-        # before normalisation (rotation commutes with the linear low-pass filter).
+        # Simulated sensor misplacement (GAIT_ROT_AUG_DEG; models/targets3d.py), on the
+        # filtered physical signals before normalisation (rotation commutes with the filter).
         if self.augment and ROT_AUG_DEG > 0:
-            for i in range(len(IMU_NAMES)):
-                axis = np.random.normal(size=3)
-                axis /= np.linalg.norm(axis)
-                rot = Rotation.from_rotvec(np.deg2rad(np.random.uniform(0, ROT_AUG_DEG)) * axis)
-                m = rot.as_matrix().astype(np.float32)
-                sensor[:, i * 6 : i * 6 + 3] = sensor[:, i * 6 : i * 6 + 3] @ m.T
-                sensor[:, i * 6 + 3 : i * 6 + 6] = sensor[:, i * 6 + 3 : i * 6 + 6] @ m.T
+            rotate_sensors(sensor, ROT_AUG_DEG)
 
         if self.normalize:
             sensor = (sensor - self.mean) / self.std
@@ -3039,6 +3016,7 @@ def main():
             ckpt = torch.load(ckpt_path, weights_only=False)
             ckpt["norm_stats"] = {"mean": norm_stats["mean"], "std": norm_stats["std"]}
             ckpt["config"] = {
+                **config_tags(),
                 "window_size": args.window_size,
                 "window_stride": args.window_stride,
                 "batch_size": args.batch_size,

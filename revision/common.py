@@ -40,6 +40,7 @@ import torch  # noqa: E402
 import process_all as pa  # noqa: E402
 import models.nn_static_pivot as nsp  # noqa: E402
 import evaluate_full_neural_vs_analytical as ev  # noqa: E402
+from models.targets3d import GT_MODE, segment_lengths  # noqa: E402
 from models.nn_tcn_lite import (  # noqa: E402
     GaitMultiTaskNetTCN,
     predict_full_sequence_multitask as predict_tcn,
@@ -51,7 +52,9 @@ from models.nn_transformer_multitask import (  # noqa: E402
 
 JOINTS = ["hip_r", "hip_l", "knee_r", "knee_l", "ankle_r", "ankle_l"]
 BONE_NORM = 0.45
-OUT = ROOT / "runs" / "revision"
+# Reference (GAIT_GT_MODE, default 3d). Outputs and caches of the two modes are kept apart:
+# runs/revision3d (full-3D reference) and runs/revision (sagittal-plane, first submission).
+OUT = ROOT / "runs" / ("revision3d" if GT_MODE == "3d" else "revision")
 OUT.mkdir(parents=True, exist_ok=True)
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")  # same device as the predict functions
 
@@ -67,6 +70,19 @@ ANA_CFG = dict(
     fusion_filter="madgwick",
     pivot_height_threshold=0.005,
     swing_velocity_threshold=0.3,
+)
+# Full-3D geometry of the analytical pipeline (3D switch). With the sagittal reference the
+# pipeline is unchanged (tape hip width, sagittal-plane optical lengths).
+#   hip_sep_mode: "tape" (hip offset = tape hip width, first submission) or "k_scaled"
+#     (hip-joint-centre separation = K_HIP * tape hip width; K_HIP = median s/hip_width of
+#     the 80 training trials of the 3D reference, revision/gt3d.py)
+#   length_mode: "sagittal" (X-Z marker distances, camera-side leg) or "3d" (3D distances
+#     of the reference joint centres, mean of both legs: the same lengths as the networks)
+K_HIP = 0.546
+ANA_CFG.update(
+    hip_sep_mode="k_scaled" if GT_MODE == "3d" else "tape",
+    k_hip=K_HIP,
+    length_mode="3d" if GT_MODE == "3d" else "sagittal",
 )
 
 CKPTS = {
@@ -222,6 +238,21 @@ def optical_lengths(aruco_path, direction):
     return pa.measures_calculation(proc, direction)
 
 
+_REF_LEN = {}
+
+
+def ref_lengths(mcd_path, aruco_path):
+    """Femur and tibia lengths (mean of both legs) of the 3D reference and of the
+    sagittal-plane reference of the first submission (= its flattened version)."""
+    key = (str(mcd_path), str(aruco_path))
+    if key not in _REF_LEN:
+        from revision.gt3d import build_gt3d
+
+        _REF_LEN[key] = {"3d": segment_lengths(build_gt3d(mcd_path, aruco_path)["gt"]),
+                         "sagittal": segment_lengths(build_gt3d(mcd_path, aruco_path, flat=True)["gt"])}
+    return _REF_LEN[key]
+
+
 def run_analytical(files, cfg=None, pivot_override_fn=None, return_internals=False):
     """Returns the analytical reconstruction rotated to the optical frame
     (same output as process_files' `rec`)."""
@@ -230,13 +261,20 @@ def run_analytical(files, cfg=None, pivot_override_fn=None, return_internals=Fal
     mcd = pa.read_mcd_file(mcd_path, cutoff_freq=cfg["cutoff_freq"], filter_order=cfg["filter_order"])
     direction = mcd["measures"]["direction"]
     anthro = (mcd["measures"]["femur_length"], mcd["measures"]["tibia_length"])
-    fl, tl = optical_lengths(aruco_path, direction)
+    if cfg["length_mode"] == "3d":
+        fl, tl = ref_lengths(mcd_path, aruco_path)["3d"]
+    else:
+        fl, tl = optical_lengths(aruco_path, direction)
     if _PERT.anthro_lengths:
         fl, tl = anthro
     mcd["measures"]["femur_length"] = fl
     mcd["measures"]["tibia_length"] = tl
     if "hip_width" not in mcd["measures"] or mcd["measures"]["hip_width"] <= 0.05:
         mcd["measures"]["hip_width"] = 0.25
+    if cfg["hip_sep_mode"] == "k_scaled":
+        mcd["measures"]["hip_width"] = cfg["k_hip"] * mcd["measures"]["hip_width"]
+    elif cfg["hip_sep_mode"] != "tape":
+        raise ValueError(cfg["hip_sep_mode"])
     if _PERT.geom3d:
         from revision.gt3d import build_gt3d, JOINTS as J3
 
@@ -291,6 +329,7 @@ def load_tcn(path):
     ).to(DEVICE)
     model.load_state_dict(st)
     model.eval()
+    model.gt_mode = (ckpt.get("config") or {}).get("gt_mode", "sagittal")  # reference it was trained on
     return model, _norm_stats(ckpt, path), ev.resolve_window_size(None, ckpt, "TCN")
 
 
@@ -313,6 +352,7 @@ def load_trans(path):
     ).to(DEVICE)
     model.load_state_dict(st)
     model.eval()
+    model.gt_mode = (ckpt.get("config") or {}).get("gt_mode", "sagittal")
     ns = ckpt.get("norm_stats")
     ns = _norm_stats(ckpt, path) if ns is not None or (Path(path).parent / "norm_stats.json").exists() else None
     return model, ns, ev.resolve_window_size(None, ckpt, "Transformer")
@@ -388,9 +428,17 @@ def build_trials(
         if cap is None:
             continue
         n = len(cap["gt_relative"])
-        gt = ev.get_ground_truth_global_trajectory(mcd_path, aruco_path, cap)
+        observed = None
+        if GT_MODE == "3d":
+            from revision.gt3d import build_gt3d
+
+            r3 = build_gt3d(mcd_path, aruco_path)
+            gt, observed = r3["gt"].reshape(len(r3["gt"]), -1), r3["observed"]
+        else:
+            gt = ev.get_ground_truth_global_trajectory(mcd_path, aruco_path, cap)
         if gt is None or len(gt) != n:
             continue
+        lens = ref_lengths(mcd_path, aruco_path)
         gt_pel0 = (gt[0, 0:3] + gt[0, 3:6]) / 2.0
         fv = cap.get("first_valid", 0)
         t = {
@@ -404,10 +452,14 @@ def build_trials(
             "gt": gt.reshape(n, 6, 3),
             "preds": {},
             "valid": {},
-            "femur_length": cap["femur_length"],
-            "tibia_length": cap["tibia_length"],
+            "femur_length": lens[GT_MODE][0],
+            "tibia_length": lens[GT_MODE][1],
+            "lengths": lens,
             "hip_width": cap["hip_width"],
+            "gt_mode": GT_MODE,
         }
+        if observed is not None:
+            t["observed"] = observed
         for name, recs in ana.items():
             rec = recs[idx]
             if rec is None or len(rec["hip_r"]) < fv + n:
@@ -417,17 +469,19 @@ def build_trials(
             t["preds"][name] = np.stack([rec[j][fv : fv + n] + off for j in JOINTS], axis=1)
             t["valid"][name] = np.ones(n, dtype=bool)
 
-        fl, tl = cap["femur_length"], cap["tibia_length"]
         if pert.anthro_lengths:
             with open(mcd_path) as f:
                 meas = pa.csv_comment(f.readline())
-            fl, tl = meas["femur_length"], meas["tibia_length"]
-        anthro = np.array(
-            [fl / BONE_NORM, tl / BONE_NORM, cap["hip_width"] / BONE_NORM, 1.0 if cap["direction"] == "R" else 0.0],
-            dtype=np.float32,
-        )
         sensor = cap["sensor_data"].astype(np.float32)
         for name, (kind, model, ns, ws) in models.items():
+            # segment lengths as in training: from the reference the network was trained on
+            fl, tl = lens[model.gt_mode]
+            if pert.anthro_lengths:
+                fl, tl = meas["femur_length"], meas["tibia_length"]
+            anthro = np.array(
+                [fl / BONE_NORM, tl / BONE_NORM, cap["hip_width"] / BONE_NORM, 1.0 if cap["direction"] == "R" else 0.0],
+                dtype=np.float32,
+            )
             fn = predict_tcn if kind == "tcn" else predict_trans
             kw = dict(window_size=ws, initial_hip=gt_pel0[None, :])
             if kind == "trans" and ns is None:
