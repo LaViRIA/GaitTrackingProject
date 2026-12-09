@@ -123,8 +123,9 @@ def report(res, suffix):
     rows = []
     full = res.get("full", {})
     if suffix == "3d":
+        plat = "leg-length-normalised pose targets; RTX 5070" if C.MAIN_TAG == "leg" else "RTX 4060"
         intro = ("Each variant retrains TCN Lite (3D reference, ±15° rotation augmentation) with the listed terms of Eq. (12) "
-                 "set to zero (seeds 42, 1, 2; the full loss is the five main runs, seeds 42, 1, 2, 3, 4; RTX 4060), and "
+                 f"set to zero (seeds 42, 1, 2; the full loss is the five main runs, seeds 42, 1, 2, 3, 4; {plat}), and "
                  "evaluates it on the 20 test trials against the 3D reference. Mean ± SD over seeds. Δ = paired difference "
                  "with the full loss for the same seed.\n")
     else:

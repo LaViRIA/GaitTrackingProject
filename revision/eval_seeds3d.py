@@ -20,11 +20,11 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
-from revision.common import GT_MODE, MAIN_SEEDS, ROOT, main_runs
+from revision.common import GT_MODE, MAIN_SEEDS, MAIN_TAG, ROOT, main_runs
 
 NET_DIRS = {"static": "static_pivot", "pivot": "pivot_classifier", "tcn": "tcn_lite",
             "ttl": "ttl_lite", "trans": "transformer_multitask"}
-OUT = ROOT / "runs" / "3d_eval"
+OUT = ROOT / "runs" / ("3d_eval" + (f"_{MAIN_TAG}" if MAIN_TAG else ""))
 
 
 def assemble(only=None):

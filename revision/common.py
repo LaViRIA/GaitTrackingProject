@@ -54,7 +54,11 @@ JOINTS = ["hip_r", "hip_l", "knee_r", "knee_l", "ankle_r", "ankle_l"]
 BONE_NORM = 0.45
 # Reference (GAIT_GT_MODE, default 3d). Outputs and caches of the two modes are kept apart:
 # runs/revision3d (full-3D reference) and runs/revision (sagittal-plane, first submission).
-OUT = ROOT / "runs" / ("revision3d" if GT_MODE == "3d" else "revision")
+# GAIT_MAIN_TAG (default "leg"): the 3D main runs of TCN Lite, TTL Lite and the Transformer
+# are the leg-length-normalised retraining (runs/3d/<net>_aug15_leg_s<seed>, outputs in
+# runs/revision3d_leg); GAIT_MAIN_TAG="" selects the earlier 3D runs (runs/revision3d).
+MAIN_TAG = os.environ.get("GAIT_MAIN_TAG", "leg") if GT_MODE == "3d" else ""
+OUT = ROOT / "runs" / (("revision3d" + (f"_{MAIN_TAG}" if MAIN_TAG else "")) if GT_MODE == "3d" else "revision")
 OUT.mkdir(parents=True, exist_ok=True)
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")  # same device as the predict functions
 
@@ -106,8 +110,11 @@ DIVERGED_FACTOR = 3.0
 
 
 def run_dir(net, seed, aug=None, tag=None):
-    """Untagged main run, or a tagged variant (e.g. a loss ablation)."""
+    """Main run, or a tagged variant (e.g. a loss ablation). For the pose networks the
+    MAIN_TAG prefix is added (tag "no_bias" -> "leg_no_bias")."""
     a = aug if aug is not None else (EVAL_AUG if net in ("tcn", "ttl", "trans") else "0")
+    if net in ("tcn", "ttl", "trans") and MAIN_TAG:
+        tag = MAIN_TAG + (f"_{tag}" if tag else "")
     return RUNS3D / f"{net}_aug{a}{'_' + tag if tag else ''}_s{seed}"
 
 
