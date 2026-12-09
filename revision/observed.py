@@ -15,7 +15,7 @@ import json
 import numpy as np
 
 import process_all as pa
-from revision.common import OUT, build_trials, fmt_table
+from revision.common import GT_MODE, OUT, build_trials, fmt_table
 
 MK = {0: "hip_position", 1: "hip_position", 2: "R_knee_position", 3: "L_knee_position",
       4: "R_ankle_position", 5: "L_ankle_position"}
@@ -85,7 +85,10 @@ def main():
     md.append(fmt_table(rows, list(rows[0].keys())))
     ana = rows[0]["MPJPE observed only"]
     md.append("\nReduction vs analytical on observed frames: " + "; ".join(f"{r['Method']} {100*(1-r['MPJPE observed only']/ana):+.1f} %" for r in rows[1:]))
-    md.append("\nNote: both hips share the single camera-side hip marker (X, Z), and every joint's lateral coordinate is fixed at ±hip width/2, so the reported 3D errors are effectively sagittal-plane errors.")
+    if GT_MODE == "3d":
+        md.append("\nNote: 3D reference (ArUco marker poses); the far-side hip is constructed from the near (camera-side) hip marker, so it counts as observed whenever that marker is detected.")
+    else:
+        md.append("\nNote: both hips share the single camera-side hip marker (X, Z), and every joint's lateral coordinate is fixed at ±hip width/2, so the reported 3D errors are effectively sagittal-plane errors.")
     (OUT / "observed.md").write_text("\n".join(md) + "\n")
     (OUT / "observed.json").write_text(json.dumps(rows, indent=1))
     print("\n".join(md))

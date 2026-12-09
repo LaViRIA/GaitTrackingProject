@@ -19,7 +19,7 @@ import json
 
 import numpy as np
 
-from revision.common import OUT, Perturbation, build_trials, metrics, fmt_table
+from revision.common import ANA_CFG, OUT, Perturbation, build_trials, metrics, fmt_table
 
 METHODS = {"analytical": "Analytical", "tcn_seed2": "TCN Lite (s2)", "trans_seed2": "Transformer (s2)", "tcn_released": "TCN Lite (rel.)"}
 SENSORS = ["RF", "RT", "LF", "LT"]
@@ -66,7 +66,7 @@ def main():
     run(Perturbation(causal=True, anthro_lengths=True), "causal filter + anthropometric lengths", rows)
     md = ["# Robustness to sensor placement and deployment conditions (global MPJPE, m, P95-trimmed)\n",
           fmt_table(rows, ["Condition"] + list(METHODS.values())),
-          "\nNetworks are evaluated without retraining. 'causal' replaces the zero-phase input filter by a forward-only Butterworth filter of the same order and cutoff (9 Hz analytical, 7 Hz networks); the networks remain non-causal within their 0.25 s window. 'anthropometric' replaces the femur and tibia lengths computed from the optical markers by the tape measurements stored in each trial header."]
+          "\nNetworks are evaluated without retraining. 'causal' replaces the zero-phase input filter by a forward-only Butterworth filter of the same order and cutoff (" + f"{ANA_CFG['cutoff_freq']} Hz analytical, 7 Hz networks" + "); the networks remain non-causal within their 0.25 s window. 'anthropometric' replaces the femur and tibia lengths computed from the optical markers by the tape measurements stored in each trial header."]
     (OUT / "robustness.md").write_text("\n".join(md) + "\n")
     (OUT / "robustness.json").write_text(json.dumps({"rows": rows, "random": rand_rows}, indent=1, default=str))
     print("\n".join(md))
