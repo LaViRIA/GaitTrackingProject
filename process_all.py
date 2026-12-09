@@ -1056,6 +1056,15 @@ def process_files(
         or mcd_data["measures"]["hip_width"] <= 0.05
     ):
         mcd_data["measures"]["hip_width"] = 0.25
+    # Full-3D reference (GAIT_GT_MODE=3d, default): 3D segment lengths of the reference
+    # joint centres and hip-joint-centre separation K_HIP * tape hip width (3D switch).
+    from models.targets3d import GT_MODE, K_HIP, lengths3d
+
+    if GT_MODE == "3d":
+        fl3, tl3 = lengths3d(files[0], files[1])
+        mcd_data["measures"]["femur_length"] = fl3
+        mcd_data["measures"]["tibia_length"] = tl3
+        mcd_data["measures"]["hip_width"] = K_HIP * mcd_data["measures"]["hip_width"]
 
     # Reconstruct the skeleton from the inertial-sensor data.
     reconstruction = mcd_reconstruction(

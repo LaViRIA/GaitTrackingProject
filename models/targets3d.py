@@ -27,6 +27,9 @@ GT_MODE = _env("GAIT_GT_MODE", "TCN_GT_MODE", "3d")
 if GT_MODE not in ("3d", "sagittal"):
     raise ValueError(f"GAIT_GT_MODE must be '3d' or 'sagittal', got {GT_MODE!r}")
 ROT_AUG_DEG = float(_env("GAIT_ROT_AUG_DEG", "TCN_ROT_AUG_DEG", "0"))
+# Hip-joint-centre separation of the analytical pipeline = K_HIP * tape hip width (median
+# s / hip_width over the 80 training trials of the 3D reference, revision/gt3d.py).
+K_HIP = 0.546
 N_IMU = 4
 
 

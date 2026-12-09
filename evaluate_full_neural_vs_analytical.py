@@ -140,7 +140,17 @@ def get_ground_truth_global_trajectory(
 ) -> np.ndarray | None:
     """
     Extract the real global 3D trajectory obtained by the ArUco optical system.
+    With GAIT_GT_MODE=3d (default): the full-3D reference of revision/gt3d.py
+    (joint centres from the marker poses); with GAIT_GT_MODE=sagittal: the
+    sagittal-plane reference of the first submission (below).
     """
+    from models.targets3d import GT_MODE
+
+    if GT_MODE == "3d":
+        from revision.gt3d import build_gt3d
+
+        g3 = build_gt3d(mcd_path, aruco_path)["gt"]
+        return g3.reshape(len(g3), -1)
     try:
         mcd_data = read_mcd_file(mcd_path, cutoff_freq=9, filter_order=6)
         aruco_data = read_aruco_file(aruco_path)
@@ -313,6 +323,19 @@ def resolve_window_size(cli_value, ckpt: dict, label: str) -> int:
     return ws
 
 
+def check_gt_mode(ckpt: dict, label: str) -> None:
+    """The checkpoint must have been trained on the reference used for evaluation
+    (segment-length inputs and targets differ between the two references)."""
+    from models.targets3d import GT_MODE
+
+    trained = (ckpt.get("config") or {}).get("gt_mode", "sagittal")
+    if trained != GT_MODE:
+        raise SystemExit(
+            f"{label}: checkpoint trained on the {trained} reference, evaluation uses {GT_MODE} "
+            f"(set GAIT_GT_MODE={trained})"
+        )
+
+
 def load_pivot_model(ckpt_path: Path):
     """Load the PivotNet model and its normalization statistics."""
     if not ckpt_path.exists():
@@ -320,6 +343,7 @@ def load_pivot_model(ckpt_path: Path):
             f"PivotNet checkpoint not found at: {ckpt_path}"
         )
     checkpoint = torch.load(ckpt_path, weights_only=False)
+    check_gt_mode(checkpoint, str(ckpt_path))
 
     state_dict = checkpoint["model_state_dict"]
     w0_shape = state_dict["net.0.weight"].shape
@@ -344,6 +368,7 @@ def load_pose_model(ckpt_path: Path):
             f"GaitStaticNet checkpoint not found at: {ckpt_path}"
         )
     checkpoint = torch.load(ckpt_path, weights_only=False)
+    check_gt_mode(checkpoint, str(ckpt_path))
 
     state_dict = checkpoint["model_state_dict"]
     w0_shape = state_dict["net.0.weight"].shape
@@ -797,6 +822,7 @@ def main():
             tcn_ckpt_path = Path("nn-results/tcn_lite/checkpoints/best_tcn_lite.pt")
 
     ckpt_tcn = torch.load(tcn_ckpt_path, map_location=DEVICE, weights_only=False)
+    check_gt_mode(ckpt_tcn, "TCN")
     state_tcn = (
         ckpt_tcn["model_state_dict"] if "model_state_dict" in ckpt_tcn else ckpt_tcn
     )
@@ -855,6 +881,7 @@ def main():
 
     # TTL Lite — infer the architecture from the checkpoint
     ckpt_ttl = torch.load(TTL_CKPT_PATH, map_location=DEVICE, weights_only=False)
+    check_gt_mode(ckpt_ttl, "TTL")
     state_ttl = (
         ckpt_ttl["model_state_dict"] if "model_state_dict" in ckpt_ttl else ckpt_ttl
     )
@@ -911,6 +938,7 @@ def main():
 
     # Multi-task Transformer — infer the full architecture from the checkpoint
     ckpt_trans = torch.load(TRANS_CKPT_PATH, map_location=DEVICE, weights_only=False)
+    check_gt_mode(ckpt_trans, "Transformer")
     state_trans = (
         ckpt_trans["model_state_dict"]
         if "model_state_dict" in ckpt_trans

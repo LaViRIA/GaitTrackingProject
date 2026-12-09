@@ -40,7 +40,8 @@ def drift_metrics(trials, ckpt):
     model, ns, ws = load_tcn(ckpt)
     ates, ends = [], []
     for t in trials:
-        anthro = np.array([t["femur_length"] / BONE_NORM, t["tibia_length"] / BONE_NORM, t["hip_width"] / BONE_NORM,
+        fl, tl = t["lengths"][model.gt_mode] if "lengths" in t else (t["femur_length"], t["tibia_length"])
+        anthro = np.array([fl / BONE_NORM, tl / BONE_NORM, t["hip_width"] / BONE_NORM,
                            1.0 if t["direction"] == "R" else 0.0], dtype=np.float32)
         g0 = t["gt"][0, :2].mean(0)
         with torch.no_grad():

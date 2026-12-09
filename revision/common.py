@@ -78,7 +78,8 @@ ANA_CFG = dict(
 #     the 80 training trials of the 3D reference, revision/gt3d.py)
 #   length_mode: "sagittal" (X-Z marker distances, camera-side leg) or "3d" (3D distances
 #     of the reference joint centres, mean of both legs: the same lengths as the networks)
-K_HIP = 0.546
+from models.targets3d import K_HIP  # noqa: E402
+
 ANA_CFG.update(
     hip_sep_mode="k_scaled" if GT_MODE == "3d" else "tape",
     k_hip=K_HIP,
@@ -96,6 +97,38 @@ CKPTS = {
     },
 }
 
+# Full-3D reference: the networks are the 3D-trained runs of revision/train_monster.sh
+# (runs/3d/<net>_aug<deg>_s<seed>/, rsync'd from the training machine). "seed2" is the
+# representative seed, as in the first submission; "released" is the seed with the lowest
+# validation loss (selection on validation data only). GAIT_EVAL_AUG selects the
+# augmentation setting of the runs (0 or 15).
+RUNS3D = ROOT / "runs" / "3d"
+EVAL_AUG = os.environ.get("GAIT_EVAL_AUG", "15")
+NET_CKPT = {"tcn": "nn-results/tcn_lite/checkpoints/best_tcn_lite.pt",
+            "trans": "nn-results/transformer_multitask/checkpoints/best_multitask_model_trans.pt"}
+NET_LOG = {"tcn": "tcn.log", "trans": "trans.log"}
+
+
+def run_dir(net, seed, aug=None):
+    return RUNS3D / f"{net}_aug{aug if aug is not None else EVAL_AUG}_s{seed}"
+
+
+def best_val(d, net):
+    import re
+
+    log = d / "nn-results" / "train_logs" / NET_LOG[net]
+    if not (d / "DONE").exists() or not log.exists():
+        return None
+    m = re.findall(r"Best val loss: ([0-9.]+)", log.read_text(errors="ignore"))
+    return float(m[-1]) if m else None
+
+
+if GT_MODE == "3d":
+    CKPTS = {"seed2": {n: str(run_dir(n, 2) / NET_CKPT[n]) for n in NET_CKPT}, "released": {}}
+    for _n in NET_CKPT:
+        _cand = [(best_val(d, _n), d) for d in RUNS3D.glob(f"{_n}_aug{EVAL_AUG}_s*") if best_val(d, _n) is not None]
+        if _cand:
+            CKPTS["released"][_n] = str(min(_cand)[1] / NET_CKPT[_n])
 
 # ─────────────────────────────────────────────────────────────────────
 #  Input perturbations (installed by patching read_mcd_file everywhere)
