@@ -15,6 +15,10 @@ pelvis ATE, and MPJPE on observed joint-frames only (+-20 ms). Also the inset
 sensitivity of the reference (d_knee, d_ankle).
 
 Usage: .venv/bin/python -m revision.eval3d
+(GAIT_GT_MODE=sagittal: the first-revision comparison above. In 3D mode, the default,
+main3d() gives the reduced analysis of the 3D switch: reference quality, the five main
+seeds of TCN Lite and the Transformer anchored vs yaw-aligned with per-axis errors, and
+the inset sensitivity of the reference.)
 """
 import copy
 import json
@@ -23,7 +27,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from revision.common import OUT, ROOT, BONE_NORM, Perturbation, build_trials, load_tcn, metrics, fmt_table
+import revision.common as C
+from revision.common import GT_MODE, OUT, ROOT, BONE_NORM, Perturbation, build_trials, load_tcn, metrics, fmt_table
 from revision.gt3d import build_gt3d
 from models.nn_tcn_lite import predict_full_sequence_multitask as predict_tcn
 import models.nn_static_pivot as nsp
@@ -215,5 +220,110 @@ def main():
     print("\n".join(md))
 
 
+def reference_quality():
+    """Segment-length consistency of the 3D reference (both legs, near/far side), hip
+    separation and lateral pelvis motion, over all 100 trials."""
+    from revision.common import test_files
+    from revision.gt3d import JOINTS
+
+    rows = []
+    for subset in ("train_subjects", "test_subjects"):
+        for subj, mcd_path, aruco_path in test_files(subset=subset):
+            r = build_gt3d(mcd_path, aruco_path)
+            g, o = r["gt"], r["observed"]
+            row = {"subset": subset, "hip_sep": r["hip_sep"], "hip_width": r["hip_width"]}
+            for sd in ("r", "l"):
+                side = "near" if sd == r["near"] else "far"
+                for nm, a, b in (("femur", f"hip_{sd}", f"knee_{sd}"), ("tibia", f"knee_{sd}", f"ankle_{sd}")):
+                    ia, ib = JOINTS.index(a), JOINTS.index(b)
+                    m = o[:, ia] & o[:, ib]
+                    if m.sum() > 10:
+                        L = np.linalg.norm(g[m, ia] - g[m, ib], axis=1)
+                        row[f"{nm} {side} SD (cm)"] = float(L.std() * 100)
+            pel = g[:, :2].mean(1)
+            row["pelvis lateral SD (cm)"] = float(pel[:, 1].std() * 100)
+            row["pelvis lateral range (cm)"] = float(np.ptp(pel[:, 1]) * 100)
+            rows.append(row)
+    summ = [{"quantity": k, "mean": float(np.mean([r[k] for r in rows if k in r])),
+             "SD": float(np.std([r[k] for r in rows if k in r])),
+             "max": float(np.max([r[k] for r in rows if k in r]))} for k in sorted({k for r in rows for k in r} - {"subset", "hip_sep", "hip_width"})]
+    ratio = np.array([r["hip_sep"] / r["hip_width"] for r in rows])
+    return rows, summ, {"hip_sep_over_hip_width_mean": float(ratio.mean()), "sd": float(ratio.std()),
+                        "hip_sep_cm_mean": float(np.mean([r["hip_sep"] for r in rows]) * 100)}
+
+
+def main3d():
+    assert GT_MODE == "3d"
+    runs = {}
+    for net in ("tcn", "trans"):
+        for seed, d in C.main_runs(net)[0]:
+            k = f"{net}main_s{seed}"
+            C.CKPTS[k] = {"tcn": str(d / C.NET_CKPT["tcn"]) if net == "tcn" else str(C.run_dir("tcn", 2) / C.NET_CKPT["tcn"])}
+            if net == "trans":
+                C.CKPTS[k]["trans"] = str(d / C.NET_CKPT["trans"])
+            runs[k] = f"trans_{k}" if net == "trans" else f"tcn_{k}"
+    tr = build_trials(nets=tuple(runs), cache="eval3d_main.pkl")
+    for t in tr:
+        t["preds"] = {k: v for k, v in t["preds"].items() if not k.endswith("_rel")}
+    methods = {"analytical": "Analytical"}
+    methods.update({m: ("TCN Lite " if m.startswith("tcn") else "Transformer ") + m.split("_")[-1]
+                    for m in runs.values()})
+    cols = ["Method", "MPJPE", "RelMPJPE", "MPJPE_untrimmed", "|dX|", "|dY|", "|dZ|", "lat. pelvis ATE",
+            "MPJPE obs. (untrimmed)"]
+
+    def table(trs):
+        rows = [row(trs, "analytical", "Analytical")]
+        for net, lab in (("tcn_", "TCN Lite"), ("trans_", "Transformer")):
+            rs = [row(trs, m, methods[m]) for m in runs.values() if m.startswith(net)]
+            agg = {"Method": f"{lab}, mean ± SD over {len(rs)} seeds"}
+            for c in cols[1:]:
+                v = np.array([r[c] for r in rs])
+                agg[c] = f"{v.mean():.4f} ± {v.std(ddof=1):.4f}"
+            rows += rs + [agg]
+        return rows
+
+    rows = table(tr)
+    tya = yaw_align(tr)
+    rows_yaw = table(tya)
+    yaws = {}
+    for key, pre in (("Analytical", "analytical"), ("TCN Lite", "tcn_"), ("Transformer", "trans_")):
+        yaws[key] = np.abs([t["yaw"][m] for t in tya for m in t.get("yaw", {}) if m.startswith(pre)])
+    gt_heading = np.array([np.degrees(np.arctan(np.polyfit(t["gt"][:, :2].mean(1)[:, 0], t["gt"][:, :2].mean(1)[:, 1], 1)[0]))
+                           for t in tr])
+    sens = []
+    rep = {"analytical": "Analytical", runs["tcnmain_s2"]: "TCN Lite s2", runs["transmain_s2"]: "Transformer s2"} \
+        if "tcnmain_s2" in runs and "transmain_s2" in runs else {"analytical": "Analytical"}
+    for dk, da in ((0.0, 0.0), (0.03, 0.02), (0.05, 0.035), (0.07, 0.05)):
+        t2 = to3d(tr, d_knee=dk, d_ankle=da)
+        sens.append({"inset knee/ankle (cm)": f"{dk*100:.0f} / {da*100:.1f}",
+                     **{lab: metrics(t2, m)["MPJPE"] for m, lab in rep.items()}})
+    from revision.gt3d import D_KNEE, D_ANKLE
+    qrows, qsumm, qhip = reference_quality()
+
+    md = ["# 3D reference: quality, heading and per-axis errors (3D switch)\n",
+          "Reference: `revision/gt3d.py` (joint centres from the ArUco marker poses; far hip constructed from the near hip marker). "
+          "Metrics in m. MPJPE and RelMPJPE are P95-trimmed per joint as in Table 3; per-axis errors, lateral pelvis ATE and the "
+          "observed-only MPJPE are untrimmed means. Networks: the five main seeds (divergence rule applied) of TCN Lite and the "
+          "Transformer, trained on the 3D reference with ±15° rotation augmentation.\n",
+          "## Reference quality (all 100 trials)\n",
+          f"Hip-joint-centre separation {qhip['hip_sep_cm_mean']:.1f} cm on average, {qhip['hip_sep_over_hip_width_mean']:.3f} ± {qhip['sd']:.3f} of the tape hip width. "
+          "Within-trial SD of segment lengths on frames where both markers were detected (a rigid segment would give 0):\n",
+          fmt_table(qsumm, ["quantity", "mean", "SD", "max"], "{:.2f}"),
+          "\n## Anchored at frame 0 (translation only; primary)\n",
+          fmt_table(rows, cols),
+          "\n## Anchored at frame 0 and yaw-aligned (secondary)\n",
+          f"Walking-path heading of the reference relative to the camera X axis (line fit of the pelvis path): {gt_heading.mean():.2f} ± {gt_heading.std():.2f}° "
+          f"(range {gt_heading.min():.1f} to {gt_heading.max():.1f}°). Fitted |yaw| correction per trial: "
+          + "; ".join(f"{k} {v.mean():.1f}° (max {v.max():.1f}°)" for k, v in yaws.items()) + ".\n",
+          fmt_table(rows_yaw, cols),
+          f"\n## Sensitivity to the marker-to-joint-centre inset (MPJPE, m; main setting {D_KNEE*100:.1f} / {D_ANKLE*100:.1f} cm)\n",
+          fmt_table(sens, ["inset knee/ankle (cm)"] + list(rep.values()))]
+    (OUT / "eval3d.md").write_text("\n".join(md) + "\n")
+    (OUT / "eval3d.json").write_text(json.dumps({"rows": rows, "rows_yaw": rows_yaw, "gt_heading_deg": gt_heading.tolist(),
+                                                 "inset": sens, "reference_quality": qsumm, "hip": qhip,
+                                                 "yaw_abs_deg": {k: v.tolist() for k, v in yaws.items()}}, indent=1, default=str))
+    print("\n".join(md))
+
+
 if __name__ == "__main__":
-    main()
+    main3d() if GT_MODE == "3d" else main()

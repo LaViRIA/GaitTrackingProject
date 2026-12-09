@@ -7,6 +7,8 @@
 #         CHECKPOINTS=released reproducibility/figures.sh  (use the released checkpoints instead)
 # Output: runs/figures/v2_manuscript/figures/fig{2..6}_*_en.{png,pdf}, runs/figures/figs.log
 set -euo pipefail
+# Results of the first submission: sagittal-plane reference (override with GAIT_GT_MODE=3d).
+export GAIT_GT_MODE="${GAIT_GT_MODE:-sagittal}"
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 CHECKPOINTS="${CHECKPOINTS:-representative_seed2}"
 d="$RUNS_DIR/figures"

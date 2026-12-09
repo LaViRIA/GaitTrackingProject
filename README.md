@@ -63,6 +63,17 @@ Run all commands from the package root. Every script works in its own copy of th
 | 6 | `reproducibility/figures.sh` | ~2 min | **Figures 2–6** and the gait and knee metrics of Section 4.6 (optional) |
 | 7 | `.venv/bin/python experiment_matrix.py` | several hours | Hyperparameter grid search: **Table 2** (optional) |
 
+### Reference mode: sagittal (first submission) or 3D (revision)
+
+The optical reference is selected by the environment variable `GAIT_GT_MODE`:
+
+* `3d` (the default of the Python code): joint centres in 3D from the ArUco marker poses (`revision/gt3d.py`). The networks are trained on 3D targets and the analytical pipeline uses the configuration re-tuned on this reference (`process_all.ANALYTICAL_CFG["3d"]`).
+* `sagittal`: the reference of the first submission (every joint on a fixed plane at ±hip width/2) and its analytical configuration (`ANALYTICAL_CFG["sagittal"]`).
+
+Steps 2–6 below reproduce the results of the first submission with the released checkpoints, which were trained on the sagittal reference, so their scripts set `GAIT_GT_MODE=sagittal` unless you set it yourself. Running the Python entry points directly without it uses the 3D reference, and their numbers will not match the tables below.
+
+The 3D results of the revision are produced by `revision/train_monster.sh` and `revision/queue_monster3d.sh` (training: five networks × five seeds, plus the TCN Lite loss ablation), `revision/eval_seeds3d.py` (per-seed evaluation, then `reproducibility/aggregate_seeds.py runs/3d_eval/slot* --diverged-above inf`) and the `revision/*.py` analysis scripts (outputs in `runs/revision3d/`; summary with `python -m revision.build_report experiments_3d.md`).
+
 The shell scripts of steps 2, 3, 5 and 6 check that the dataset is in place and that `.venv/` exists, and stop with a message if either is missing.
 
 ### Step 2: released checkpoints

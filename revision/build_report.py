@@ -3,11 +3,14 @@ Assemble runs/revision/*.md into one report with the section letters used in the
 gap analysis and the response draft.
 
 Usage: .venv/bin/python -m revision.build_report <output.md>
+In 3D mode (GAIT_GT_MODE=3d, the default) it assembles runs/revision3d/*.md into the
+report of the 3D switch (experiments_3d.md); GAIT_GT_MODE=sagittal gives the
+first-revision report (experiments.md).
 """
 import re
 import sys
 
-from revision.common import OUT
+from revision.common import GT_MODE, OUT
 
 
 def body(name):
@@ -70,8 +73,74 @@ def gt3d_quality():
     return f"\n### K-ref. Quality of the 3D reference ({len(d)} trials, `runs/revision/gt3d_check.json`)\n\n" + "\n".join(rows) + "\n"
 
 
+HEADER3D = """# Revision experiments in 3D: results
+
+All results below use the full-3D optical reference (`GaitTrackingProject/revision/gt3d.py`: joint centres from the ArUco marker poses, far hip constructed from the near hip marker), produced by the scripts in `GaitTrackingProject/revision/` (branch `revision-3d`) with `GAIT_GT_MODE=3d` (the default); raw outputs are in `GaitTrackingProject/runs/revision3d/`. The sagittal-plane results of the first submission are reproducible with `GAIT_GT_MODE=sagittal` (report: `experiments.md`) and go to Appendix A of the manuscript.
+
+What changed with respect to the sagittal evaluation:
+
+* **Reference:** joint centres in 3D from the marker poses (lateral motion and the hip-joint-centre separation of about 17 cm included), instead of every joint on a fixed plane at ±hip width/2.
+* **Networks:** all five networks (static network, pivot classifier, TCN Lite, TTL Lite, Transformer) retrained on 3D targets with 3D segment lengths, five seeds each (42, 1, 2, 3, 4) on one platform (RTX 4060); TCN Lite, TTL Lite and the Transformer with ±15° random-axis sensor-rotation augmentation (adopted after a TCN Lite pilot). Divergence rule on validation data only: a run whose best validation loss exceeds 3× the median of its network's main seeds is replaced by the next spare seed (one Transformer run, seed 3, replaced by seed 5).
+* **Analytical pipeline:** re-tuned on the 80 training trials against the 3D reference (`process_all.ANALYTICAL_CFG["3d"]`: cutoff 13 Hz, Madgwick gain 0.01, hip-joint-centre separation 0.546 × tape hip width; otherwise as in the first submission).
+
+"TCN Lite (seed 2)" / "Transformer (seed 2)" are the representative runs used for the figures; "released" is the main-seed run with the lowest validation loss. MPJPE is P95-trimmed per joint, mean of the six joints, anchored at frame 0 (translation only) unless stated.
+"""
+
+
+def table3_3d():
+    import json
+    import numpy as np
+    agg = json.loads((OUT / "aggregate3d.json").read_text())["summary"]
+    order = ["TCN Lite", "TTL Lite", "Transformer", "Analytical", "Static", "Oracle"]
+    rows = ["| Method | MPJPE (cm) | Rel. MPJPE (cm) | MAE (cm) | RMSE (cm) | per-seed MPJPE (cm) |", "|---|---|---|---|---|---|"]
+    for m in order:
+        f = lambda k: agg[k][m]  # noqa: E731
+        sd = lambda k: f"{f(k)['mean']*100:.2f} ± {f(k)['sd']*100:.2f}" if f(k)["sd"] > 1e-9 else f"{f(k)['mean']*100:.2f}"  # noqa: E731
+        rows.append(f"| {m} | {sd('mpjpe')} | {sd('rel_mpjpe')} | {sd('mae')} | {sd('rmse')} | "
+                    + ", ".join(f"{v*100:.1f}" for v in f("mpjpe")["values"]) + " |")
+    out = "Five seed slots (`runs/3d_eval/slot*/eval.log`, `reproducibility/aggregate_seeds.py`), mean ± SD over seeds.\n\n" + "\n".join(rows) + "\n"
+    p = OUT / "cross_sagittal_seeds.json"
+    if p.exists():
+        c = json.loads(p.read_text())
+        def grp(pre):
+            ks = [k for k in c if k.startswith(pre) and k != "trans_sag3"]  # trans seed 3 diverged in the first submission
+            v = np.array([c[k]["MPJPE"] for k in ks]) * 100
+            r = np.array([c[k]["RelMPJPE"] for k in ks]) * 100
+            return f"{v.mean():.2f} ± {v.std(ddof=1):.2f} | {r.mean():.2f} ± {r.std(ddof=1):.2f} | {len(v)}"
+        out += ("\n### Sagittal-trained models scored against the 3D reference\n\n"
+                "The networks of the first submission (seeds 1–4; the seed-42 checkpoints were not kept; Transformer seed 3 diverged) "
+                "and the first-submission analytical configuration, scored against the same 3D reference:\n\n"
+                "| Method | MPJPE (cm) | Rel. MPJPE (cm) | runs |\n|---|---|---|---|\n"
+                f"| TCN Lite, sagittal-trained | {grp('tcn_sag')} |\n"
+                f"| Transformer, sagittal-trained | {grp('trans_sag')} |\n"
+                f"| Analytical, first-submission configuration | {c['analytical_first_submission']['MPJPE']*100:.2f} | {c['analytical_first_submission']['RelMPJPE']*100:.2f} | 1 |\n"
+                f"| Analytical, re-tuned on 3D | {c['analytical']['MPJPE']*100:.2f} | {c['analytical']['RelMPJPE']*100:.2f} | 1 |\n")
+    return out
+
+
+def main3d(out):
+    m = split_main()
+    sec = [HEADER3D]
+    sec.append("\n## T3. Main comparison (Table 3)\n" + table3_3d())
+    sec.append("\n## A. Statistics\n" + m.get("A.", ""))
+    sec.append("\n## A-B. Error by gait phase and drift\n" + m.get("B.", ""))
+    sec.append("\n## B. Reference quality, heading and per-axis errors\n" + body("eval3d.md"))
+    sec.append("\n### B-obs. Evaluation on observed optical frames only\n" + body("observed.md"))
+    sec.append("\n## C. Gait parameters\n" + m.get("C.", ""))
+    sec.append("\n## D. Baselines and analytical stage ablation\n" + body("baselines.md"))
+    sec.append("\n## E. Analytical re-tuning on the 3D reference (Table 2)\n" + body("tune3d.md"))
+    sec.append("\n### E-sens. Parameter sensitivity (Table 4)\n" + body("sensitivity.md"))
+    sec.append("\n## F. Robustness\n" + body("robustness.md"))
+    sec.append("\n## G. Loss-term ablation of TCN Lite\n" + body("ablation3d.md"))
+    sec.append("\n## I. Test subjects vs training distribution\n" + body("subject21.md"))
+    open(out, "w").write("\n".join(sec))
+    print("wrote", out)
+
+
 def main():
     out = sys.argv[1]
+    if GT_MODE == "3d":
+        return main3d(out)
     m = split_main()
     sec = [HEADER]
     sec.append("\n## A. Statistics\n" + m.get("A.", ""))

@@ -8,6 +8,8 @@
 #         (default seeds: 42 1 2 3 4; about 40 min per seed on an RTX 5070)
 # Then:   .venv/bin/python reproducibility/pool_runs.py runs
 set -euo pipefail
+# Results of the first submission: sagittal-plane reference (override with GAIT_GT_MODE=3d).
+export GAIT_GT_MODE="${GAIT_GT_MODE:-sagittal}"
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 SEEDS=("$@"); [ ${#SEEDS[@]} -eq 0 ] && SEEDS=(42 1 2 3 4)
 for s in "${SEEDS[@]}"; do

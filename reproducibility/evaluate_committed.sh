@@ -4,6 +4,8 @@
 # Usage:  reproducibility/evaluate_committed.sh   (dataset: DataSet/ in the repo root, or set DATASET)
 # Output: runs/committed/eval.log   (compare with nn-results/full_neural_vs_analytical/results-v5.txt)
 set -euo pipefail
+# Results of the first submission: sagittal-plane reference (override with GAIT_GT_MODE=3d).
+export GAIT_GT_MODE="${GAIT_GT_MODE:-sagittal}"
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 d="$RUNS_DIR/committed"
 snapshot_repo "$d"

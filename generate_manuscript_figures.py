@@ -670,23 +670,22 @@ def plot_fig4_trajectory_and_drift(trials_data):
     sorted_trials = sorted(trials_data, key=lambda x: x["mean_ana"])
     median_trial = sorted_trials[len(sorted_trials) // 2]
 
-    title_traj = f"(a) Pelvic Trajectory Reconstruction ({median_trial['id']})"
-    xlabel_traj = "Longitudinal Position $X$ (m)"
-    ylabel_traj = "Vertical Position $Z$ (m)"
-    lbl_gt = "Optical Ground Truth (ArUco)"
-    lbl_tcn = "TCN Lite (Proposed)"
+    title_side = f"(a) Pelvis trajectory, side view ({median_trial['id']})"
+    title_top = "(b) Pelvis trajectory, top view"
+    lbl_gt = "Optical reference (ArUco, 3D)"
+    lbl_tcn = "TCN Lite"
     lbl_ana = "Analytical Pipeline"
     lbl_static = "Static Network (P+P)"
     lbl_start = "Start"
     lbl_end = "End"
 
-    title_drift = "(b) Odometry Drift Accumulation vs. Walked Distance"
+    title_drift = "(c) Pelvis drift vs. walked distance"
     xlabel_drift = "Cumulative Walked Distance (m)"
     ylabel_drift = "Absolute Trajectory Error ATE (m)"
     end_prefix = "End"
 
-    fig, (ax_traj, ax_drift) = plt.subplots(
-        1, 2, figsize=(14, 5.0), gridspec_kw={"width_ratios": [1.1, 1.0]}
+    fig, (ax_traj, ax_top, ax_drift) = plt.subplots(
+        1, 3, figsize=(18, 5.0), gridspec_kw={"width_ratios": [1.0, 1.0, 1.0]}
     )
 
     gt_hip = median_trial["gt_hip"]
@@ -694,65 +693,23 @@ def plot_fig4_trajectory_and_drift(trials_data):
     tcn_hip = median_trial["tcn_hip"]
     static_hip = median_trial["static_hip"]
 
-    # ---------------- (a) Top-Down 2D Trajectory (X vs Z) ----------------
-    ax_traj.plot(
-        gt_hip[:, 0],
-        gt_hip[:, 2],
-        label=lbl_gt,
-        color=COLOR_GT,
-        linewidth=2.8,
-        alpha=0.9,
-    )
-    ax_traj.plot(
-        tcn_hip[:, 0],
-        tcn_hip[:, 2],
-        label=lbl_tcn,
-        color=COLOR_TCN,
-        linewidth=2.2,
-        linestyle="-.",
-    )
-    ax_traj.plot(
-        ana_hip[:, 0],
-        ana_hip[:, 2],
-        label=lbl_ana,
-        color=COLOR_ANA,
-        linewidth=2.0,
-        linestyle="--",
-    )
-    ax_traj.plot(
-        static_hip[:, 0],
-        static_hip[:, 2],
-        label=lbl_static,
-        color=COLOR_STATIC,
-        linewidth=1.6,
-        linestyle=":",
-    )
-
-    ax_traj.scatter(
-        [gt_hip[0, 0]],
-        [gt_hip[0, 2]],
-        color="black",
-        s=50,
-        marker="o",
-        zorder=5,
-        label=lbl_start,
-    )
-    ax_traj.scatter(
-        [gt_hip[-1, 0]],
-        [gt_hip[-1, 2]],
-        color="red",
-        s=50,
-        marker="s",
-        zorder=5,
-        label=lbl_end,
-    )
-
-    ax_traj.set_xlabel(xlabel_traj, fontweight="bold")
-    ax_traj.set_ylabel(ylabel_traj, fontweight="bold")
-    ax_traj.set_title(title_traj, pad=8)
+    # ---------------- (a) side view (X-Z, sagittal) and (b) top view (X-Y) ----------------
+    for ax, c2, ylabel, title in (
+        (ax_traj, 2, "Vertical Position $Z$ (m)", title_side),
+        (ax_top, 1, "Lateral Position $Y$ (m)", title_top),
+    ):
+        ax.plot(gt_hip[:, 0], gt_hip[:, c2], label=lbl_gt, color=COLOR_GT, linewidth=2.8, alpha=0.9)
+        ax.plot(tcn_hip[:, 0], tcn_hip[:, c2], label=lbl_tcn, color=COLOR_TCN, linewidth=2.2, linestyle="-.")
+        ax.plot(ana_hip[:, 0], ana_hip[:, c2], label=lbl_ana, color=COLOR_ANA, linewidth=2.0, linestyle="--")
+        ax.plot(static_hip[:, 0], static_hip[:, c2], label=lbl_static, color=COLOR_STATIC, linewidth=1.6, linestyle=":")
+        ax.scatter([gt_hip[0, 0]], [gt_hip[0, c2]], color="black", s=50, marker="o", zorder=5, label=lbl_start)
+        ax.scatter([gt_hip[-1, 0]], [gt_hip[-1, c2]], color="red", s=50, marker="s", zorder=5, label=lbl_end)
+        ax.set_xlabel("Longitudinal Position $X$ (m)", fontweight="bold")
+        ax.set_ylabel(ylabel, fontweight="bold")
+        ax.set_title(title, pad=8)
     ax_traj.legend(loc="best", framealpha=0.9, fontsize=8.5)
 
-    # ---------------- (b) Drift (ATE) vs Walked Distance ----------------
+    # ---------------- (c) Drift (ATE) vs Walked Distance ----------------
     step_dists = np.linalg.norm(np.diff(gt_hip, axis=0), axis=1)
     cum_dist = np.concatenate([[0], np.cumsum(step_dists)])
 
