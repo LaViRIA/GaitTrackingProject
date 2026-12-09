@@ -38,7 +38,7 @@ from scipy.interpolate import interp1d
 from scipy.stats import pearsonr
 
 import torch
-from models.targets3d import GT_MODE, ROT_AUG_DEG, apply_gt3d, rotate_sensors, config_tags
+from models.targets3d import GT_MODE, ROT_AUG_DEG, apply_gt3d, rotate_sensors, config_tags, add_leg_scale, apply_leg_scale
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.data import Dataset, DataLoader
@@ -742,6 +742,7 @@ class GaitMultiTaskNetTTLLite(nn.Module):
             nn.Linear(head_hidden_dim, 3),
         )
 
+        add_leg_scale(self)
         self._init_weights()
 
     def _init_weights(self):
@@ -778,6 +779,7 @@ class GaitMultiTaskNetTTLLite(nn.Module):
         features = self.attention(h_pos)
 
         pred_pose = self.pose_head(features)  # [batch, seq_len, 18]
+        pred_pose = apply_leg_scale(self, x, pred_pose)
         pred_disp = self.disp_head(features)  # [batch, seq_len, 3]
         return pred_pose, pred_disp
 

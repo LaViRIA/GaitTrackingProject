@@ -9,6 +9,14 @@ GT_MODE (env GAIT_GT_MODE, alias TCN_GT_MODE; default "3d") selects the referenc
 
 ROT_AUG_DEG (env GAIT_ROT_AUG_DEG, alias TCN_ROT_AUG_DEG; default 0): simulated
 sensor misplacement during training (random-axis rotation per window and sensor).
+
+LEG_SCALE (env GAIT_LEG_SCALE; default 1 in 3D mode, 0 in sagittal mode): leg-length-
+normalised pose targets. The pose head of TCN Lite, TTL Lite and the Transformer then
+predicts the pelvis-relative pose in units of the subject's leg length (femur + tibia,
+from the anthropometric inputs), and the output is multiplied back to metres
+(pose = head(x) * L / L_REF). Without it, the networks trained on 20 subjects ignore the
+leg-length input and predict the same leg for everyone. The flag is stored in each
+checkpoint as the buffer `leg_scale`; checkpoints without it load with the scaling off.
 """
 import os
 
@@ -31,6 +39,9 @@ ROT_AUG_DEG = float(_env("GAIT_ROT_AUG_DEG", "TCN_ROT_AUG_DEG", "0"))
 # s / hip_width over the 80 training trials of the 3D reference, revision/gt3d.py).
 K_HIP = 0.546
 N_IMU = 4
+LEG_SCALE = float(_env("GAIT_LEG_SCALE", "GAIT_LEG_SCALE", "1" if GT_MODE == "3d" else "0"))
+L_REF = 0.8  # m, fixed reference leg length (keeps the head output near its usual scale)
+BONE_NORM = 0.45  # anthropometric inputs are femur / BONE_NORM, tibia / BONE_NORM (columns -4, -3 of x)
 
 
 def segment_lengths(j3):
@@ -91,7 +102,28 @@ def rotate_sensors(sensor, max_deg=None, n_imu=N_IMU):
     return sensor
 
 
+def add_leg_scale(module, on=None):
+    """Register the leg_scale buffer on a pose network (call in __init__). Checkpoints
+    saved without it load with the scaling off."""
+    import torch
+
+    module.register_buffer("leg_scale", torch.tensor(float(LEG_SCALE if on is None else on)))
+
+    def _pre_hook(state_dict, prefix, *args, **kwargs):
+        state_dict.setdefault(prefix + "leg_scale", torch.tensor(0.0))
+
+    module._register_load_state_dict_pre_hook(_pre_hook)
+
+
+def apply_leg_scale(module, x, pred_pose):
+    """pred_pose [b, t, 18] in leg-length units -> metres, with L from the inputs x [b, t, 28]."""
+    leg = (x[..., -4] + x[..., -3]).float() * BONE_NORM
+    factor = 1.0 + module.leg_scale * (leg / L_REF - 1.0)
+    return pred_pose * factor.unsqueeze(-1).to(pred_pose.dtype)
+
+
 def config_tags(applies_aug=True):
     """Recorded in every checkpoint's config (rot_aug_deg is 0 for the networks that do
     not apply the rotation augmentation: static network, pivot classifier)."""
-    return {"gt_mode": GT_MODE, "rot_aug_deg": ROT_AUG_DEG if applies_aug else 0.0}
+    return {"gt_mode": GT_MODE, "rot_aug_deg": ROT_AUG_DEG if applies_aug else 0.0,
+            "leg_scale": LEG_SCALE if applies_aug else 0.0}

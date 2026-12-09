@@ -70,7 +70,7 @@ CHECKPOINT_PATH = CHECKPOINT_DIR / CHECKPOINT_NAME
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 # Revision experiments (opt-in, default off): maximum simulated misplacement angle
 # for training augmentation, and the ground-truth mode ("sagittal" or "3d").
-from models.targets3d import GT_MODE, ROT_AUG_DEG, apply_gt3d, rotate_sensors, config_tags
+from models.targets3d import GT_MODE, ROT_AUG_DEG, apply_gt3d, rotate_sensors, config_tags, add_leg_scale, apply_leg_scale
 
 # ── Data ──────────────────────────────────────────────────────────────
 WINDOW_SIZE = 50  # samples per window (1.5s at 100Hz)
@@ -697,6 +697,7 @@ class GaitMultiTaskNetTCN(nn.Module):
             nn.Linear(head_hidden_dim, 3),
         )
 
+        add_leg_scale(self)
         self._init_weights()
 
     def _init_weights(self):
@@ -721,6 +722,7 @@ class GaitMultiTaskNetTCN(nn.Module):
         h = h.transpose(1, 2)  # [batch, seq_len, backbone_dim]
 
         pred_pose = self.pose_head(h)  # [batch, seq_len, 18]
+        pred_pose = apply_leg_scale(self, x, pred_pose)
         pred_disp = self.disp_head(h)  # [batch, seq_len, 3]
         return pred_pose, pred_disp
 
