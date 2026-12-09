@@ -44,6 +44,7 @@ from models.nn_static_pivot import (
 )
 from process_all import (
     process_files,
+    analytical_cfg,
     read_mcd_file,
     read_aruco_file,
     adjust_aruco_data,
@@ -1044,16 +1045,7 @@ def main():
     process_func = partial(
         process_files,
         use_3d=False,
-        cutoff_freq=9,
-        filter_order=6,
-        pca_percentile=20,
-        madgwick_gain=0.02,
-        slerp_clip_min=0.5,
-        slerp_clip_max=0.5,
-        calibration_samples=100,
-        fusion_filter="madgwick",
-        pivot_height_threshold=0.005,
-        swing_velocity_threshold=0.3,
+        **analytical_cfg(),
     )
     with Pool() as pool:
         ana_results_list = pool.map(process_func, all_test_files)

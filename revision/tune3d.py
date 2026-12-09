@@ -12,7 +12,11 @@ Writes runs/revision3d/tune3d.json and .md.
 """
 import json
 
+import process_all as pa
 from revision.common import ANA_CFG, GT_MODE, OUT, build_trials, fmt_table, metrics
+
+# Start of the search: the first-submission configuration, with the deployable 3D hips.
+START = {**pa.ANALYTICAL_CFG["sagittal"], "hip_sep_mode": ANA_CFG["hip_sep_mode"]}
 
 GRID = {
     "cutoff_freq": [7, 9, 11, 13],
@@ -40,7 +44,7 @@ def name(par, val):
 
 def main():
     assert GT_MODE == "3d"
-    cur = {k: ANA_CFG[k] for k in GRID}
+    cur = {k: START[k] for k in GRID}
     history = []
     for rnd in range(1, 5):
         changed = False
@@ -58,7 +62,7 @@ def main():
                 changed = True
         if not changed:
             break
-    final = build_trials(ana_cfgs={"final": as_cfg(cur), "first_submission": as_cfg({k: ANA_CFG[k] for k in GRID} | {"hip_sep_mode": "tape"})},
+    final = build_trials(ana_cfgs={"final": as_cfg(cur), "first_submission": as_cfg({k: START[k] for k in GRID} | {"hip_sep_mode": "tape"})},
                          nets=(), split_subset="train_subjects")
     summary = {"selected": cur, "rounds": rnd, "train_final": metrics(final, "final"),
                "train_first_submission_cfg": metrics(final, "first_submission"), "history": history}

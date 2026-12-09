@@ -996,6 +996,46 @@ def detect_stride_lengths(
     return np.array(stride_lengths), np.array(stride_times)
 
 
+# Selected configuration of the analytical pipeline (Table 2), per reference mode
+# (GAIT_GT_MODE, models/targets3d.py). "sagittal": the first submission, tuned against
+# the sagittal-plane reference. "3d": re-tuned on the full-3D reference over the 80
+# training trials (revision/tune3d.py, coordinate descent; only the Madgwick gain changes
+# the training error by more than 0.5 mm). Every evaluation script reads it from here.
+ANALYTICAL_CFG = {
+    "sagittal": dict(
+        cutoff_freq=9,
+        filter_order=6,
+        pca_percentile=20,
+        madgwick_gain=0.02,
+        slerp_clip_min=0.5,
+        slerp_clip_max=0.5,
+        calibration_samples=100,
+        fusion_filter="madgwick",
+        pivot_height_threshold=0.005,
+        swing_velocity_threshold=0.3,
+    ),
+    "3d": dict(
+        cutoff_freq=13,
+        filter_order=6,
+        pca_percentile=20,
+        madgwick_gain=0.01,
+        slerp_clip_min=0.5,
+        slerp_clip_max=0.5,
+        calibration_samples=100,
+        fusion_filter="madgwick",
+        pivot_height_threshold=0.005,
+        swing_velocity_threshold=0.3,
+    ),
+}
+
+
+def analytical_cfg(mode=None):
+    """Keyword arguments of process_files for the given reference mode (default GT_MODE)."""
+    from models.targets3d import GT_MODE
+
+    return dict(ANALYTICAL_CFG[mode or GT_MODE])
+
+
 def process_files(
     files: tuple[str, str],
     use_3d=False,

@@ -69,6 +69,7 @@ from models.nn_static_pivot import (  # noqa: E402
 )
 from process_all import (  # noqa: E402
     adjust_aruco_data,
+    analytical_cfg,
     mcd_reconstruction,
     measures_calculation,
     read_aruco_file,
@@ -76,18 +77,7 @@ from process_all import (  # noqa: E402
 )
 
 # Hyper-parameters of the analytical pipeline as used in the evaluation script.
-ANALYTICAL_PARAMS = dict(
-    cutoff_freq=9,
-    filter_order=6,
-    pca_percentile=20,
-    madgwick_gain=0.02,
-    slerp_clip_min=0.5,
-    slerp_clip_max=0.5,
-    calibration_samples=100,
-    fusion_filter="madgwick",
-    pivot_height_threshold=0.005,
-    swing_velocity_threshold=0.3,
-)
+ANALYTICAL_PARAMS = analytical_cfg()
 NN_CUTOFF_HZ = tcn_mod.CUTOFF_FREQ  # 7 Hz
 NN_FILTER_ORDER = tcn_mod.FILTER_ORDER  # 6
 FS_HZ = 100.0

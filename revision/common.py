@@ -59,18 +59,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")  # same device as the predict functions
 
 # Selected analytical configuration (Table 2 of the manuscript)
-ANA_CFG = dict(
-    cutoff_freq=9,
-    filter_order=6,
-    pca_percentile=20,
-    madgwick_gain=0.02,
-    slerp_clip_min=0.5,
-    slerp_clip_max=0.5,
-    calibration_samples=100,
-    fusion_filter="madgwick",
-    pivot_height_threshold=0.005,
-    swing_velocity_threshold=0.3,
-)
+ANA_CFG = pa.analytical_cfg()  # selected configuration of the current mode (process_all)
 # Full-3D geometry of the analytical pipeline (3D switch). With the sagittal reference the
 # pipeline is unchanged (tape hip width, sagittal-plane optical lengths).
 #   hip_sep_mode: "tape" (hip offset = tape hip width, first submission) or "k_scaled"
