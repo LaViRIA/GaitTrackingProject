@@ -95,11 +95,20 @@ RUNS3D = ROOT / "runs" / "3d"
 EVAL_AUG = os.environ.get("GAIT_EVAL_AUG", "15")
 NET_CKPT = {"tcn": "nn-results/tcn_lite/checkpoints/best_tcn_lite.pt",
             "trans": "nn-results/transformer_multitask/checkpoints/best_multitask_model_trans.pt"}
-NET_LOG = {"tcn": "tcn.log", "trans": "trans.log"}
+NET_LOG = {"tcn": "tcn.log", "ttl": "ttl.log", "trans": "trans.log", "static": "static.log", "pivot": "pivot.log"}
+# Seeds of the main runs, and the replacements used (in order) for runs that diverged.
+MAIN_SEEDS = (42, 1, 2, 3, 4)
+SPARE_SEEDS = (5, 6, 7)
+# Divergence rule (validation data only, fixed before looking at the test set): a run whose
+# best validation loss exceeds DIVERGED_FACTOR x the median of the main seeds of the same
+# network and augmentation is reported as diverged and replaced by the next spare seed.
+DIVERGED_FACTOR = 3.0
 
 
-def run_dir(net, seed, aug=None):
-    return RUNS3D / f"{net}_aug{aug if aug is not None else EVAL_AUG}_s{seed}"
+def run_dir(net, seed, aug=None, tag=None):
+    """Untagged main run, or a tagged variant (e.g. a loss ablation)."""
+    a = aug if aug is not None else (EVAL_AUG if net in ("tcn", "ttl", "trans") else "0")
+    return RUNS3D / f"{net}_aug{a}{'_' + tag if tag else ''}_s{seed}"
 
 
 def best_val(d, net):
@@ -108,16 +117,42 @@ def best_val(d, net):
     log = d / "nn-results" / "train_logs" / NET_LOG[net]
     if not (d / "DONE").exists() or not log.exists():
         return None
-    m = re.findall(r"Best val loss: ([0-9.]+)", log.read_text(errors="ignore"))
+    m = re.findall(r"Best val(?:idation)? loss: ([0-9.]+)", log.read_text(errors="ignore"))
     return float(m[-1]) if m else None
+
+
+def main_runs(net, aug=None, tag=None):
+    """The 5 runs of a network after the divergence rule.
+    Returns (list of (seed, dir)), list of diverged (seed, val), list of missing seeds)."""
+    vals = {s: best_val(run_dir(net, s, aug, tag), net) for s in MAIN_SEEDS}
+    done = [v for v in vals.values() if v is not None]
+    med = float(np.median(done)) if done else None
+    keep, diverged, missing = [], [], [s for s, v in vals.items() if v is None]
+    spares = iter(SPARE_SEEDS)
+    for s in MAIN_SEEDS:
+        v = vals[s]
+        if v is None:
+            continue
+        if v > DIVERGED_FACTOR * med:
+            diverged.append((s, v))
+            for sp in spares:
+                vs = best_val(run_dir(net, sp, aug, tag), net)
+                if vs is not None and vs <= DIVERGED_FACTOR * med:
+                    keep.append((sp, run_dir(net, sp, aug, tag)))
+                    break
+            else:
+                missing.append(f"spare for {s}")
+        else:
+            keep.append((s, run_dir(net, s, aug, tag)))
+    return keep, diverged, missing
 
 
 if GT_MODE == "3d":
     CKPTS = {"seed2": {n: str(run_dir(n, 2) / NET_CKPT[n]) for n in NET_CKPT}, "released": {}}
     for _n in NET_CKPT:
-        _cand = [(best_val(d, _n), d) for d in RUNS3D.glob(f"{_n}_aug{EVAL_AUG}_s*") if best_val(d, _n) is not None]
+        _cand = [(best_val(d, _n), str(d)) for _s, d in main_runs(_n)[0]]
         if _cand:
-            CKPTS["released"][_n] = str(min(_cand)[1] / NET_CKPT[_n])
+            CKPTS["released"][_n] = str(Path(min(_cand)[1]) / NET_CKPT[_n])
 
 # ─────────────────────────────────────────────────────────────────────
 #  Input perturbations (installed by patching read_mcd_file everywhere)
