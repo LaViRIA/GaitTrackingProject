@@ -88,6 +88,7 @@ def rotate_sensors(sensor, max_deg=None, n_imu=N_IMU):
     return sensor
 
 
-def config_tags():
-    """Recorded in every checkpoint's config."""
-    return {"gt_mode": GT_MODE, "rot_aug_deg": ROT_AUG_DEG}
+def config_tags(applies_aug=True):
+    """Recorded in every checkpoint's config (rot_aug_deg is 0 for the networks that do
+    not apply the rotation augmentation: static network, pivot classifier)."""
+    return {"gt_mode": GT_MODE, "rot_aug_deg": ROT_AUG_DEG if applies_aug else 0.0}

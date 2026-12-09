@@ -966,7 +966,7 @@ def main():
 
     # Actual training configuration, saved inside the .pt checkpoint
     train_config = {
-        **config_tags(),
+        **config_tags(applies_aug=False),
         "batch_size": args.batch_size,
         "lr": args.lr,
         "epochs": args.epochs,
