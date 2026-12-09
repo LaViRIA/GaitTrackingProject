@@ -70,7 +70,7 @@ CHECKPOINT_PATH = CHECKPOINT_DIR / CHECKPOINT_NAME
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 # Revision experiments (opt-in, default off): maximum simulated misplacement angle
 # for training augmentation, and the ground-truth mode ("sagittal" or "3d").
-from models.targets3d import GT_MODE, ROT_AUG_DEG, apply_gt3d, rotate_sensors, config_tags, add_leg_scale, apply_leg_scale
+from models.targets3d import GT_MODE, ROT_AUG_DEG, apply_gt3d, rotate_sensors, config_tags, add_leg_scale, apply_leg_scale, arch_overrides
 
 # ── Data ──────────────────────────────────────────────────────────────
 WINDOW_SIZE = 50  # samples per window (1.5s at 100Hz)
@@ -2962,9 +2962,13 @@ def main():
     )
 
     # ── 5. Create the unified multi-task model ───────────────────────
+    ARCH = arch_overrides()
+    if ARCH:
+        print(f"  Architecture overrides (GAIT_ARCH): {ARCH}")
     model = GaitMultiTaskNetTCN(
         input_dim=INPUT_DIM,
         output_dim=OUTPUT_DIM,
+        **ARCH,
     ).to(DEVICE)
 
     print_model_summary(model)
@@ -3031,6 +3035,7 @@ def main():
                 "train_subjects": train_subjects,
                 "val_subjects": val_subjects,
                 "test_subjects": test_subjects,
+                "arch": ARCH,
                 "tcn_channels": TCN_CHANNELS,
                 "tcn_kernel_sizes": TCN_KERNEL_SIZES,
                 "tcn_dilations": TCN_DILATIONS,

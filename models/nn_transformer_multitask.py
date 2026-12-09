@@ -23,6 +23,7 @@ Usage:
 Author: GaitTracking Project
 """
 
+import os
 import sys
 import time
 import json
@@ -38,7 +39,7 @@ from scipy.interpolate import interp1d
 from scipy.stats import pearsonr
 
 import torch
-from models.targets3d import GT_MODE, ROT_AUG_DEG, apply_gt3d, rotate_sensors, config_tags, add_leg_scale, apply_leg_scale
+from models.targets3d import GT_MODE, ROT_AUG_DEG, apply_gt3d, rotate_sensors, config_tags, add_leg_scale, apply_leg_scale, arch_overrides
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.data import Dataset, DataLoader
@@ -641,10 +642,14 @@ class GaitMultiTaskNet(nn.Module):
         n_heads: int = N_ATTENTION_HEADS,
         n_attn_layers: int = N_ATTENTION_LAYERS,
         dropout: float = DROPOUT,
+        cnn_kernel: int = 7,
+        head_hidden: int = None,
     ):
         super().__init__()
         if cnn_channels is None:
             cnn_channels = CNN_CHANNELS
+        if head_hidden is None:
+            head_hidden = lstm_hidden
 
         # ── 1. Projection and 1D convolutional backbone ──────────────
         self.input_proj = nn.Sequential(
@@ -657,19 +662,24 @@ class GaitMultiTaskNet(nn.Module):
         for i in range(len(cnn_channels)):
             self.cnn_blocks.append(
                 Conv1DBlock(
-                    channels[i], channels[i + 1], kernel_size=7, dropout=dropout
+                    channels[i], channels[i + 1], kernel_size=cnn_kernel, dropout=dropout
                 )
             )
 
         # ── 2. BiLSTM Temporal ───────────────────────────────────────
-        self.lstm = nn.LSTM(
-            cnn_channels[-1],
-            lstm_hidden,
-            lstm_layers,
-            batch_first=True,
-            bidirectional=True,
-            dropout=dropout if lstm_layers > 1 else 0,
-        )
+        # lstm_layers = 0 (architecture ablation): a linear projection replaces the BiLSTM
+        if lstm_layers > 0:
+            self.lstm = nn.LSTM(
+                cnn_channels[-1],
+                lstm_hidden,
+                lstm_layers,
+                batch_first=True,
+                bidirectional=True,
+                dropout=dropout if lstm_layers > 1 else 0,
+            )
+        else:
+            self.lstm = None
+            self.lstm_proj = nn.Linear(cnn_channels[-1], lstm_hidden * 2)
         self.lstm_norm = nn.LayerNorm(lstm_hidden * 2)
 
         # ── 3. Multi-Head Self-Attention ─────────────────────────────
@@ -683,31 +693,33 @@ class GaitMultiTaskNet(nn.Module):
             batch_first=True,
             norm_first=True,
         )
-        self.attention = nn.TransformerEncoder(
-            encoder_layer, num_layers=n_attn_layers, enable_nested_tensor=False
+        # n_attn_layers = 0 (architecture ablation): no self-attention
+        self.attention = (
+            nn.TransformerEncoder(encoder_layer, num_layers=n_attn_layers, enable_nested_tensor=False)
+            if n_attn_layers > 0 else nn.Identity()
         )
 
         # ── 4. Multi-task output heads ───────────────────────────────
         # Head 1: relative pose [18]
         self.pose_head = nn.Sequential(
             nn.LayerNorm(lstm_hidden * 2),
-            nn.Linear(lstm_hidden * 2, lstm_hidden),
+            nn.Linear(lstm_hidden * 2, head_hidden),
             nn.GELU(),
             nn.Dropout(dropout),
-            nn.Linear(lstm_hidden, lstm_hidden // 2),
+            nn.Linear(head_hidden, head_hidden // 2),
             nn.GELU(),
-            nn.Linear(lstm_hidden // 2, output_dim),
+            nn.Linear(head_hidden // 2, output_dim),
         )
 
         # Head 2: pelvic displacement [3] — larger capacity for odometry
         self.disp_head = nn.Sequential(
             nn.LayerNorm(lstm_hidden * 2),
-            nn.Linear(lstm_hidden * 2, lstm_hidden),
+            nn.Linear(lstm_hidden * 2, head_hidden),
             nn.GELU(),
             nn.Dropout(dropout),
-            nn.Linear(lstm_hidden, lstm_hidden // 2),
+            nn.Linear(head_hidden, head_hidden // 2),
             nn.GELU(),
-            nn.Linear(lstm_hidden // 2, 3),
+            nn.Linear(head_hidden // 2, 3),
         )
         add_leg_scale(self)
         self._init_weights()
@@ -736,7 +748,7 @@ class GaitMultiTaskNet(nn.Module):
             h_cnn = block(h_cnn)
         h = h_cnn.transpose(1, 2)
 
-        h_lstm, _ = self.lstm(h)
+        h_lstm = self.lstm(h)[0] if self.lstm is not None else self.lstm_proj(h)
         h_lstm = self.lstm_norm(h_lstm)
         h_pos = self.pos_encoding(h_lstm)
         features = self.attention(h_pos)
@@ -853,6 +865,18 @@ def deep_multitask_loss(
       6. Z-height anchoring to the ground derived from the GT ankles
       7. Bone consistency and temporal smoothness
     """
+    # Loss-term ablation (revision): TCN_LOSS_ZERO=bias,traj,... zeroes those weights
+    # (same hook as models/nn_tcn_lite.py). Unset by default, so training is unchanged.
+    _zero = {t.strip() for t in os.environ.get("TCN_LOSS_ZERO", "").split(",") if t.strip()}
+    if _zero:
+        disp_weight = 0.0 if "disp" in _zero else disp_weight
+        speed_weight = 0.0 if "speed" in _zero else speed_weight
+        traj_weight = 0.0 if "traj" in _zero else traj_weight
+        bias_weight = 0.0 if "bias" in _zero else bias_weight
+        height_weight = 0.0 if "height" in _zero else height_weight
+        bone_weight = 0.0 if "bone" in _zero else bone_weight
+        smooth_weight = 0.0 if "smooth" in _zero else smooth_weight
+
     # 1. 3D joint pose loss in metres [m^2]
     mse_pose = F.mse_loss(pred_pose, target_pose)
 
@@ -2951,9 +2975,13 @@ def main():
     )
 
     # ── 5. Create the unified multi-task model ───────────────────────
+    ARCH = arch_overrides()
+    if ARCH:
+        print(f"  Architecture overrides (GAIT_ARCH): {ARCH}")
     model = GaitMultiTaskNet(
         input_dim=INPUT_DIM,
         output_dim=OUTPUT_DIM,
+        **ARCH,
     ).to(DEVICE)
 
     print_model_summary(model)
@@ -3020,6 +3048,7 @@ def main():
                 "train_subjects": train_subjects,
                 "val_subjects": val_subjects,
                 "test_subjects": test_subjects,
+                "arch": ARCH,
                 "cnn_channels": CNN_CHANNELS,
                 "lstm_hidden": LSTM_HIDDEN,
                 "lstm_layers": LSTM_LAYERS,

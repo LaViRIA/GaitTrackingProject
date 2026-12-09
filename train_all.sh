@@ -13,6 +13,7 @@ set -euo pipefail
 
 PYTHON="${PYTHON:-.venv/bin/python}"
 SEED="${SEED:-42}"
+# WINDOW: training window of the sequence networks (default 25 samples; window ablation)
 SPLIT="${SPLIT:-data_split.json}"
 DATASET="${DATASET:-DataSet}"
 LOG_DIR="${LOG_DIR:-nn-results/train_logs}"
@@ -22,9 +23,9 @@ COMMON=(--seed "$SEED" --data-split "$SPLIT" --dataset "$DATASET")
 declare -A CMD
 CMD[pivot]="models.nn_pivot_classifier --epochs 100 --batch-size 1024 --lr 1e-3 --patience 25"
 CMD[static]="models.nn_static_pivot --epochs 300 --batch-size 128 --lr 1e-3 --patience 30"
-CMD[tcn]="models.nn_tcn_lite --window-size 25 --window-stride 2 --batch-size 12 --lr 5e-4 --epochs 500 --patience 60"
-CMD[ttl]="models.nn_ttl_lite --window-size 25 --window-stride 3 --batch-size 24 --lr 5e-4 --epochs 300 --patience 60"
-CMD[trans]="models.nn_transformer_multitask --window-size 25 --window-stride 3 --batch-size 24 --lr 5e-4 --epochs 300 --patience 60"
+CMD[tcn]="models.nn_tcn_lite --window-size ${WINDOW:-25} --window-stride 2 --batch-size 12 --lr 5e-4 --epochs 500 --patience 60"
+CMD[ttl]="models.nn_ttl_lite --window-size ${WINDOW:-25} --window-stride 3 --batch-size 24 --lr 5e-4 --epochs 300 --patience 60"
+CMD[trans]="models.nn_transformer_multitask --window-size ${WINDOW:-25} --window-stride 3 --batch-size 24 --lr 5e-4 --epochs 300 --patience 60"
 
 NETS=("$@")
 [ ${#NETS[@]} -eq 0 ] && NETS=(pivot static tcn ttl trans)

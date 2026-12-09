@@ -122,6 +122,25 @@ def apply_leg_scale(module, x, pred_pose):
     return pred_pose * factor.unsqueeze(-1).to(pred_pose.dtype)
 
 
+def arch_overrides():
+    """Architecture overrides for the architecture search (env GAIT_ARCH: a JSON object of
+    constructor keyword arguments, e.g. '{"tcn_channels": [16, 32, 64]}'). Empty when unset,
+    so the module defaults (the architectures of the paper) are used. The values are stored
+    in each checkpoint's config["arch"] and read back by revision/common.load_*."""
+    import json
+    s = os.environ.get("GAIT_ARCH", "").strip()
+    if s:
+        return json.loads(s)
+    # GAIT_ARCH_ID=<family>:<id> looks the candidate up in revision/arch_grid.py (used by the
+    # training queue, whose env passing does not survive JSON with spaces or brackets)
+    aid = os.environ.get("GAIT_ARCH_ID", "").strip()
+    if aid:
+        from revision.arch_grid import arch_of
+
+        return arch_of(aid)
+    return {}
+
+
 def config_tags(applies_aug=True):
     """Recorded in every checkpoint's config (rot_aug_deg is 0 for the networks that do
     not apply the rotation augmentation: static network, pivot classifier)."""

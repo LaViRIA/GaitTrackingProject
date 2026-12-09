@@ -308,6 +308,12 @@ def compute_rmse(
 # ═══════════════════════════════════════════════════════════════════════
 
 
+def with_arch(ckpt: dict, kwargs: dict) -> dict:
+    """Constructor kwargs inferred from the weights, overridden by the architecture-search
+    overrides stored in the checkpoint (config["arch"], env GAIT_ARCH at training time)."""
+    return {**kwargs, **((ckpt.get("config") or {}).get("arch") or {})}
+
+
 def resolve_window_size(cli_value, ckpt: dict, label: str) -> int:
     """Inference window: CLI > checkpoint config > DEFAULT_TRAIN_WINDOW_SIZE."""
     config = ckpt.get("config") or {}
@@ -870,13 +876,13 @@ def main():
     print(
         f"  Loading TCN Lite from {tcn_ckpt_path.name} with channels={tcn_ch}, kernels={tcn_k}"
     )
-    tcn_model = GaitMultiTaskNetTCN(
+    tcn_model = GaitMultiTaskNetTCN(**with_arch(ckpt_tcn, dict(
         input_dim=in_dim_tcn,
         tcn_channels=tcn_ch,
         tcn_kernel_sizes=tcn_k,
         tcn_dilations=tcn_d,
         head_hidden_dim=head_h_tcn,
-    ).to(DEVICE)
+    ))).to(DEVICE)
     tcn_model.load_state_dict(state_tcn)
     tcn_model.eval()
 
@@ -915,7 +921,7 @@ def main():
         f"  Loading TTL Lite with TCN={ttl_ch}, LSTM_H={lstm_h_ttl}, "
         f"LSTM_L={lstm_l_ttl}, Attn_L={attn_l_ttl}"
     )
-    ttl_model = GaitMultiTaskNetTTLLite(
+    ttl_model = GaitMultiTaskNetTTLLite(**with_arch(ckpt_ttl, dict(
         input_dim=in_dim_ttl,
         tcn_channels=ttl_ch,
         tcn_kernel_sizes=ttl_k,
@@ -925,7 +931,7 @@ def main():
         n_heads=(ckpt_ttl.get("config") or {}).get("n_heads", 2),
         n_attn_layers=attn_l_ttl,
         head_hidden_dim=head_h_ttl,
-    ).to(DEVICE)
+    ))).to(DEVICE)
     ttl_model.load_state_dict(state_ttl)
     ttl_model.eval()
 
@@ -958,7 +964,7 @@ def main():
             cnn_ch_trans.append(state_trans[key].shape[0])
         else:
             break
-    lstm_hidden_trans = state_trans["lstm.weight_hh_l0"].shape[1]
+    lstm_hidden_trans = state_trans["lstm.weight_hh_l0"].shape[1] if "lstm.weight_hh_l0" in state_trans else None
     lstm_layers_trans = sum(
         1
         for k in state_trans
@@ -973,14 +979,17 @@ def main():
         f"  Loading Transformer with CNN={cnn_ch_trans}, LSTM_H={lstm_hidden_trans}, "
         f"LSTM_L={lstm_layers_trans}, Attn_L={n_attn_layers_trans}"
     )
-    trans_model = GaitMultiTaskNet(
+    trans_kw = dict(
         input_dim=in_dim_trans,
         cnn_channels=cnn_ch_trans,
         lstm_hidden=lstm_hidden_trans,
         lstm_layers=lstm_layers_trans,
         n_heads=(ckpt_trans.get("config") or {}).get("n_heads", 12),
         n_attn_layers=n_attn_layers_trans,
-    ).to(DEVICE)
+    )
+    if lstm_hidden_trans is None:  # lstm_layers = 0: hidden size from the arch overrides
+        trans_kw.pop("lstm_hidden")
+    trans_model = GaitMultiTaskNet(**with_arch(ckpt_trans, trans_kw)).to(DEVICE)
     trans_model.load_state_dict(state_trans)
     trans_model.eval()
 

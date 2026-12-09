@@ -45,6 +45,10 @@ from models.nn_tcn_lite import (  # noqa: E402
     GaitMultiTaskNetTCN,
     predict_full_sequence_multitask as predict_tcn,
 )
+from models.nn_ttl_lite import (  # noqa: E402
+    GaitMultiTaskNetTTLLite,
+    predict_full_sequence_multitask as predict_ttl,
+)
 from models.nn_transformer_multitask import (  # noqa: E402
     GaitMultiTaskNet,
     predict_full_sequence_multitask as predict_trans,
@@ -98,7 +102,8 @@ CKPTS = {
 RUNS3D = ROOT / "runs" / "3d"
 EVAL_AUG = os.environ.get("GAIT_EVAL_AUG", "15")
 NET_CKPT = {"tcn": "nn-results/tcn_lite/checkpoints/best_tcn_lite.pt",
-            "trans": "nn-results/transformer_multitask/checkpoints/best_multitask_model_trans.pt"}
+            "trans": "nn-results/transformer_multitask/checkpoints/best_multitask_model_trans.pt",
+            "ttl": "nn-results/ttl_lite/checkpoints/best_ttl_lite.pt"}
 NET_LOG = {"tcn": "tcn.log", "ttl": "ttl.log", "trans": "trans.log", "static": "static.log", "pivot": "pivot.log"}
 # Seeds of the main runs, and the replacements used (in order) for runs that diverged.
 MAIN_SEEDS = (42, 1, 2, 3, 4)
@@ -155,8 +160,9 @@ def main_runs(net, aug=None, tag=None):
 
 
 if GT_MODE == "3d":
-    CKPTS = {"seed2": {n: str(run_dir(n, 2) / NET_CKPT[n]) for n in NET_CKPT}, "released": {}}
-    for _n in NET_CKPT:
+    # the existing analyses load TCN Lite and the Transformer only (TTL via C.CKPTS injection)
+    CKPTS = {"seed2": {n: str(run_dir(n, 2) / NET_CKPT[n]) for n in ("tcn", "trans")}, "released": {}}
+    for _n in ("tcn", "trans"):
         _cand = [(best_val(d, _n), str(d)) for _s, d in main_runs(_n)[0]]
         if _cand:
             CKPTS["released"][_n] = str(Path(min(_cand)[1]) / NET_CKPT[_n])
@@ -384,13 +390,15 @@ def load_tcn(path):
     ckpt = torch.load(path, map_location=DEVICE, weights_only=False)
     st = ckpt.get("model_state_dict", ckpt)
     nb = sum(1 for k in st if k.startswith("tcn_blocks.") and k.endswith(".conv.weight"))
-    model = GaitMultiTaskNetTCN(
-        input_dim=st["input_proj.0.weight"].shape[1] if "input_proj.0.weight" in st else 28,
-        tcn_channels=[st[f"tcn_blocks.{i}.conv.weight"].shape[0] for i in range(nb)],
-        tcn_kernel_sizes=[st[f"tcn_blocks.{i}.conv.weight"].shape[2] for i in range(nb)],
-        tcn_dilations=(ckpt.get("config") or {}).get("tcn_dilations", [2**i for i in range(nb)]),
-        head_hidden_dim=st["pose_head.1.weight"].shape[0] if "pose_head.1.weight" in st else 48,
-    ).to(DEVICE)
+    cfg = ckpt.get("config") or {}
+    model = GaitMultiTaskNetTCN(**{
+        "input_dim": st["input_proj.0.weight"].shape[1] if "input_proj.0.weight" in st else 28,
+        "tcn_channels": [st[f"tcn_blocks.{i}.conv.weight"].shape[0] for i in range(nb)],
+        "tcn_kernel_sizes": [st[f"tcn_blocks.{i}.conv.weight"].shape[2] for i in range(nb)],
+        "tcn_dilations": cfg.get("tcn_dilations", [2**i for i in range(nb)]),
+        "head_hidden_dim": st["pose_head.1.weight"].shape[0] if "pose_head.1.weight" in st else 48,
+        **(cfg.get("arch") or {}),  # architecture-search overrides (GAIT_ARCH) take precedence
+    }).to(DEVICE)
     model.load_state_dict(st)
     model.eval()
     model.gt_mode = (ckpt.get("config") or {}).get("gt_mode", "sagittal")  # reference it was trained on
@@ -406,20 +414,48 @@ def load_trans(path):
         if k not in st:
             break
         cnn.append(st[k].shape[0])
-    model = GaitMultiTaskNet(
-        input_dim=st["input_proj.0.weight"].shape[1] if "input_proj.0.weight" in st else 28,
-        cnn_channels=cnn,
-        lstm_hidden=st["lstm.weight_hh_l0"].shape[1],
-        lstm_layers=sum(1 for k in st if k.startswith("lstm.weight_ih_l") and "reverse" not in k),
-        n_heads=(ckpt.get("config") or {}).get("n_heads", 12),
-        n_attn_layers=sum(1 for k in st if k.startswith("attention.layers.") and k.endswith(".norm1.weight")),
-    ).to(DEVICE)
+    cfg = ckpt.get("config") or {}
+    arch = cfg.get("arch") or {}
+    inferred = {"input_dim": st["input_proj.0.weight"].shape[1] if "input_proj.0.weight" in st else 28,
+                "cnn_channels": cnn, "n_heads": cfg.get("n_heads", 12),
+                "n_attn_layers": sum(1 for k in st if k.startswith("attention.layers.") and k.endswith(".norm1.weight"))}
+    if "lstm.weight_hh_l0" in st:
+        inferred.update(lstm_hidden=st["lstm.weight_hh_l0"].shape[1],
+                        lstm_layers=sum(1 for k in st if k.startswith("lstm.weight_ih_l") and "reverse" not in k))
+    model = GaitMultiTaskNet(**{**inferred, **arch}).to(DEVICE)
     model.load_state_dict(st)
     model.eval()
     model.gt_mode = (ckpt.get("config") or {}).get("gt_mode", "sagittal")
     ns = ckpt.get("norm_stats")
     ns = _norm_stats(ckpt, path) if ns is not None or (Path(path).parent / "norm_stats.json").exists() else None
     return model, ns, ev.resolve_window_size(None, ckpt, "Transformer")
+
+
+def load_ttl(path):
+    ckpt = torch.load(path, map_location=DEVICE, weights_only=False)
+    st = ckpt.get("model_state_dict", ckpt)
+    cfg = ckpt.get("config") or {}
+    nb = sum(1 for k in st if k.startswith("tcn_blocks.") and k.endswith(".conv.weight"))
+    inferred = {
+        "input_dim": st["input_proj.0.weight"].shape[1] if "input_proj.0.weight" in st else 28,
+        "tcn_channels": [st[f"tcn_blocks.{i}.conv.weight"].shape[0] for i in range(nb)],
+        "tcn_kernel_sizes": [st[f"tcn_blocks.{i}.conv.weight"].shape[2] for i in range(nb)],
+        "tcn_dilations": cfg.get("tcn_dilations", [2**i for i in range(nb)]),
+        "lstm_hidden": st["lstm.weight_hh_l0"].shape[1],
+        "lstm_layers": sum(1 for k in st if k.startswith("lstm.weight_ih_l") and "reverse" not in k),
+        "n_heads": cfg.get("n_heads", 2),
+        "n_attn_layers": sum(1 for k in st if k.startswith("attention.layers.") and k.endswith(".norm1.weight")),
+        "head_hidden_dim": st["pose_head.1.weight"].shape[0],
+    }
+    model = GaitMultiTaskNetTTLLite(**{**inferred, **(cfg.get("arch") or {})}).to(DEVICE)
+    model.load_state_dict(st)
+    model.eval()
+    model.gt_mode = cfg.get("gt_mode", "sagittal")
+    return model, _norm_stats(ckpt, path), ev.resolve_window_size(None, ckpt, "TTL")
+
+
+LOADERS = {"tcn": load_tcn, "trans": load_trans, "ttl": load_ttl}
+PREDICT = {"tcn": predict_tcn, "trans": predict_trans, "ttl": predict_ttl}
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -482,9 +518,9 @@ def build_trials(
 
     models = {}
     for tag in nets:
-        models[f"tcn_{tag}"] = ("tcn",) + load_tcn(CKPTS[tag]["tcn"])
-        if "trans" in CKPTS[tag]:
-            models[f"trans_{tag}"] = ("trans",) + load_trans(CKPTS[tag]["trans"])
+        for kind in ("tcn", "trans", "ttl"):
+            if kind in CKPTS[tag]:
+                models[f"{kind}_{tag}"] = (kind,) + LOADERS[kind](CKPTS[tag][kind])
 
     trials = []
     for idx, (subj, mcd_path, aruco_path) in enumerate(files):
@@ -546,10 +582,10 @@ def build_trials(
                 [fl / BONE_NORM, tl / BONE_NORM, cap["hip_width"] / BONE_NORM, 1.0 if cap["direction"] == "R" else 0.0],
                 dtype=np.float32,
             )
-            fn = predict_tcn if kind == "tcn" else predict_trans
+            fn = PREDICT[kind]
             kw = dict(window_size=ws, initial_hip=gt_pel0[None, :])
             if kind == "trans" and ns is None:
-                ns = models[name.replace("trans", "tcn")][2]
+                ns = models[name.replace("trans", "tcn", 1)][2]
             with torch.no_grad():
                 pose, _, hip_g, valid = fn(model, sensor, anthro, ns, **kw)
             g = pose.reshape(-1, 6, 3) + hip_g[:, None, :]
