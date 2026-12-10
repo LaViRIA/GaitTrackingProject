@@ -33,6 +33,13 @@ STAGE1A = {
     "trans": [f"h{h}_a{a}" for h in (12, 24, 48) for a in (1, 2, 3, 4)],
     "ttl": [f"w{w}_h{h}_a{a}" for w in ("05", "1", "2") for h in (16, 32, 64) for a in (1, 2)],
 }
+# Stage 1b (after the stage-1a screen on the validation subjects, arch_screen.md):
+#   refinements around the two best stage-1a ids of TCN (d6_w1, base) and Transformer
+#   (h12_a2, h12_a3), plus extensions past the grid edge where the best stage-1a id lies on it
+#   (Transformer: smallest LSTM; TTL: narrowest TCN, smallest LSTM; TTL: 3 attention layers).
+STAGE1B_BEST = {"tcn": ["d6_w1", "base"], "trans": ["h12_a2", "h12_a3"]}
+STAGE1B_EDGES = {"trans": ["h8_a2", "h8_a3", "h6_a2"],
+                 "ttl": ["w025_h16_a2", "w05_h8_a2", "w025_h8_a2", "w05_h16_a3"]}
 # ids equal to the paper architecture are run as "base" (the existing main runs)
 BASE_EQUIV = {"tcn": "d4_w1", "trans": "h12_a3_n12", "ttl": "w1_h32_a2"}
 
@@ -50,7 +57,8 @@ def stage1b(family, best):
 
 
 def _w(s):
-    return 0.5 if s == "05" else float(s)
+    """Width factor: "05" = 0.5, "025" = 0.25, "2" = 2."""
+    return float("0." + s[1:]) if s.startswith("0") else float(s)
 
 
 def arch_of(fid):
@@ -106,6 +114,9 @@ def n_params(fid):
 def ids(stage):
     if stage == "stage1a":
         return [f"{f}:{i}" for f in STAGE1A for i in STAGE1A[f]]
+    if stage == "stage1b":
+        out = [f"{f}:{i}" for f, best in STAGE1B_BEST.items() for i in stage1b(f, best)]
+        return out + [f"{f}:{i}" for f in STAGE1B_EDGES for i in STAGE1B_EDGES[f]]
     return [stage]
 
 
