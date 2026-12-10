@@ -1,0 +1,9 @@
+tcn leg_arch_d6_w1_h24 3,4 GAIT_LEG_SCALE=1 GAIT_ARCH_ID=tcn:d6_w1_h24
+tcn leg_arch_d4_w1_p01 3,4 GAIT_LEG_SCALE=1 GAIT_ARCH_ID=tcn:d4_w1_p01
+tcn leg_arch_d6_w1_k3 3,4 GAIT_LEG_SCALE=1 GAIT_ARCH_ID=tcn:d6_w1_k3
+trans leg_arch_h12_a3_l1 3,4 GAIT_LEG_SCALE=1 GAIT_ARCH_ID=trans:h12_a3_l1
+trans leg_arch_h12_a2_l2 3,4 GAIT_LEG_SCALE=1 GAIT_ARCH_ID=trans:h12_a2_l2
+trans leg_arch_h12_a2_n12 3,4 GAIT_LEG_SCALE=1 GAIT_ARCH_ID=trans:h12_a2_n12
+ttl leg_arch_w05_h8_a2 3,4 GAIT_LEG_SCALE=1 GAIT_ARCH_ID=ttl:w05_h8_a2
+ttl leg_arch_w05_h16_a3 3,4 GAIT_LEG_SCALE=1 GAIT_ARCH_ID=ttl:w05_h16_a3
+ttl leg_arch_w05_h16_a2 3,4 GAIT_LEG_SCALE=1 GAIT_ARCH_ID=ttl:w05_h16_a2

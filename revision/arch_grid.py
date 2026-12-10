@@ -40,6 +40,10 @@ STAGE1A = {
 STAGE1B_BEST = {"tcn": ["d6_w1", "base"], "trans": ["h12_a2", "h12_a3"]}
 STAGE1B_EDGES = {"trans": ["h8_a2", "h8_a3", "h6_a2"],
                  "ttl": ["w025_h16_a2", "w05_h8_a2", "w025_h8_a2", "w05_h16_a3"]}
+# Stage 2 (finalists, seeds 3 and 4 added; chosen from the stage-1 report arch_stage1.md):
+STAGE2 = {"tcn": ["d6_w1_h24", "d4_w1_p01", "d6_w1_k3"],
+          "trans": ["h12_a3_l1", "h12_a2_l2", "h12_a2_n12"],
+          "ttl": ["w05_h8_a2", "w05_h16_a3", "w05_h16_a2"]}
 # ids equal to the paper architecture are run as "base" (the existing main runs)
 BASE_EQUIV = {"tcn": "d4_w1", "trans": "h12_a3_n12", "ttl": "w1_h32_a2"}
 
@@ -114,6 +118,8 @@ def n_params(fid):
 def ids(stage):
     if stage == "stage1a":
         return [f"{f}:{i}" for f in STAGE1A for i in STAGE1A[f]]
+    if stage == "stage2":
+        return [f"{f}:{i}" for f in STAGE2 for i in STAGE2[f]]
     if stage == "stage1b":
         out = [f"{f}:{i}" for f, best in STAGE1B_BEST.items() for i in stage1b(f, best)]
         return out + [f"{f}:{i}" for f in STAGE1B_EDGES for i in STAGE1B_EDGES[f]]
