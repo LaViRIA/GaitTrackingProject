@@ -1,0 +1,27 @@
+tcn leg_abl_no_bias 42,1,2 GAIT_LEG_SCALE=1 TCN_LOSS_ZERO=bias
+tcn leg_abl_no_traj 42,1,2 GAIT_LEG_SCALE=1 TCN_LOSS_ZERO=traj
+tcn leg_abl_no_height 42,1,2 GAIT_LEG_SCALE=1 TCN_LOSS_ZERO=height
+tcn leg_abl_no_bone 42,1,2 GAIT_LEG_SCALE=1 TCN_LOSS_ZERO=bone
+tcn leg_abl_no_smooth 42,1,2 GAIT_LEG_SCALE=1 TCN_LOSS_ZERO=smooth
+tcn leg_abl_no_speed 42,1,2 GAIT_LEG_SCALE=1 TCN_LOSS_ZERO=speed
+tcn leg_abl_no_bias_traj 42,1,2 GAIT_LEG_SCALE=1 TCN_LOSS_ZERO=bias,traj
+tcn leg_abl_mse_only 42,1,2 GAIT_LEG_SCALE=1 TCN_LOSS_ZERO=speed,traj,bias,height,bone,smooth
+tcn leg_abl_noleg 42,1,2 GAIT_LEG_SCALE=0
+tcn leg_abl_noaug 42,1,2 AUG=0 GAIT_LEG_SCALE=1
+tcn leg_abl_win15 42,1,2 GAIT_LEG_SCALE=1 WINDOW=15
+tcn leg_abl_win50 42,1,2 GAIT_LEG_SCALE=1 WINDOW=50
+trans leg_abl_no_bias 42,1,2 GAIT_LEG_SCALE=1 TCN_LOSS_ZERO=bias
+trans leg_abl_no_traj 42,1,2 GAIT_LEG_SCALE=1 TCN_LOSS_ZERO=traj
+trans leg_abl_no_height 42,1,2 GAIT_LEG_SCALE=1 TCN_LOSS_ZERO=height
+trans leg_abl_no_bone 42,1,2 GAIT_LEG_SCALE=1 TCN_LOSS_ZERO=bone
+trans leg_abl_no_smooth 42,1,2 GAIT_LEG_SCALE=1 TCN_LOSS_ZERO=smooth
+trans leg_abl_no_speed 42,1,2 GAIT_LEG_SCALE=1 TCN_LOSS_ZERO=speed
+trans leg_abl_no_bias_traj 42,1,2 GAIT_LEG_SCALE=1 TCN_LOSS_ZERO=bias,traj
+trans leg_abl_mse_only 42,1,2 GAIT_LEG_SCALE=1 TCN_LOSS_ZERO=speed,traj,bias,height,bone,smooth
+trans leg_abl_noleg 42,1,2 GAIT_LEG_SCALE=0
+trans leg_abl_noaug 42,1,2 AUG=0 GAIT_LEG_SCALE=1
+trans leg_abl_win15 42,1,2 GAIT_LEG_SCALE=1 WINDOW=15
+trans leg_abl_win50 42,1,2 GAIT_LEG_SCALE=1 WINDOW=50
+tcn leg_abl_dil1 42,1,2 GAIT_LEG_SCALE=1 GAIT_ARCH_ID=tcn:d4_w1_dil1
+trans leg_abl_noattn 42,1,2 GAIT_LEG_SCALE=1 GAIT_ARCH_ID=trans:h12_a0_n12
+trans leg_abl_nolstm 42,1,2 GAIT_LEG_SCALE=1 GAIT_ARCH_ID=trans:h12_a3_l0_n12
