@@ -39,7 +39,7 @@ def score_dirs(items, split="test_subjects"):
         if not ((d / "DONE").exists() and ck.exists()):
             continue
         stamp = (d / "DONE").read_text().strip()
-        if cache.get(str(d), {}).get("stamp") != stamp:
+        if cache.get(str(d), {}).get("stamp") != stamp or "ATE" not in cache[str(d)]:
             todo[key] = (net, d, stamp, ck)
     if todo:
         for key, (net, _, _, ck) in todo.items():
@@ -47,17 +47,26 @@ def score_dirs(items, split="test_subjects"):
         trials = C.build_trials(ana_cfgs={}, nets=tuple(todo), split_subset=split, cache=None)
         for key, (net, d, stamp, _) in todo.items():
             m = C.metrics(trials, f"{net}_{key}")
+            ates, ends = [], []
+            for t in trials:  # pelvis drift: mean and final error of the mid-hip trajectory
+                vv = t["valid"][f"{net}_{key}"]
+                hip = t["preds"][f"{net}_{key}"][:, :2].mean(1)
+                e = np.linalg.norm(hip[vv] - t["gt"][vv][:, :2].mean(1), axis=1)
+                ates.append(e.mean())
+                ends.append(e[-1])
             cache[str(d)] = {"stamp": stamp, **{k: float(v) for k, v in m.items()},
-                             "best_val": C.best_val(d, net)}
+                             "best_val": C.best_val(d, net), "ATE": float(np.mean(ates)), "END": float(np.mean(ends))}
         cache_path.write_text(json.dumps(cache, indent=1))
     return {k: cache[str(d)] for k, (net, d) in items.items() if str(d) in cache}
 
 
 def main():
-    items = {}
+    items, mains = {}, {}
     for net in ("tcn", "trans"):
-        for s in SEEDS:
+        mains[net] = [s for s, _ in C.main_runs(net)[0]]
+        for s in set(mains[net]) | set(SEEDS):
             items[f"{net}__main__s{s}"] = (net, C.run_dir(net, s))
+        for s in SEEDS:
             for v in LOSS + DESIGN[net]:
                 aug = "0" if v == "noaug" else "15"
                 items[f"{net}__{v}__s{s}"] = (net, C.run_dir(net, s, aug=aug, tag=f"abl_{v}"))
@@ -72,8 +81,15 @@ def main():
         base = {s: sc[f"{net}__main__s{s}"] for s in SEEDS}
         md += [f"## {net}\n", f"Main runs (seeds 42, 1, 2): MPJPE {100 * np.mean([b['MPJPE'] for b in base.values()]):.2f}, "
                f"Rel. {100 * np.mean([b['RelMPJPE'] for b in base.values()]):.2f}\n",
-               "| variant | n | diverged | MPJPE | Δ MPJPE | p | Rel. MPJPE | Δ Rel. | p |", "|---|---|---|---|---|---|---|---|---|"]
-        res[net] = {}
+               "| variant | n | diverged | MPJPE | Δ MPJPE | p | Rel. MPJPE | Δ Rel. | p | ATE | endpoint |",
+               "|---|---|---|---|---|---|---|---|---|---|---|"]
+        full = [sc[f"{net}__main__s{s}"] for s in mains[net]]
+        res[net] = {"full": {"n": len(full), "seeds": mains[net], **{k: float(np.mean([r[k] for r in full])) for k in ("MPJPE", "RelMPJPE", "ATE", "END")},
+                             "sd_MPJPE": float(np.std([r["MPJPE"] for r in full], ddof=1)),
+                             "sd_RelMPJPE": float(np.std([r["RelMPJPE"] for r in full], ddof=1))}}
+        f = res[net]["full"]
+        md.append(f"| full loss (main runs, seeds {mains[net]}) | {f['n']} | 0 | {100 * f['MPJPE']:.2f} ± {100 * f['sd_MPJPE']:.2f} | — | — | "
+                  f"{100 * f['RelMPJPE']:.2f} ± {100 * f['sd_RelMPJPE']:.2f} | — | — | {100 * f['ATE']:.1f} | {100 * f['END']:.1f} |")
         for v in LOSS + DESIGN[net]:
             ok, div = [], []
             for s in SEEDS:
@@ -92,8 +108,14 @@ def main():
                 row["sd_d_" + m] = float(d.std(ddof=1)) if len(d) > 1 else float("nan")
                 row["p_" + m] = float(p)
                 cells += [f"{100 * row[m]:.2f}", f"{100 * row['d_' + m]:+.2f} ± {100 * row['sd_d_' + m]:.2f}", f"{p:.3f}"]
+            for m in ("ATE", "END"):
+                row[m] = float(np.mean([r[m] for s, r in ok])) if ok else float("nan")
+            row["sd_MPJPE"] = float(np.std([r["MPJPE"] for s, r in ok], ddof=1)) if len(ok) > 1 else float("nan")
+            row["sd_RelMPJPE"] = float(np.std([r["RelMPJPE"] for s, r in ok], ddof=1)) if len(ok) > 1 else float("nan")
+            cells[0] = f"{100 * row['MPJPE']:.2f} ± {100 * row['sd_MPJPE']:.2f}"
+            cells[3] = f"{100 * row['RelMPJPE']:.2f} ± {100 * row['sd_RelMPJPE']:.2f}"
             res[net][v] = row
-            md.append(f"| {LABEL[v]} | {row['n']} | {len(div)} | " + " | ".join(cells) + " |")
+            md.append(f"| {LABEL[v]} | {row['n']} | {len(div)} | " + " | ".join(cells) + f" | {100 * row['ATE']:.1f} | {100 * row['END']:.1f} |")
         md.append("")
     (C.OUT / "ablation4.json").write_text(json.dumps(res, indent=1))
     (C.OUT / "ablation4.md").write_text("\n".join(md))
