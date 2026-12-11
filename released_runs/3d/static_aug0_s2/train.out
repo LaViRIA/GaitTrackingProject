@@ -1,0 +1,2 @@
+> static: .venv/bin/python -m models.nn_static_pivot --epochs 300 --batch-size 128 --lr 1e-3 --patience 30 --seed 2 --data-split data_split.json --dataset DataSet
+  done (log: nn-results/train_logs/static.log)

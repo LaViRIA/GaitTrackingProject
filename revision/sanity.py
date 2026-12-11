@@ -1,3 +1,4 @@
+# EARLIER DRAFT: quick sanity check of the sagittal-era checkpoints; not used for the results of the paper.
 from revision.common import build_trials, metrics
 trials = build_trials(cache="baseline.pkl")
 print(len(trials), "trials")

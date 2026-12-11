@@ -8,7 +8,7 @@ Revision analyses on the baseline predictions (no perturbation):
      stride length, Bland-Altman per parameter (R1 MC16)
 
 Usage: .venv/bin/python -m revision.analysis_main
-Writes runs/revision/analysis_main.md and .json
+Writes analysis_main.md and .json to revision.common.OUT (runs/revision3d_leg by default)
 """
 
 import json

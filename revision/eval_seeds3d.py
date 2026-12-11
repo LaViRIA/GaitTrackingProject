@@ -47,7 +47,7 @@ def assemble(only=None):
         d.mkdir(parents=True)
         tar = subprocess.run(
             f"tar -C '{ROOT}' -cf - --exclude=./.git --exclude=./.venv --exclude=./runs --exclude=./DataSet "
-            f"--exclude=__pycache__ --exclude=./DataSet_GaitFromIMU.zip --exclude=./nn-results . | tar -C '{d}' -xf -",
+            f"--exclude=__pycache__ --exclude=./DataSet_GaitFromIMU.zip --exclude=./nn-results --exclude=./released_runs . | tar -C '{d}' -xf -",
             shell=True)
         if tar.returncode:
             raise SystemExit("snapshot failed")

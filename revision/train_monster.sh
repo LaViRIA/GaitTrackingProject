@@ -35,7 +35,7 @@ run_one() {
   if [ -f "$d/DONE" ]; then echo "[$(date +%T)] skip  $name"; return 0; fi
   rm -rf "$d"; mkdir -p "$d"
   tar -C "$REPO" -cf - --exclude=./.git --exclude=./.venv --exclude=./runs --exclude=./DataSet \
-      --exclude='__pycache__' --exclude=./DataSet_GaitFromIMU.zip . | tar -C "$d" -xf -
+      --exclude='__pycache__' --exclude=./DataSet_GaitFromIMU.zip --exclude=./released_runs . | tar -C "$d" -xf -
   cd "$d"
   echo "[$(date +%T)] start $name"
   if env GAIT_GT_MODE=3d GAIT_ROT_AUG_DEG="$aug" $EXTRA OMP_NUM_THREADS="$THREADS" MKL_NUM_THREADS="$THREADS" \

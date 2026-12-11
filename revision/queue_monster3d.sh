@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# EARLIER DRAFT: not used for the results of the paper (see "Scripts of earlier drafts" in README.md).
 # 3D switch, Phase 3 queue on monster: main runs (aug15, adopted after the pilot), then
 # the TCN Lite loss ablation in 3D ("full" = the main tcn_aug15 runs). Restartable.
 set -uo pipefail

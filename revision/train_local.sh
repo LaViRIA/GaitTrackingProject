@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# EARLIER DRAFT: not used for the results of the paper (see "Scripts of earlier drafts" in README.md).
 # Local (CPU) TCN Lite trainings for the revision: misplacement augmentation and
 # 3D targets. Each run trains in its own copy of the package, then evaluates it.
 # Usage: revision/train_local.sh [PARALLEL_JOBS] [VARIANT ...]

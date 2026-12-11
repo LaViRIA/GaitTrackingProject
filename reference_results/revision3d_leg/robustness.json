@@ -1,0 +1,223 @@
+{
+ "rows": [
+  {
+   "Condition": "baseline",
+   "Analytical": 0.11819953890641523,
+   "TCN Lite (s2)": 0.08720488998714289,
+   "Transformer (s2)": 0.1084242274974636,
+   "TCN Lite (rel.)": 0.09783018377114618
+  },
+  {
+   "Condition": "all sensors 5\u00b0 about X (long axis, strap twist)",
+   "Analytical": 0.11755770761701616,
+   "TCN Lite (s2)": 0.08648805563251594,
+   "Transformer (s2)": 0.10819657677608364,
+   "TCN Lite (rel.)": 0.09867127539492954
+  },
+  {
+   "Condition": "all sensors 10\u00b0 about X (long axis, strap twist)",
+   "Analytical": 0.11774708257961246,
+   "TCN Lite (s2)": 0.08581335395787913,
+   "Transformer (s2)": 0.10918699394832541,
+   "TCN Lite (rel.)": 0.10255775567293522
+  },
+  {
+   "Condition": "all sensors 20\u00b0 about X (long axis, strap twist)",
+   "Analytical": 0.12065703847437771,
+   "TCN Lite (s2)": 0.09133513433514186,
+   "Transformer (s2)": 0.11551315149721475,
+   "TCN Lite (rel.)": 0.12421127836103459
+  },
+  {
+   "Condition": "all sensors 5\u00b0 about Y (medio-lateral)",
+   "Analytical": 0.11821005853796163,
+   "TCN Lite (s2)": 0.09033921923752695,
+   "Transformer (s2)": 0.10665502019873496,
+   "TCN Lite (rel.)": 0.10259542561849637
+  },
+  {
+   "Condition": "all sensors 10\u00b0 about Y (medio-lateral)",
+   "Analytical": 0.11820581160767192,
+   "TCN Lite (s2)": 0.09498529134252949,
+   "Transformer (s2)": 0.10865358879734222,
+   "TCN Lite (rel.)": 0.11095486807849196
+  },
+  {
+   "Condition": "all sensors 20\u00b0 about Y (medio-lateral)",
+   "Analytical": 0.11827415298326788,
+   "TCN Lite (s2)": 0.10783888234768792,
+   "Transformer (s2)": 0.1269466045495465,
+   "TCN Lite (rel.)": 0.13958623083981406
+  },
+  {
+   "Condition": "all sensors 5\u00b0 about Z (antero-posterior)",
+   "Analytical": 0.11755184510139749,
+   "TCN Lite (s2)": 0.08718279509931377,
+   "Transformer (s2)": 0.10581815470915336,
+   "TCN Lite (rel.)": 0.10031082166922273
+  },
+  {
+   "Condition": "all sensors 10\u00b0 about Z (antero-posterior)",
+   "Analytical": 0.11746602800626121,
+   "TCN Lite (s2)": 0.08726135514767347,
+   "Transformer (s2)": 0.10375330303127735,
+   "TCN Lite (rel.)": 0.1064238205662545
+  },
+  {
+   "Condition": "all sensors 20\u00b0 about Z (antero-posterior)",
+   "Analytical": 0.11931683890002133,
+   "TCN Lite (s2)": 0.09773984061244044,
+   "Transformer (s2)": 0.10255066974480541,
+   "TCN Lite (rel.)": 0.13614941437093284
+  },
+  {
+   "Condition": "each sensor 5\u00b0 about a random axis (5 draws, mean \u00b1 SD)",
+   "Analytical": "0.1185 \u00b1 0.0009",
+   "TCN Lite (s2)": "0.0879 \u00b1 0.0013",
+   "Transformer (s2)": "0.1092 \u00b1 0.0009",
+   "TCN Lite (rel.)": "0.0984 \u00b1 0.0029"
+  },
+  {
+   "Condition": "each sensor 10\u00b0 about a random axis (5 draws, mean \u00b1 SD)",
+   "Analytical": "0.1187 \u00b1 0.0013",
+   "TCN Lite (s2)": "0.0881 \u00b1 0.0038",
+   "Transformer (s2)": "0.1094 \u00b1 0.0037",
+   "TCN Lite (rel.)": "0.1049 \u00b1 0.0068"
+  },
+  {
+   "Condition": "each sensor 20\u00b0 about a random axis (5 draws, mean \u00b1 SD)",
+   "Analytical": "0.1252 \u00b1 0.0041",
+   "TCN Lite (s2)": "0.1018 \u00b1 0.0059",
+   "Transformer (s2)": "0.1243 \u00b1 0.0179",
+   "TCN Lite (rel.)": "0.1339 \u00b1 0.0113"
+  },
+  {
+   "Condition": "causal input filter",
+   "Analytical": 0.12080014684230526,
+   "TCN Lite (s2)": 0.0922471950670914,
+   "Transformer (s2)": 0.12074379461632796,
+   "TCN Lite (rel.)": 0.11649873730307886
+  },
+  {
+   "Condition": "anthropometric segment lengths",
+   "Analytical": 0.14183717493121498,
+   "TCN Lite (s2)": 0.10700273287314149,
+   "Transformer (s2)": 0.1131670790621478,
+   "TCN Lite (rel.)": 0.10053136898213481
+  },
+  {
+   "Condition": "causal filter + anthropometric lengths",
+   "Analytical": 0.13466861821403803,
+   "TCN Lite (s2)": 0.10616991095761887,
+   "Transformer (s2)": 0.1239435157768543,
+   "TCN Lite (rel.)": 0.11433468275307875
+  }
+ ],
+ "random": [
+  {
+   "Condition": "random axis 5\u00b0 rep 0",
+   "Analytical": 0.11814813535802914,
+   "TCN Lite (s2)": 0.08820279391942083,
+   "Transformer (s2)": 0.10847648843663277,
+   "TCN Lite (rel.)": 0.10219673960106185
+  },
+  {
+   "Condition": "random axis 5\u00b0 rep 1",
+   "Analytical": 0.12010195992542898,
+   "TCN Lite (s2)": 0.08970208945806013,
+   "Transformer (s2)": 0.10809158179375467,
+   "TCN Lite (rel.)": 0.10063141705063365
+  },
+  {
+   "Condition": "random axis 5\u00b0 rep 2",
+   "Analytical": 0.11818086960252384,
+   "TCN Lite (s2)": 0.08835571126537338,
+   "Transformer (s2)": 0.11023914759330083,
+   "TCN Lite (rel.)": 0.0987898116033895
+  },
+  {
+   "Condition": "random axis 5\u00b0 rep 3",
+   "Analytical": 0.11844375435988136,
+   "TCN Lite (s2)": 0.08718212273105362,
+   "Transformer (s2)": 0.11005380430172813,
+   "TCN Lite (rel.)": 0.09527447979737369
+  },
+  {
+   "Condition": "random axis 5\u00b0 rep 4",
+   "Analytical": 0.11746900637306391,
+   "TCN Lite (s2)": 0.08582048626760719,
+   "Transformer (s2)": 0.10893647752790865,
+   "TCN Lite (rel.)": 0.09499682004702154
+  },
+  {
+   "Condition": "random axis 10\u00b0 rep 0",
+   "Analytical": 0.12092774077715396,
+   "TCN Lite (s2)": 0.09419641250047268,
+   "Transformer (s2)": 0.11650771453236115,
+   "TCN Lite (rel.)": 0.1143844538599504
+  },
+  {
+   "Condition": "random axis 10\u00b0 rep 1",
+   "Analytical": 0.11770233122904639,
+   "TCN Lite (s2)": 0.08389708743521503,
+   "Transformer (s2)": 0.10590531442668431,
+   "TCN Lite (rel.)": 0.09365898206450791
+  },
+  {
+   "Condition": "random axis 10\u00b0 rep 2",
+   "Analytical": 0.11739459274378548,
+   "TCN Lite (s2)": 0.08822728422445587,
+   "Transformer (s2)": 0.1081758358503782,
+   "TCN Lite (rel.)": 0.10425779949679592
+  },
+  {
+   "Condition": "random axis 10\u00b0 rep 3",
+   "Analytical": 0.11845460192166683,
+   "TCN Lite (s2)": 0.08437741328897036,
+   "Transformer (s2)": 0.10872839455910117,
+   "TCN Lite (rel.)": 0.10837837257965044
+  },
+  {
+   "Condition": "random axis 10\u00b0 rep 4",
+   "Analytical": 0.11921853640286638,
+   "TCN Lite (s2)": 0.08993075891934404,
+   "Transformer (s2)": 0.10748385796533377,
+   "TCN Lite (rel.)": 0.10366040792707819
+  },
+  {
+   "Condition": "random axis 20\u00b0 rep 0",
+   "Analytical": 0.12528011910126946,
+   "TCN Lite (s2)": 0.09632285131155237,
+   "Transformer (s2)": 0.12159062085206707,
+   "TCN Lite (rel.)": 0.13094150691528383
+  },
+  {
+   "Condition": "random axis 20\u00b0 rep 1",
+   "Analytical": 0.12703317741327305,
+   "TCN Lite (s2)": 0.09793889950340191,
+   "Transformer (s2)": 0.15178792078158174,
+   "TCN Lite (rel.)": 0.11377904216582146
+  },
+  {
+   "Condition": "random axis 20\u00b0 rep 2",
+   "Analytical": 0.11863260158399297,
+   "TCN Lite (s2)": 0.10628713906164404,
+   "Transformer (s2)": 0.13618971272417213,
+   "TCN Lite (rel.)": 0.13580665711576212
+  },
+  {
+   "Condition": "random axis 20\u00b0 rep 3",
+   "Analytical": 0.1236667743786215,
+   "TCN Lite (s2)": 0.09718639708251352,
+   "Transformer (s2)": 0.10859032232947612,
+   "TCN Lite (rel.)": 0.14546893471113895
+  },
+  {
+   "Condition": "random axis 20\u00b0 rep 4",
+   "Analytical": 0.1312947090023038,
+   "TCN Lite (s2)": 0.11108888901790992,
+   "Transformer (s2)": 0.10313804842030429,
+   "TCN Lite (rel.)": 0.14345838103341033
+  }
+ ]
+}

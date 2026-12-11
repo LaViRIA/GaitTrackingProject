@@ -1,0 +1,2 @@
+> pivot: .venv/bin/python -m models.nn_pivot_classifier --epochs 100 --batch-size 1024 --lr 1e-3 --patience 25 --seed 42 --data-split data_split.json --dataset DataSet
+  done (log: nn-results/train_logs/pivot.log)

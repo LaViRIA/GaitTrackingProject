@@ -20,5 +20,5 @@ snapshot_repo() {
     rm -rf "$dest"; mkdir -p "$dest"
     tar -C "$REPO" -cf - \
         --exclude=./.git --exclude=./.venv --exclude=./runs --exclude=./DataSet --exclude='__pycache__' \
-        --exclude=./v2_manuscript --exclude=./Results . | tar -C "$dest" -xf -
+        --exclude=./v2_manuscript --exclude=./Results --exclude=./released_runs . | tar -C "$dest" -xf -
 }

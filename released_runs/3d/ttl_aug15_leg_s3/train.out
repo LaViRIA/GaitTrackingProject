@@ -1,0 +1,2 @@
+> ttl: .venv/bin/python -m models.nn_ttl_lite --window-size 25 --window-stride 3 --batch-size 24 --lr 5e-4 --epochs 300 --patience 60 --seed 3 --data-split data_split.json --dataset DataSet
+  done (log: nn-results/train_logs/ttl.log)

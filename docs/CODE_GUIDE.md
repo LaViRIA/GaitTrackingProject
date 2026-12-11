@@ -206,3 +206,31 @@ All checkpoints are stored in `nn-results/<type>/checkpoints/`.
 | **Compare ALL the models (analytical vs NNs)** | `python evaluate_full_neural_vs_analytical.py` | `nn-results/full_neural_vs_analytical/` |
 | **Generate the manuscript figures** | `python generate_manuscript_figures.py` | `v2_manuscript/figures/` |
 | **Measure execution times** | `python benchmark_timing.py` | JSON file given by `--out` |
+
+## 5. The `revision/` package and the 3D reference
+
+The results of the paper use the full-3D optical reference and the scripts of `revision/`. The README maps each table and figure of the paper to its command; this section lists what each module does.
+
+| Module | Role |
+|---|---|
+| `models/targets3d.py` | Training targets against the 3D reference, leg-length scaling, rotation augmentation, architecture overrides (`GAIT_ARCH`, `GAIT_ARCH_ID`) |
+| `revision/gt3d.py` | Builds the six joint centres in 3D from the marker poses (the reference) |
+| `revision/common.py` | Shared evaluation: run selection with the divergence rule, checkpoint loaders, trials of the test or validation subjects, metrics, input perturbations; `OUT` is the output folder (`runs/revision3d_leg/` by default) |
+| `revision/train_monster.sh` | Trains one network per seed in its own snapshot under `runs/3d/` (restartable) |
+| `revision/queue_leg3d.sh` | Queue of the main runs (`main`) and of the static network and stance-foot classifier (`aux`) |
+| `revision/queue_arch.sh` + `arch_jobs_*.txt`, `abl_jobs_stage4.txt` | Queues of the architecture search and of the ablations of Table 8, split across machines |
+| `revision/run_transpose.sh`, `models/nn_transpose.py` | TransPose-style network and its trainings |
+| `revision/eval_seeds3d.py` | Per-seed evaluation of all methods (Table 5); aggregate with `reproducibility/aggregate_seeds.py` |
+| `revision/tune3d.py`, `tune3d_gain.py`, `sensitivity.py` | Hyperparameter selection of the analytical pipeline and its sensitivity (Tables 3 and 4) |
+| `revision/analysis_main.py` | Per-subject errors, bootstrap intervals, tests, gait phase, drift per metre, gait parameters (Tables 6 and 10) |
+| `revision/baselines.py` | Strapdown and ZUPT baselines and ablation of the analytical pipeline (Table 7) |
+| `revision/ablation4.py` | Ablations of TCN Lite and the Transformer (Table 8) |
+| `revision/eval_transpose.py`, `timing_transpose.py` | TransPose-style network: accuracy (Table 9) and inference time (Section 4.5) |
+| `revision/robustness.py` | Simulated misplacement, causal filtering, tape-measured lengths (Table 11) |
+| `revision/eval3d.py` | Heading-aligned and per-axis errors, reference segment lengths and inset sensitivity (Table 12, Section 3.2) |
+| `revision/reference_dataset.py`, `observed.py` | Marker detection, synchronization check, durations; scoring of observed frames only (Section 3.2) |
+| `revision/arch_grid.py`, `arch_search.py`, `arch_figure.py` | Architecture search: candidate grid, scoring and selection, Figure A1 (Appendix A) |
+| `revision/subject21.py`, `resources.py` | Failure case and computational resources (Section 5) |
+| `revision/pilot3d.py`, `check_targets3d.py` | Augmentation pilot (Section 3.6); consistency checks of the 3D targets |
+
+Scripts marked "EARLIER DRAFT" in their header belong to earlier versions of the study and are not used for the results of the paper.

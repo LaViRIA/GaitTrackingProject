@@ -1,4 +1,6 @@
-"""
+"""EARLIER DRAFT: not used for the results of the paper (see "Scripts of earlier drafts" in README.md).
+
+
 Robustness of TCN Lite trained with simulated sensor misplacement (TCN_ROT_AUG_DEG=15,
 runs/local/aug15_s*/), under the same conditions as revision/robustness.py.
 Only finished runs (training log complete) are used. The representative seed-2 TCN Lite

@@ -1,0 +1,2 @@
+> tcn: .venv/bin/python -m models.nn_tcn_lite --window-size 15 --window-stride 2 --batch-size 12 --lr 5e-4 --epochs 500 --patience 60 --seed 42 --data-split data_split.json --dataset DataSet
+  done (log: nn-results/train_logs/tcn.log)

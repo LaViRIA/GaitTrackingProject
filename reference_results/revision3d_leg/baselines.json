@@ -1,0 +1,106 @@
+[
+ {
+  "Method": "Analytical pipeline (full)",
+  "MPJPE": 0.11819953890641523,
+  "MPJPE untrimmed": 0.1281745856877482,
+  "Rel. MPJPE": 0.06798590537336144,
+  "pelvis endpoint (m)": 0.19711623981007248,
+  "\u0394MPJPE vs full": 0.0
+ },
+ {
+  "Method": "  EKF instead of Madgwick",
+  "MPJPE": 0.13004608045179036,
+  "MPJPE untrimmed": 0.13988931045157652,
+  "Rel. MPJPE": 0.0681531517344212,
+  "pelvis endpoint (m)": 0.2359045292734634,
+  "\u0394MPJPE vs full": 0.011846541545375136
+ },
+ {
+  "Method": "  without PCA heading alignment",
+  "MPJPE": 0.17625269408738373,
+  "MPJPE untrimmed": 0.19244828173526027,
+  "Rel. MPJPE": 0.0709436166520746,
+  "pelvis endpoint (m)": 0.3372947718233097,
+  "\u0394MPJPE vs full": 0.0580531551809685
+ },
+ {
+  "Method": "  pelvis = right femur (no SLERP)",
+  "MPJPE": 0.1225498712650291,
+  "MPJPE untrimmed": 0.13226039000688386,
+  "Rel. MPJPE": 0.07052662267470239,
+  "pelvis endpoint (m)": 0.2051976928648728,
+  "\u0394MPJPE vs full": 0.004350332358613873
+ },
+ {
+  "Method": "  without swing override",
+  "MPJPE": 0.11819953890641523,
+  "MPJPE untrimmed": 0.1281745856877482,
+  "Rel. MPJPE": 0.06798590537336144,
+  "pelvis endpoint (m)": 0.19711623981007248,
+  "\u0394MPJPE vs full": 0.0
+ },
+ {
+  "Method": "  support foot from optical reference (oracle: slower ankle)",
+  "MPJPE": 0.12442676416975751,
+  "MPJPE untrimmed": 0.1349015966394245,
+  "Rel. MPJPE": 0.06798590537336144,
+  "pelvis endpoint (m)": 0.21868846586607332,
+  "\u0394MPJPE vs full": 0.0062272252633422814
+ },
+ {
+  "Method": "  support foot from optical reference (oracle: lower ankle)",
+  "MPJPE": 0.16203181909068845,
+  "MPJPE untrimmed": 0.18604124005882708,
+  "Rel. MPJPE": 0.06798590537336144,
+  "pelvis endpoint (m)": 0.35470288925181337,
+  "\u0394MPJPE vs full": 0.04383228018427322
+ },
+ {
+  "Method": "Strapdown double integration (femoral IMUs)",
+  "MPJPE": 0.34477458225669827,
+  "MPJPE untrimmed": 0.4157369316535228,
+  "Rel. MPJPE": 0.06798590537336145,
+  "pelvis endpoint (m)": 1.0394802980935818,
+  "\u0394MPJPE vs full": ""
+ },
+ {
+  "Method": "Strapdown + ZUPT (shank IMUs; stance = analytical support foot)",
+  "MPJPE": 0.34421640370712847,
+  "MPJPE untrimmed": 0.378575028430073,
+  "Rel. MPJPE": 0.06798590537336144,
+  "pelvis endpoint (m)": 0.9056405342860213,
+  "\u0394MPJPE vs full": ""
+ },
+ {
+  "Method": "Strapdown + ZUPT (shank IMUs; stance = low-rate IMU detector)",
+  "MPJPE": 0.2479154635093103,
+  "MPJPE untrimmed": 0.2795404118568799,
+  "Rel. MPJPE": 0.06798590537336144,
+  "pelvis endpoint (m)": 0.7120500252417962,
+  "\u0394MPJPE vs full": ""
+ },
+ {
+  "Method": "Strapdown + ZUPT (shank IMUs; stance from optical reference)",
+  "MPJPE": 0.46999091886258926,
+  "MPJPE untrimmed": 0.5104383010729039,
+  "Rel. MPJPE": 0.06798590537336144,
+  "pelvis endpoint (m)": 1.0864267308299407,
+  "\u0394MPJPE vs full": ""
+ },
+ {
+  "Method": "TCN Lite (seed 2)",
+  "MPJPE": 0.08720488998714289,
+  "MPJPE untrimmed": 0.09763814545848393,
+  "Rel. MPJPE": 0.04702483135567962,
+  "pelvis endpoint (m)": 0.14569968188894483,
+  "\u0394MPJPE vs full": ""
+ },
+ {
+  "Method": "Transformer (seed 2)",
+  "MPJPE": 0.1084242274974636,
+  "MPJPE untrimmed": 0.11995334784177174,
+  "Rel. MPJPE": 0.05099408075193098,
+  "pelvis endpoint (m)": 0.20335025906743423,
+  "\u0394MPJPE vs full": ""
+ }
+]

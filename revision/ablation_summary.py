@@ -1,4 +1,6 @@
-"""
+"""EARLIER DRAFT: not used for the results of the paper (see "Scripts of earlier drafts" in README.md).
+
+
 Summary of the TCN Lite loss-term ablation (revision/ablation_tcn.sh).
 
 Usage: .venv/bin/python -m revision.ablation_summary runs/ablation   (sagittal mode)

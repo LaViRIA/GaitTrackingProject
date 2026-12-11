@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# EARLIER DRAFT: not used for the results of the paper (see "Scripts of earlier drafts" in README.md).
 # Extra seeds (3, 4) for the key ablation variants; runs after ablation_tcn.sh finishes.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."

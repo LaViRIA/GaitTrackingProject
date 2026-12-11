@@ -3,10 +3,13 @@ Figure of the architecture search: validation MPJPE (stage-1 screen, seeds 42, 1
 number of trainable parameters, one panel per family; the paper architecture and the stage-2
 winner are marked. Reads runs/revision3d_leg/arch_stage1.json and arch_final.json.
 
-Usage: .venv/bin/python -m revision.arch_figure [OUT.png]
+Usage: .venv/bin/python -m revision.arch_figure [OUT.png [IN_DIR]]
+  IN_DIR holds arch_stage1.json and arch_final.json (default: runs/revision3d_leg; the released
+  results are in reference_results/revision3d_leg).
 """
 import json
 import sys
+from pathlib import Path
 
 import matplotlib
 
@@ -20,9 +23,10 @@ TITLE = {"tcn": "(a) TCN Lite", "trans": "(b) MultiTask Transformer", "ttl": "(c
 INK, MUTED, BLUE, ORANGE = "#1f2328", "#8a8f98", "#2a6fdb", "#d9730d"
 
 
-def main(out):
-    s1 = json.loads((C.OUT / "arch_stage1.json").read_text())
-    fin = json.loads((C.OUT / "arch_final.json").read_text())
+def main(out, src=None):
+    src = Path(src) if src else C.OUT
+    s1 = json.loads((src / "arch_stage1.json").read_text())
+    fin = json.loads((src / "arch_final.json").read_text())
     # Two panels per row: (a) and (b) on top, (c) and the legend below, so that the figure stays
     # legible at the text width of the journal.
     fig, grid = plt.subplots(2, 2, figsize=(7.2, 6.0), sharey=True)
@@ -62,4 +66,5 @@ def main(out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else str(C.OUT / "fig_arch_search.png"))
+    main(sys.argv[1] if len(sys.argv) > 1 else str(C.OUT / "fig_arch_search.png"),
+         sys.argv[2] if len(sys.argv) > 2 else None)

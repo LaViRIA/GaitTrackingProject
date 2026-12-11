@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# EARLIER DRAFT: not used for the results of the paper (see "Scripts of earlier drafts" in README.md).
 # Loss-term ablation of TCN Lite (revision, reviewer 1 MC3).
 # Each run trains TCN Lite in its own copy of the package with some loss terms
 # zeroed (TCN_LOSS_ZERO), then evaluates it on the test subjects.

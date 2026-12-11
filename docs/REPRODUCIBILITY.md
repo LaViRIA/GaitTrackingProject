@@ -1,5 +1,7 @@
 # Training reproducibility
 
+> **Earlier draft.** This document covers the networks of an earlier draft, trained against the sagittal-plane reference (`GAIT_GT_MODE=sagittal`) and released in `nn-results/`. The networks of the paper (3D reference, leg-length scaling, ±15° rotation augmentation) are trained with the queue scripts listed under "Retraining" in the [README](../README.md) and released in `released_runs/3d/`.
+
 This document records the configuration used to train the five networks of the paper and the commands to retrain them. Retraining does not give bit-identical checkpoints, and for TCN Lite it gives a less accurate network than the committed one on average; see [Determinism](#determinism) and [Origin of each configuration](#origin-of-each-configuration).
 
 All commands are run from the repository root.
@@ -65,7 +67,7 @@ python -m models.nn_static_pivot --epochs 300 --batch-size 128 --lr 1e-3 --patie
 python -m models.nn_tcn_lite --window-size 25 --window-stride 2 --batch-size 12 --lr 5e-4 --epochs 500 --patience 60 --seed 42 --data-split data_split.json
 ```
 
-- Channels [8, 16, 32, 32], kernels [7, 7, 5, 5], dilations [1, 2, 4, 8], 48-neuron heads, dropout 0.2 (14,729 parameters).
+- Channels [8, 16, 32, 32], kernels [7, 7, 5, 5], dilations [1, 2, 4, 8], 48-neuron heads, dropout 0.2 (14,549 parameters).
 - AdamW, weight decay 1e-5, CosineAnnealingWarmRestarts (T_0 = 30, T_mult = 2), mixed precision on GPU.
 - Checkpoint: `nn-results/tcn_lite/checkpoints/best_tcn_lite.pt`
 

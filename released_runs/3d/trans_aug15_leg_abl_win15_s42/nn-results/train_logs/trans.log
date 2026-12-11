@@ -1,0 +1,214 @@
+════════════════════════════════════════════════════════════════════════
+  GAIT RECONSTRUCTION WITH NEURAL NETWORKS
+════════════════════════════════════════════════════════════════════════
+  Dataset:          DataSet
+  Data split:       data_split.json
+  Device:           cuda
+  GPU:              NVIDIA GeForce RTX 5070
+  Window size:      15
+  Window stride:    3
+════════════════════════════════════════════════════════════════════════
+  Discovering captures...
+  Found: 120 file pairs
+   Loading and preparing captures...
+  Loading captures │██████████████████████████████│ 120/120 (100.0%) │ ok 120 │ failed 0
+  Captures loaded successfully: 120/120
+  Captures failed/skipped:      0/120
+  Data split loaded from data_split.json:
+    Train (20 subjects):      ['25', '1', '27', '29', '12', '30', '10', '23', '9', '28', '19', '22', '5', '11', '17', '4', '13', '26', '7', '6']
+    Validation (5 subjects): ['8', '3', '2', '16', '20']
+    Test (5 subjects):       ['24', '18', '14', '21', '15']
+    Train captures:  80
+    Val captures:    20
+    Test captures:   20
+  Creating datasets with sliding windows...
+    Train windows:   10031
+    Val windows:     500
+════════════════════════════════════════════════════════════════════════════════
+  MULTI-TASK NEURAL NETWORK ARCHITECTURE (GaitMultiTaskNet)
+════════════════════════════════════════════════════════════════════════════════
+  Module / Block                   │ Layer type               │      Parameters
+  ────────────────────────────────────────────────────────────────────────────
+  input_proj                       │ Sequential               │             116
+  cnn_blocks                       │ ModuleList               │           1,500
+  lstm                             │ LSTM                     │          10,176
+  lstm_norm                        │ LayerNorm                │              48
+  pos_encoding                     │ PositionalEncoding       │               0
+  attention                        │ TransformerEncoder       │          14,616
+  pose_head                        │ Sequential               │             552
+  disp_head                        │ Sequential               │             447
+  ────────────────────────────────────────────────────────────────────────────
+  TOTAL TRAINABLE PARAMETERS                                  │          27,455
+════════════════════════════════════════════════════════════════════════════════
+════════════════════════════════════════════════════════════════════════
+  UNIFIED MULTI-TASK TRAINING (Option C)
+════════════════════════════════════════════════════════════════════════
+  Parameters:        27,455
+  Train batches:     417
+  Val batches:       21
+  Max epochs:        300
+  Early stopping:    60 epochs
+════════════════════════════════════════════════════════════════════════
+  Epoch   1/300 │ Train: 45.1089 │ Val: 0.0593 * │ LR: 5.0e-04 │ 6.7s
+  Epoch   2/300 │ Train: 0.0552 │ Val: 0.0448 * │ LR: 4.9e-04 │ 6.2s
+  Epoch   3/300 │ Train: 0.0379 │ Val: 0.0216 * │ LR: 4.9e-04 │ 6.3s
+  Epoch   4/300 │ Train: 0.0217 │ Val: 0.0135 * │ LR: 4.8e-04 │ 6.2s
+  Epoch   8/300 │ Train: 0.0143 │ Val: 0.0122 * │ LR: 4.2e-04 │ 6.3s
+  Epoch   9/300 │ Train: 0.0140 │ Val: 0.0113 * │ LR: 4.0e-04 │ 6.3s
+  Epoch  10/300 │ Train: 0.0135 │ Val: 0.0115   │ LR: 3.8e-04 │ 6.3s
+  Epoch  11/300 │ Train: 0.0127 │ Val: 0.0104 * │ LR: 3.5e-04 │ 6.3s
+  Epoch  12/300 │ Train: 0.0120 │ Val: 0.0087 * │ LR: 3.3e-04 │ 6.2s
+  Epoch  14/300 │ Train: 0.0110 │ Val: 0.0076 * │ LR: 2.8e-04 │ 6.3s
+  Epoch  17/300 │ Train: 0.0101 │ Val: 0.0073 * │ LR: 2.0e-04 │ 6.2s
+  Epoch  19/300 │ Train: 0.0099 │ Val: 0.0069 * │ LR: 1.5e-04 │ 6.2s
+  Epoch  20/300 │ Train: 0.0098 │ Val: 0.0072   │ LR: 1.3e-04 │ 6.3s
+  Epoch  21/300 │ Train: 0.0097 │ Val: 0.0068 * │ LR: 1.1e-04 │ 6.3s
+  Epoch  30/300 │ Train: 0.0093 │ Val: 0.0070   │ LR: 5.0e-04 │ 6.3s
+  Epoch  31/300 │ Train: 0.0099 │ Val: 0.0067 * │ LR: 5.0e-04 │ 6.3s
+  Epoch  38/300 │ Train: 0.0091 │ Val: 0.0066 * │ LR: 4.8e-04 │ 6.3s
+  Epoch  40/300 │ Train: 0.0091 │ Val: 0.0064 * │ LR: 4.7e-04 │ 6.3s
+  Epoch  42/300 │ Train: 0.0089 │ Val: 0.0063 * │ LR: 4.5e-04 │ 6.3s
+  Epoch  47/300 │ Train: 0.0085 │ Val: 0.0059 * │ LR: 4.1e-04 │ 6.3s
+  Epoch  48/300 │ Train: 0.0085 │ Val: 0.0059 * │ LR: 4.0e-04 │ 6.2s
+  Epoch  50/300 │ Train: 0.0085 │ Val: 0.0062   │ LR: 3.8e-04 │ 6.2s
+  Epoch  52/300 │ Train: 0.0082 │ Val: 0.0058 * │ LR: 3.5e-04 │ 6.2s
+  Epoch  53/300 │ Train: 0.0082 │ Val: 0.0057 * │ LR: 3.4e-04 │ 6.3s
+  Epoch  59/300 │ Train: 0.0081 │ Val: 0.0056 * │ LR: 2.7e-04 │ 6.3s
+  Epoch  60/300 │ Train: 0.0080 │ Val: 0.0056 * │ LR: 2.5e-04 │ 6.2s
+  Epoch  66/300 │ Train: 0.0078 │ Val: 0.0055 * │ LR: 1.8e-04 │ 6.3s
+  Epoch  70/300 │ Train: 0.0077 │ Val: 0.0057   │ LR: 1.3e-04 │ 6.2s
+  Epoch  71/300 │ Train: 0.0077 │ Val: 0.0055 * │ LR: 1.2e-04 │ 6.3s
+  Epoch  72/300 │ Train: 0.0077 │ Val: 0.0055 * │ LR: 1.1e-04 │ 6.3s
+  Epoch  74/300 │ Train: 0.0077 │ Val: 0.0054 * │ LR: 8.7e-05 │ 6.2s
+  Epoch  80/300 │ Train: 0.0075 │ Val: 0.0053 * │ LR: 3.8e-05 │ 6.2s
+  Epoch  90/300 │ Train: 0.0075 │ Val: 0.0056   │ LR: 5.0e-04 │ 6.3s
+  Epoch  99/300 │ Train: 0.0079 │ Val: 0.0053 * │ LR: 4.9e-04 │ 6.2s
+  Epoch 100/300 │ Train: 0.0078 │ Val: 0.0054   │ LR: 4.9e-04 │ 6.2s
+  Epoch 107/300 │ Train: 0.0078 │ Val: 0.0052 * │ LR: 4.8e-04 │ 6.2s
+  Epoch 110/300 │ Train: 0.0077 │ Val: 0.0060   │ LR: 4.7e-04 │ 6.2s
+  Epoch 119/300 │ Train: 0.0076 │ Val: 0.0051 * │ LR: 4.3e-04 │ 6.3s
+  Epoch 120/300 │ Train: 0.0075 │ Val: 0.0061   │ LR: 4.3e-04 │ 6.2s
+  Epoch 130/300 │ Train: 0.0074 │ Val: 0.0054   │ LR: 3.8e-04 │ 6.3s
+  Epoch 140/300 │ Train: 0.0073 │ Val: 0.0052   │ LR: 3.2e-04 │ 6.2s
+  Epoch 148/300 │ Train: 0.0072 │ Val: 0.0049 * │ LR: 2.7e-04 │ 6.2s
+  Epoch 150/300 │ Train: 0.0072 │ Val: 0.0059   │ LR: 2.5e-04 │ 6.2s
+  Epoch 160/300 │ Train: 0.0071 │ Val: 0.0052   │ LR: 1.9e-04 │ 5.4s
+  Epoch 170/300 │ Train: 0.0069 │ Val: 0.0055   │ LR: 1.3e-04 │ 5.4s
+  Epoch 180/300 │ Train: 0.0070 │ Val: 0.0057   │ LR: 7.7e-05 │ 5.4s
+  Epoch 190/300 │ Train: 0.0069 │ Val: 0.0055   │ LR: 3.8e-05 │ 4.9s
+  Epoch 200/300 │ Train: 0.0069 │ Val: 0.0055   │ LR: 1.3e-05 │ 4.7s
+  Epoch 208/300 │███████████████│ Batch 417/417 │ Train: 0.0069
+  Multi-task early stopping at epoch 208 (best: 148)
+  Multi-task training completed in 20.8 min
+  Best val loss: 0.004918 (epoch 148)
+  Evaluating on the test set...
+════════════════════════════════════════════════════════════════════════
+  COMPARATIVE EVALUATION – Test Set (NN vs analytical pipeline)
+════════════════════════════════════════════════════════════════════════
+  1) MPJPE relative pose (pelvis fixed at [0, 0, 0])
+  ────────────────────────────────────────────────────────────────────────────
+     Joint            NN (100%)   NN (P95%)  Analytical(100%)  Analytical(P95%)     Winner
+     ──────────────  ──────────  ──────────  ────────────────  ────────────────  ─────────
+     General           0.0558 m    0.0515 m          0.0721 m          0.0680 m         NN
+     hip_r             0.0205 m    0.0190 m          0.0292 m          0.0281 m         NN
+     hip_l             0.0202 m    0.0187 m          0.0292 m          0.0281 m         NN
+     knee_r            0.0677 m    0.0620 m          0.0788 m          0.0726 m         NN
+     knee_l            0.0687 m    0.0624 m          0.0868 m          0.0809 m         NN
+     ankle_r           0.0807 m    0.0754 m          0.1025 m          0.0972 m         NN
+     ankle_l           0.0768 m    0.0717 m          0.1060 m          0.1009 m         NN
+  2) MAE relative pose per joint
+  ────────────────────────────────────────────────────────────────────────────
+     Joint            NN (100%)   NN (P95%)  Analytical(100%)  Analytical(P95%)     Winner
+     ──────────────  ──────────  ──────────  ────────────────  ────────────────  ─────────
+     General           0.0272 m    0.0236 m          0.0352 m          0.0313 m         NN
+     hip_r             0.0103 m    0.0091 m          0.0149 m          0.0137 m         NN
+     hip_l             0.0102 m    0.0090 m          0.0149 m          0.0137 m         NN
+     knee_r            0.0335 m    0.0291 m          0.0386 m          0.0333 m         NN
+     knee_l            0.0331 m    0.0282 m          0.0417 m          0.0366 m         NN
+     ankle_r           0.0395 m    0.0346 m          0.0497 m          0.0443 m         NN
+     ankle_l           0.0367 m    0.0316 m          0.0514 m          0.0459 m         NN
+  3) RMSE relative pose per joint
+  ────────────────────────────────────────────────────────────────────────────
+     Joint            NN (100%)   NN (P95%)  Analytical(100%)  Analytical(P95%)     Winner
+     ──────────────  ──────────  ──────────  ────────────────  ────────────────  ─────────
+     General           0.0365 m    0.0297 m          0.0458 m          0.0391 m         NN
+     hip_r             0.0131 m    0.0109 m          0.0177 m          0.0160 m         NN
+     hip_l             0.0129 m    0.0108 m          0.0177 m          0.0160 m         NN
+     knee_r            0.0449 m    0.0361 m          0.0524 m          0.0423 m         NN
+     knee_l            0.0459 m    0.0360 m          0.0559 m          0.0466 m         NN
+     ankle_r           0.0522 m    0.0439 m          0.0648 m          0.0564 m         NN
+     ankle_l           0.0498 m    0.0408 m          0.0660 m          0.0573 m         NN
+  4) Pearson correlation r (pose per axis)
+  ────────────────────────────────────────────────────────────────────────────
+     Joint                 NN (r_X / r_Y / r_Z)  Analytical (r_X / r_Y / r_Z)
+     ──────────────  ──────────────────────────  ──────────────────────────
+     hip_r             0.359 /   0.995 /   0.631    0.202 /   0.992 /  -0.081
+     hip_l             0.363 /   0.995 /   0.636    0.202 /   0.992 /  -0.081
+     knee_r            0.822 /   0.898 /   0.887    0.848 /   0.871 /   0.902
+     knee_l            0.834 /   0.882 /   0.880    0.850 /   0.863 /   0.893
+     ankle_r           0.923 /   0.883 /   0.916    0.914 /   0.786 /   0.936
+     ankle_l           0.929 /   0.932 /   0.939    0.891 /   0.862 /   0.940
+  5) Bland-Altman analysis (bias ± 95% limits of agreement)
+  ────────────────────────────────────────────────────────────────────────────
+     Axis           NN bias [LoA low, LoA high]   Analytical bias [LoA low, LoA high]
+     ──────  ──────────────────────────────────  ────────────────────────────────────
+     X                  -0.006 [-0.104, +0.093]               -0.009 [-0.137, +0.120]
+     Y                  +0.001 [-0.073, +0.074]               -0.008 [-0.103, +0.086]
+     Z                  -0.001 [-0.059, +0.057]               +0.003 [-0.051, +0.057]
+  6) 3D pelvic displacement and odometry (accumulation with kinematic anchoring)
+  ────────────────────────────────────────────────────────────────────────────
+     Metric                                    NN       Analytical        Winner
+     ──────────────────────────────  ────────────  ───────────────  ────────────
+     Global ATE (3D hip error)           10.36 cm         12.42 cm            NN
+     ATE X axis (forward progression)       7.77 cm          6.42 cm
+     ATE Y axis (lateral displ.)          4.42 cm          8.72 cm
+     ATE Z axis (vertical oscillation)       2.57 cm          2.64 cm
+     EPE (final drift)                   20.10 cm         20.02 cm    Analytical
+     Correlation r (forward X)             0.9989           0.9990    Analytical
+     Correlation r (oscillation Z)         0.9436           0.9309            NN
+  7) Global 3D MPJPE (real-world space / with accumulated displacement)
+  ────────────────────────────────────────────────────────────────────────────
+     Joint            NN (100%)   NN (P95%)  Analytical(100%)  Analytical(P95%)     Winner
+     ──────────────  ──────────  ──────────  ────────────────  ────────────────  ─────────
+     General           0.1177 m    0.1043 m          0.1286 m          0.1187 m         NN
+     hip_r             0.1063 m    0.0942 m          0.1334 m          0.1230 m         NN
+     hip_l             0.1059 m    0.0938 m          0.1247 m          0.1152 m         NN
+     knee_r            0.1220 m    0.1079 m          0.1317 m          0.1206 m         NN
+     knee_l            0.1213 m    0.1074 m          0.1309 m          0.1201 m         NN
+     ankle_r           0.1256 m    0.1123 m          0.1259 m          0.1174 m         NN
+     ankle_l           0.1250 m    0.1104 m          0.1252 m          0.1156 m         NN
+  8) Global 3D MAE and RMSE (real-world space)
+  ────────────────────────────────────────────────────────────────────────────
+     Overall global MAE:   NN = 0.0556 m (P95: 0.0445 m) │ Analytical = 0.0617 m (P95: 0.0526 m)
+     Overall global RMSE:  NN = 0.0838 m (P95: 0.0577 m) │ Analytical = 0.0849 m (P95: 0.0673 m)
+════════════════════════════════════════════════════════════════════════
+  Comparing with the analytical pipeline...
+════════════════════════════════════════════════════════════════════════
+  COMPARISON: multi-task neural network vs analytical pipeline
+════════════════════════════════════════════════════════════════════════
+  24/mcd-0.csv                    NN: 0.0498 m  │  Analytical: 0.0581 m  │  NN
+  24/mcd-1.csv                    NN: 0.0512 m  │  Analytical: 0.0701 m  │  NN
+  24/mcd-2.csv                    NN: 0.0441 m  │  Analytical: 0.0612 m  │  NN
+  24/mcd-3.csv                    NN: 0.0466 m  │  Analytical: 0.0691 m  │  NN
+  18/mcd-0.csv                    NN: 0.0579 m  │  Analytical: 0.0844 m  │  NN
+  18/mcd-1.csv                    NN: 0.0500 m  │  Analytical: 0.0640 m  │  NN
+  18/mcd-2.csv                    NN: 0.0625 m  │  Analytical: 0.0823 m  │  NN
+  18/mcd-3.csv                    NN: 0.0620 m  │  Analytical: 0.0698 m  │  NN
+  14/mcd-0.csv                    NN: 0.0550 m  │  Analytical: 0.0802 m  │  NN
+  14/mcd-1.csv                    NN: 0.0609 m  │  Analytical: 0.0823 m  │  NN
+  14/mcd-2.csv                    NN: 0.0463 m  │  Analytical: 0.0702 m  │  NN
+  14/mcd-3.csv                    NN: 0.0629 m  │  Analytical: 0.0853 m  │  NN
+  21/mcd-0.csv                    NN: 0.0677 m  │  Analytical: 0.0804 m  │  NN
+  21/mcd-1.csv                    NN: 0.0935 m  │  Analytical: 0.0905 m  │  Analytical
+  21/mcd-2.csv                    NN: 0.0573 m  │  Analytical: 0.0561 m  │  Analytical
+  21/mcd-3.csv                    NN: 0.0507 m  │  Analytical: 0.0623 m  │  NN
+  15/mcd-0.csv                    NN: 0.0461 m  │  Analytical: 0.0748 m  │  NN
+  15/mcd-1.csv                    NN: 0.0464 m  │  Analytical: 0.0592 m  │  NN
+  15/mcd-2.csv                    NN: 0.0429 m  │  Analytical: 0.0714 m  │  NN
+  15/mcd-3.csv                    NN: 0.0719 m  │  Analytical: 0.0761 m  │  NN
+  ──────────────────────────────────────────────────
+  Mean NN MPJPE:             0.0563 ± 0.0118 m
+  Mean analytical MPJPE:     0.0724 ± 0.0099 m
+  NN wins in:                18/20 captures
+  Relative improvement:      +22.3%
+════════════════════════════════════════════════════════════════════════

@@ -1,0 +1,84 @@
+════════════════════════════════════════════════════════════════════════════════
+  PIVOT-FOOT NEURAL CLASSIFIER (STATIC, INSTANT BY INSTANT)
+════════════════════════════════════════════════════════════════════════════════
+  Dataset:       DataSet
+  Data split:    data_split.json
+  Device:        cuda
+  Epochs:        100
+  Batch size:    1024
+  Learning Rate: 0.001
+════════════════════════════════════════════════════════════════════════════════
+  Discovering captures...
+  Processing captures and generating the ArUco ground truth...
+  Loading captures │██████████████████████████████│ 120/120 (100.0%) │ ok 120 │ failed 0
+  Captures processed successfully: 120
+  Dataset split by subject (from data_split.json):
+    Train (20 subjects): ['25', '1', '27', '29', '12', '30', '10', '23', '9', '28', '19', '22', '5', '11', '17', '4', '13', '26', '7', '6'] -> 80 captures
+    Val   (5 subjects): ['8', '3', '2', '16', '20'] -> 20 captures
+    Test  (5 subjects): ['24', '18', '14', '21', '15'] -> 20 captures
+  Preparing tensors (Dataset)...
+════════════════════════════════════════════════════════════════════════════════
+  CLASSIFIER NETWORK ARCHITECTURE (GaitStaticPivotNet)
+════════════════════════════════════════════════════════════════════════════════
+  #    │ Module / Layer               │ Layer type           │      Parameters
+  ────────────────────────────────────────────────────────────────────────────
+  1    │ 0                            │ Linear               │             464
+  2    │ 1                            │ BatchNorm1d          │              32
+  3    │ 2                            │ ReLU                 │               0
+  4    │ 3                            │ Dropout              │               0
+  5    │ 4                            │ Linear               │             136
+  6    │ 5                            │ BatchNorm1d          │              16
+  7    │ 6                            │ ReLU                 │               0
+  8    │ 7                            │ Dropout              │               0
+  9    │ 8                            │ Linear               │              72
+  10   │ 9                            │ BatchNorm1d          │              16
+  11   │ 10                           │ ReLU                 │               0
+  12   │ 11                           │ Dropout              │               0
+  13   │ 12                           │ Linear               │               9
+  ────────────────────────────────────────────────────────────────────────────
+  TOTAL TRAINABLE PARAMETERS                               │             745
+  APPROXIMATE MEMORY SIZE (Float32)                        │         2.91 KB (0.0028 MB)
+════════════════════════════════════════════════════════════════════════════════
+  Starting training...
+  Epoch   1/100 │ Train L: 0.6564 Acc: 63.64% │ Val L: 0.4847 Acc: 79.48% * │ 0.5s
+  Epoch   2/100 │ Train L: 0.4983 Acc: 76.71% │ Val L: 0.4124 Acc: 83.59% * │ 0.1s
+  Epoch   3/100 │ Train L: 0.4364 Acc: 80.31% │ Val L: 0.3751 Acc: 84.36% * │ 0.1s
+  Epoch   4/100 │ Train L: 0.4030 Acc: 81.79% │ Val L: 0.3597 Acc: 82.60% * │ 0.1s
+  Epoch   5/100 │ Train L: 0.3809 Acc: 82.88% │ Val L: 0.3516 Acc: 81.57% * │ 0.1s
+  Epoch   6/100 │ Train L: 0.3651 Acc: 83.61% │ Val L: 0.3422 Acc: 82.07% * │ 0.1s
+  Epoch   7/100 │ Train L: 0.3529 Acc: 84.43% │ Val L: 0.3371 Acc: 82.18% * │ 0.1s
+  Epoch   8/100 │ Train L: 0.3428 Acc: 84.81% │ Val L: 0.3334 Acc: 82.56% * │ 0.1s
+  Epoch   9/100 │ Train L: 0.3373 Acc: 85.06% │ Val L: 0.3292 Acc: 82.55% * │ 0.1s
+  Epoch  10/100 │ Train L: 0.3290 Acc: 85.86% │ Val L: 0.3268 Acc: 82.64% * │ 0.1s
+  Epoch  11/100 │ Train L: 0.3207 Acc: 86.17% │ Val L: 0.3237 Acc: 83.04% * │ 0.1s
+  Epoch  12/100 │ Train L: 0.3168 Acc: 86.50% │ Val L: 0.3210 Acc: 83.46% * │ 0.1s
+  Epoch  13/100 │ Train L: 0.3107 Acc: 86.88% │ Val L: 0.3188 Acc: 83.47% * │ 0.1s
+  Epoch  15/100 │ Train L: 0.3022 Acc: 87.41% │ Val L: 0.3170 Acc: 83.91% * │ 0.1s
+  Epoch  20/100 │ Train L: 0.2906 Acc: 88.25% │ Val L: 0.3167 Acc: 84.41% * │ 0.1s
+  Epoch  24/100 │ Train L: 0.2789 Acc: 88.86% │ Val L: 0.3166 Acc: 84.50% * │ 0.1s
+  Epoch  29/100 │ Train L: 0.2737 Acc: 89.08% │ Val L: 0.3160 Acc: 84.98% * │ 0.1s
+  Epoch  30/100 │ Train L: 0.2701 Acc: 89.20% │ Val L: 0.3163 Acc: 85.41%   │ 0.1s
+  Epoch  40/100 │ Train L: 0.2639 Acc: 89.51% │ Val L: 0.3243 Acc: 85.26%   │ 0.1s
+  Epoch  50/100 │ Train L: 0.2617 Acc: 89.49% │ Val L: 0.3231 Acc: 85.36%   │ 0.1s
+  Epoch  54/100 │ Train L: 0.2586 Acc: 89.61% │ Val L: 0.3228 Acc: 85.44%   │ 0.1s
+  Early stopping at epoch 54 (best epoch: 29)
+  Training completed in 0.1 min
+  Best validation loss: 0.316002 (Acc: 84.98%) at epoch 29
+  Training curves saved to: nn-results/pivot_classifier/training_curves.png
+  Evaluating the checkpoint on the test set...
+════════════════════════════════════════════════════════════════════════════════
+  TEST SET EVALUATION – PIVOT-FOOT CLASSIFIER
+════════════════════════════════════════════════════════════════════════════════
+  • Accuracy:              79.01%
+  • Precision:             86.84%
+  • Recall (sensitivity):  72.10%
+  • F1-Score:             78.79%
+  • ROC area (ROC-AUC):    0.9083
+  ──────────────────────────────────────────────────
+  Confusion matrix:
+    TN:    4323 | FP:     638
+    FN:    1629 | TP:    4210
+════════════════════════════════════════════════════════════════════════════════
+  Confusion matrix and ROC curve saved to: nn-results/pivot_classifier/evaluation_metrics.png
+  Example time series saved to: nn-results/pivot_classifier/pivot_timeline_test.png
+  Final metrics saved to: nn-results/pivot_classifier/final_metrics.json

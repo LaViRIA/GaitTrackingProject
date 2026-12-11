@@ -1,0 +1,753 @@
+{
+ "selected": {
+  "cutoff_freq": 13,
+  "filter_order": 6,
+  "pca_percentile": 20,
+  "madgwick_gain": 0.01,
+  "slerp_clip_min": 0.5,
+  "calibration_samples": 100,
+  "fusion_filter": "madgwick",
+  "pivot_height_threshold": 0.005,
+  "swing_velocity_threshold": 0.3,
+  "hip_sep_mode": "k_scaled"
+ },
+ "rounds": 3,
+ "train_final": {
+  "MPJPE": 0.12416923793738253,
+  "MAE": 0.055130686659886706,
+  "RMSE": 0.0706572548628015,
+  "RelMPJPE": 0.06044071474261011,
+  "MPJPE_untrimmed": 0.135589666945606,
+  "frames": 31132
+ },
+ "train_first_submission_cfg": {
+  "MPJPE": 0.13307571408503124,
+  "MAE": 0.057704006877348314,
+  "RMSE": 0.07460390716693004,
+  "RelMPJPE": 0.086238926626171,
+  "MPJPE_untrimmed": 0.14520308115393288,
+  "frames": 31132
+ },
+ "history": [
+  {
+   "round": 1,
+   "parameter": "cutoff_freq",
+   "value": 7,
+   "MPJPE": 0.1255232877913435,
+   "RelMPJPE": 0.0619291110986952,
+   "selected": false
+  },
+  {
+   "round": 1,
+   "parameter": "cutoff_freq",
+   "value": 9,
+   "MPJPE": 0.12512502916961696,
+   "RelMPJPE": 0.06191445958755793,
+   "selected": false
+  },
+  {
+   "round": 1,
+   "parameter": "cutoff_freq",
+   "value": 11,
+   "MPJPE": 0.124984578100507,
+   "RelMPJPE": 0.06190661707268422,
+   "selected": true
+  },
+  {
+   "round": 1,
+   "parameter": "cutoff_freq",
+   "value": 13,
+   "MPJPE": 0.1251642094897568,
+   "RelMPJPE": 0.061898521733689614,
+   "selected": false
+  },
+  {
+   "round": 1,
+   "parameter": "filter_order",
+   "value": 5,
+   "MPJPE": 0.12506577078352077,
+   "RelMPJPE": 0.06191086330990134,
+   "selected": false
+  },
+  {
+   "round": 1,
+   "parameter": "filter_order",
+   "value": 6,
+   "MPJPE": 0.124984578100507,
+   "RelMPJPE": 0.06190661707268422,
+   "selected": true
+  },
+  {
+   "round": 1,
+   "parameter": "filter_order",
+   "value": 7,
+   "MPJPE": 0.12503715093505605,
+   "RelMPJPE": 0.06190385209446326,
+   "selected": false
+  },
+  {
+   "round": 1,
+   "parameter": "pca_percentile",
+   "value": 5,
+   "MPJPE": 0.12498903019155316,
+   "RelMPJPE": 0.061905484806701376,
+   "selected": false
+  },
+  {
+   "round": 1,
+   "parameter": "pca_percentile",
+   "value": 10,
+   "MPJPE": 0.12498890127392369,
+   "RelMPJPE": 0.06190568081921346,
+   "selected": false
+  },
+  {
+   "round": 1,
+   "parameter": "pca_percentile",
+   "value": 20,
+   "MPJPE": 0.124984578100507,
+   "RelMPJPE": 0.06190661707268422,
+   "selected": true
+  },
+  {
+   "round": 1,
+   "parameter": "pca_percentile",
+   "value": 30,
+   "MPJPE": 0.12502314078452378,
+   "RelMPJPE": 0.06190977624328859,
+   "selected": false
+  },
+  {
+   "round": 1,
+   "parameter": "madgwick_gain",
+   "value": 0.01,
+   "MPJPE": 0.12420248035560343,
+   "RelMPJPE": 0.06046445276966237,
+   "selected": true
+  },
+  {
+   "round": 1,
+   "parameter": "madgwick_gain",
+   "value": 0.02,
+   "MPJPE": 0.124984578100507,
+   "RelMPJPE": 0.06190661707268422,
+   "selected": false
+  },
+  {
+   "round": 1,
+   "parameter": "madgwick_gain",
+   "value": 0.033,
+   "MPJPE": 0.12720169046696775,
+   "RelMPJPE": 0.06346417309385115,
+   "selected": false
+  },
+  {
+   "round": 1,
+   "parameter": "slerp_clip_min",
+   "value": 0.3,
+   "MPJPE": 0.12466193097474086,
+   "RelMPJPE": 0.060528035124963166,
+   "selected": false
+  },
+  {
+   "round": 1,
+   "parameter": "slerp_clip_min",
+   "value": 0.5,
+   "MPJPE": 0.12420248035560343,
+   "RelMPJPE": 0.06046445276966237,
+   "selected": true
+  },
+  {
+   "round": 1,
+   "parameter": "calibration_samples",
+   "value": 60,
+   "MPJPE": 0.12442891969877024,
+   "RelMPJPE": 0.06037291290029334,
+   "selected": false
+  },
+  {
+   "round": 1,
+   "parameter": "calibration_samples",
+   "value": 70,
+   "MPJPE": 0.12437105176174441,
+   "RelMPJPE": 0.06037518530085476,
+   "selected": false
+  },
+  {
+   "round": 1,
+   "parameter": "calibration_samples",
+   "value": 80,
+   "MPJPE": 0.12438808830091608,
+   "RelMPJPE": 0.060423006745018625,
+   "selected": false
+  },
+  {
+   "round": 1,
+   "parameter": "calibration_samples",
+   "value": 100,
+   "MPJPE": 0.12420248035560343,
+   "RelMPJPE": 0.06046445276966237,
+   "selected": true
+  },
+  {
+   "round": 1,
+   "parameter": "fusion_filter",
+   "value": "madgwick",
+   "MPJPE": 0.12420248035560343,
+   "RelMPJPE": 0.06046445276966237,
+   "selected": true
+  },
+  {
+   "round": 1,
+   "parameter": "fusion_filter",
+   "value": "ekf",
+   "MPJPE": 0.13515042563788657,
+   "RelMPJPE": 0.061024302149253785,
+   "selected": false
+  },
+  {
+   "round": 1,
+   "parameter": "pivot_height_threshold",
+   "value": 0.005,
+   "MPJPE": 0.12420248035560343,
+   "RelMPJPE": 0.06046445276966237,
+   "selected": true
+  },
+  {
+   "round": 1,
+   "parameter": "pivot_height_threshold",
+   "value": 0.01,
+   "MPJPE": 0.12433824506505775,
+   "RelMPJPE": 0.060464452769662363,
+   "selected": false
+  },
+  {
+   "round": 1,
+   "parameter": "pivot_height_threshold",
+   "value": 0.015,
+   "MPJPE": 0.12552091470831142,
+   "RelMPJPE": 0.060464452769662363,
+   "selected": false
+  },
+  {
+   "round": 1,
+   "parameter": "swing_velocity_threshold",
+   "value": 0.3,
+   "MPJPE": 0.12420248035560343,
+   "RelMPJPE": 0.06046445276966237,
+   "selected": true
+  },
+  {
+   "round": 1,
+   "parameter": "swing_velocity_threshold",
+   "value": 0.5,
+   "MPJPE": 0.12420252467740582,
+   "RelMPJPE": 0.06046445276966237,
+   "selected": false
+  },
+  {
+   "round": 1,
+   "parameter": "swing_velocity_threshold",
+   "value": 0.7,
+   "MPJPE": 0.12420252467740582,
+   "RelMPJPE": 0.06046445276966237,
+   "selected": false
+  },
+  {
+   "round": 1,
+   "parameter": "hip_sep_mode",
+   "value": "tape",
+   "MPJPE": 0.13423921740318676,
+   "RelMPJPE": 0.08530770967816052,
+   "selected": false
+  },
+  {
+   "round": 1,
+   "parameter": "hip_sep_mode",
+   "value": "k_scaled",
+   "MPJPE": 0.12420248035560343,
+   "RelMPJPE": 0.06046445276966237,
+   "selected": true
+  },
+  {
+   "round": 2,
+   "parameter": "cutoff_freq",
+   "value": 7,
+   "MPJPE": 0.12459550846450825,
+   "RelMPJPE": 0.060540451858756596,
+   "selected": false
+  },
+  {
+   "round": 2,
+   "parameter": "cutoff_freq",
+   "value": 9,
+   "MPJPE": 0.12424269586893973,
+   "RelMPJPE": 0.060490833368058355,
+   "selected": false
+  },
+  {
+   "round": 2,
+   "parameter": "cutoff_freq",
+   "value": 11,
+   "MPJPE": 0.12420248035560343,
+   "RelMPJPE": 0.06046445276966237,
+   "selected": false
+  },
+  {
+   "round": 2,
+   "parameter": "cutoff_freq",
+   "value": 13,
+   "MPJPE": 0.12416923793738253,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": true
+  },
+  {
+   "round": 2,
+   "parameter": "filter_order",
+   "value": 5,
+   "MPJPE": 0.1242218720957539,
+   "RelMPJPE": 0.06044356195831881,
+   "selected": false
+  },
+  {
+   "round": 2,
+   "parameter": "filter_order",
+   "value": 6,
+   "MPJPE": 0.12416923793738253,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": true
+  },
+  {
+   "round": 2,
+   "parameter": "filter_order",
+   "value": 7,
+   "MPJPE": 0.12424421668075475,
+   "RelMPJPE": 0.060438920709006916,
+   "selected": false
+  },
+  {
+   "round": 2,
+   "parameter": "pca_percentile",
+   "value": 5,
+   "MPJPE": 0.1241717943204222,
+   "RelMPJPE": 0.06043958059047418,
+   "selected": false
+  },
+  {
+   "round": 2,
+   "parameter": "pca_percentile",
+   "value": 10,
+   "MPJPE": 0.1241717950183967,
+   "RelMPJPE": 0.06043977789107526,
+   "selected": false
+  },
+  {
+   "round": 2,
+   "parameter": "pca_percentile",
+   "value": 20,
+   "MPJPE": 0.12416923793738253,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": true
+  },
+  {
+   "round": 2,
+   "parameter": "pca_percentile",
+   "value": 30,
+   "MPJPE": 0.12421149770066708,
+   "RelMPJPE": 0.06044384553750378,
+   "selected": false
+  },
+  {
+   "round": 2,
+   "parameter": "madgwick_gain",
+   "value": 0.01,
+   "MPJPE": 0.12416923793738253,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": true
+  },
+  {
+   "round": 2,
+   "parameter": "madgwick_gain",
+   "value": 0.02,
+   "MPJPE": 0.1251642094897568,
+   "RelMPJPE": 0.061898521733689614,
+   "selected": false
+  },
+  {
+   "round": 2,
+   "parameter": "madgwick_gain",
+   "value": 0.033,
+   "MPJPE": 0.1272943401637084,
+   "RelMPJPE": 0.06346890369407719,
+   "selected": false
+  },
+  {
+   "round": 2,
+   "parameter": "slerp_clip_min",
+   "value": 0.3,
+   "MPJPE": 0.12474240464083196,
+   "RelMPJPE": 0.06050432543674506,
+   "selected": false
+  },
+  {
+   "round": 2,
+   "parameter": "slerp_clip_min",
+   "value": 0.5,
+   "MPJPE": 0.12416923793738253,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": true
+  },
+  {
+   "round": 2,
+   "parameter": "calibration_samples",
+   "value": 60,
+   "MPJPE": 0.1243192006725361,
+   "RelMPJPE": 0.060350065963591354,
+   "selected": false
+  },
+  {
+   "round": 2,
+   "parameter": "calibration_samples",
+   "value": 70,
+   "MPJPE": 0.12440639225564326,
+   "RelMPJPE": 0.06035232924159132,
+   "selected": false
+  },
+  {
+   "round": 2,
+   "parameter": "calibration_samples",
+   "value": 80,
+   "MPJPE": 0.12437530196147395,
+   "RelMPJPE": 0.060399789263709265,
+   "selected": false
+  },
+  {
+   "round": 2,
+   "parameter": "calibration_samples",
+   "value": 100,
+   "MPJPE": 0.12416923793738253,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": true
+  },
+  {
+   "round": 2,
+   "parameter": "fusion_filter",
+   "value": "madgwick",
+   "MPJPE": 0.12416923793738253,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": true
+  },
+  {
+   "round": 2,
+   "parameter": "fusion_filter",
+   "value": "ekf",
+   "MPJPE": 0.13495962414780166,
+   "RelMPJPE": 0.06098726085640147,
+   "selected": false
+  },
+  {
+   "round": 2,
+   "parameter": "pivot_height_threshold",
+   "value": 0.005,
+   "MPJPE": 0.12416923793738253,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": true
+  },
+  {
+   "round": 2,
+   "parameter": "pivot_height_threshold",
+   "value": 0.01,
+   "MPJPE": 0.12442108754028812,
+   "RelMPJPE": 0.06044071474261012,
+   "selected": false
+  },
+  {
+   "round": 2,
+   "parameter": "pivot_height_threshold",
+   "value": 0.015,
+   "MPJPE": 0.12548666277358042,
+   "RelMPJPE": 0.06044071474261012,
+   "selected": false
+  },
+  {
+   "round": 2,
+   "parameter": "swing_velocity_threshold",
+   "value": 0.3,
+   "MPJPE": 0.12416923793738253,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": true
+  },
+  {
+   "round": 2,
+   "parameter": "swing_velocity_threshold",
+   "value": 0.5,
+   "MPJPE": 0.12416927293819101,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": false
+  },
+  {
+   "round": 2,
+   "parameter": "swing_velocity_threshold",
+   "value": 0.7,
+   "MPJPE": 0.12416927293819101,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": false
+  },
+  {
+   "round": 2,
+   "parameter": "hip_sep_mode",
+   "value": "tape",
+   "MPJPE": 0.1341861419868333,
+   "RelMPJPE": 0.08531385526540515,
+   "selected": false
+  },
+  {
+   "round": 2,
+   "parameter": "hip_sep_mode",
+   "value": "k_scaled",
+   "MPJPE": 0.12416923793738253,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": true
+  },
+  {
+   "round": 3,
+   "parameter": "cutoff_freq",
+   "value": 7,
+   "MPJPE": 0.12459550846450825,
+   "RelMPJPE": 0.060540451858756596,
+   "selected": false
+  },
+  {
+   "round": 3,
+   "parameter": "cutoff_freq",
+   "value": 9,
+   "MPJPE": 0.12424269586893973,
+   "RelMPJPE": 0.060490833368058355,
+   "selected": false
+  },
+  {
+   "round": 3,
+   "parameter": "cutoff_freq",
+   "value": 11,
+   "MPJPE": 0.12420248035560343,
+   "RelMPJPE": 0.06046445276966237,
+   "selected": false
+  },
+  {
+   "round": 3,
+   "parameter": "cutoff_freq",
+   "value": 13,
+   "MPJPE": 0.12416923793738253,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": true
+  },
+  {
+   "round": 3,
+   "parameter": "filter_order",
+   "value": 5,
+   "MPJPE": 0.1242218720957539,
+   "RelMPJPE": 0.06044356195831881,
+   "selected": false
+  },
+  {
+   "round": 3,
+   "parameter": "filter_order",
+   "value": 6,
+   "MPJPE": 0.12416923793738253,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": true
+  },
+  {
+   "round": 3,
+   "parameter": "filter_order",
+   "value": 7,
+   "MPJPE": 0.12424421668075475,
+   "RelMPJPE": 0.060438920709006916,
+   "selected": false
+  },
+  {
+   "round": 3,
+   "parameter": "pca_percentile",
+   "value": 5,
+   "MPJPE": 0.1241717943204222,
+   "RelMPJPE": 0.06043958059047418,
+   "selected": false
+  },
+  {
+   "round": 3,
+   "parameter": "pca_percentile",
+   "value": 10,
+   "MPJPE": 0.1241717950183967,
+   "RelMPJPE": 0.06043977789107526,
+   "selected": false
+  },
+  {
+   "round": 3,
+   "parameter": "pca_percentile",
+   "value": 20,
+   "MPJPE": 0.12416923793738253,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": true
+  },
+  {
+   "round": 3,
+   "parameter": "pca_percentile",
+   "value": 30,
+   "MPJPE": 0.12421149770066708,
+   "RelMPJPE": 0.06044384553750378,
+   "selected": false
+  },
+  {
+   "round": 3,
+   "parameter": "madgwick_gain",
+   "value": 0.01,
+   "MPJPE": 0.12416923793738253,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": true
+  },
+  {
+   "round": 3,
+   "parameter": "madgwick_gain",
+   "value": 0.02,
+   "MPJPE": 0.1251642094897568,
+   "RelMPJPE": 0.061898521733689614,
+   "selected": false
+  },
+  {
+   "round": 3,
+   "parameter": "madgwick_gain",
+   "value": 0.033,
+   "MPJPE": 0.1272943401637084,
+   "RelMPJPE": 0.06346890369407719,
+   "selected": false
+  },
+  {
+   "round": 3,
+   "parameter": "slerp_clip_min",
+   "value": 0.3,
+   "MPJPE": 0.12474240464083196,
+   "RelMPJPE": 0.06050432543674506,
+   "selected": false
+  },
+  {
+   "round": 3,
+   "parameter": "slerp_clip_min",
+   "value": 0.5,
+   "MPJPE": 0.12416923793738253,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": true
+  },
+  {
+   "round": 3,
+   "parameter": "calibration_samples",
+   "value": 60,
+   "MPJPE": 0.1243192006725361,
+   "RelMPJPE": 0.060350065963591354,
+   "selected": false
+  },
+  {
+   "round": 3,
+   "parameter": "calibration_samples",
+   "value": 70,
+   "MPJPE": 0.12440639225564326,
+   "RelMPJPE": 0.06035232924159132,
+   "selected": false
+  },
+  {
+   "round": 3,
+   "parameter": "calibration_samples",
+   "value": 80,
+   "MPJPE": 0.12437530196147395,
+   "RelMPJPE": 0.060399789263709265,
+   "selected": false
+  },
+  {
+   "round": 3,
+   "parameter": "calibration_samples",
+   "value": 100,
+   "MPJPE": 0.12416923793738253,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": true
+  },
+  {
+   "round": 3,
+   "parameter": "fusion_filter",
+   "value": "madgwick",
+   "MPJPE": 0.12416923793738253,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": true
+  },
+  {
+   "round": 3,
+   "parameter": "fusion_filter",
+   "value": "ekf",
+   "MPJPE": 0.13495962414780166,
+   "RelMPJPE": 0.06098726085640147,
+   "selected": false
+  },
+  {
+   "round": 3,
+   "parameter": "pivot_height_threshold",
+   "value": 0.005,
+   "MPJPE": 0.12416923793738253,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": true
+  },
+  {
+   "round": 3,
+   "parameter": "pivot_height_threshold",
+   "value": 0.01,
+   "MPJPE": 0.12442108754028812,
+   "RelMPJPE": 0.06044071474261012,
+   "selected": false
+  },
+  {
+   "round": 3,
+   "parameter": "pivot_height_threshold",
+   "value": 0.015,
+   "MPJPE": 0.12548666277358042,
+   "RelMPJPE": 0.06044071474261012,
+   "selected": false
+  },
+  {
+   "round": 3,
+   "parameter": "swing_velocity_threshold",
+   "value": 0.3,
+   "MPJPE": 0.12416923793738253,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": true
+  },
+  {
+   "round": 3,
+   "parameter": "swing_velocity_threshold",
+   "value": 0.5,
+   "MPJPE": 0.12416927293819101,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": false
+  },
+  {
+   "round": 3,
+   "parameter": "swing_velocity_threshold",
+   "value": 0.7,
+   "MPJPE": 0.12416927293819101,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": false
+  },
+  {
+   "round": 3,
+   "parameter": "hip_sep_mode",
+   "value": "tape",
+   "MPJPE": 0.1341861419868333,
+   "RelMPJPE": 0.08531385526540515,
+   "selected": false
+  },
+  {
+   "round": 3,
+   "parameter": "hip_sep_mode",
+   "value": "k_scaled",
+   "MPJPE": 0.12416923793738253,
+   "RelMPJPE": 0.06044071474261011,
+   "selected": true
+  }
+ ]
+}

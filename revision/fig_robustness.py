@@ -1,4 +1,6 @@
-"""
+"""EARLIER DRAFT: not used for the results of the paper (see "Scripts of earlier drafts" in README.md).
+
+
 Figure: global MPJPE vs simulated sensor misplacement (revision, R1 MC9 / R2 #5).
 Reads runs/revision/robustness.json and robustness_aug.json.
 
