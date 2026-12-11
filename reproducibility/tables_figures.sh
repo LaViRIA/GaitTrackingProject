@@ -7,17 +7,15 @@
 #   tune      Table 3 (analytical hyperparameters, tuned on the training subjects)  tune3d.md, tune3d_gain.json
 #   reference Section 3.2 (3D segment lengths, joint-centre insets), Table 12, Section 4.11  eval3d.md
 #             and the scoring of observed frames only                                      observed.md
-#             and the dataset statistics (sagittal mode; they do not depend on the reference)
-#                                                                    runs/revision/reference_dataset.md
+#             and the dataset statistics (detection rates, synchronization, durations)  reference_dataset.md
 #   analyses  Table 4 sensitivity.md; Table 6, Table 10 and Sections 4.2, 4.7, 4.9 analysis_main.md;
 #             Table 7 baselines.md; Table 11 robustness.md; Section 5 subject21.md and
-#             runs/revision/resources.md
+#             resources.md
 #   timing    Table 2 (runs/timing/) and Section 4.5 (TransPose-style vs TCN Lite, runs/revision3d_leg/timing_transpose.txt);
 #             absolute times depend on the CPU, compare the ratios
 #   figures   Figures 2-6 (seed-2 networks) and Figure A1  -> runs/figures3d/v2_manuscript/figures/
 #   index     runs/revision3d_leg/INDEX.md: every table and figure, its file here and its reference file
-# Outputs go to runs/revision3d_leg/ unless stated; reference outputs are in reference_results/revision3d_leg/
-# (and reference_results/revision/ for the sagittal-mode ones).
+# Outputs go to runs/revision3d_leg/ unless stated; reference outputs are in reference_results/revision3d_leg/.
 #
 # Cached test-trial predictions (runs/revision3d_leg/*.pkl) are deleted first so that the current
 # networks are used; KEEP=1 keeps them (for example after an interruption).
@@ -42,11 +40,11 @@ for s in $STEPS; do
   case "$s" in
     tune)      py revision.tune3d; py revision.tune3d_gain ;;
     reference) py revision.eval3d; py revision.observed
-               GAIT_GT_MODE=sagittal py revision.reference_dataset ;;
+               py revision.reference_dataset ;;
     analyses)  py revision.sensitivity; py revision.analysis_main; py revision.baselines
                py revision.robustness; py revision.subject21
-               GAIT_GT_MODE=sagittal py revision.resources ;;
-    timing)    GAIT_GT_MODE=sagittal reproducibility/timing.sh   # latency does not depend on the reference
+               py revision.resources ;;
+    timing)    reproducibility/timing.sh
                py revision.timing_transpose | tee "$OUT/timing_transpose.txt" ;;
     figures)   reproducibility/figures.sh ;;
     index)     "$PYTHON" reproducibility/index_outputs.py ;;

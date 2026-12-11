@@ -133,9 +133,9 @@ mv DataSet_Final/DataSet ./DataSet     # the zip stores the subjects under DataS
 | `runs/3d_eval_leg/slot<k>/eval.log` | Evaluation of every method for seed slot k (Table 5) |
 | `runs/revision3d_leg/` | Every table, as Markdown and JSON, and **`INDEX.md`**, which maps the paper's tables and figures to these files |
 | `runs/figures3d/v2_manuscript/figures/` | Figures 2–6 and A1 (the header of `reproducibility/figures.sh` maps the file names to figure numbers) |
-| `runs/revision/`, `runs/timing/`, `runs/revision3d/` | Dataset statistics and resources (Sections 3.2 and 5), Table 2, and the augmentation pilot |
+| `runs/timing/`, `runs/revision3d/` | Table 2, and the augmentation pilot of Section 3.6 |
 
-**Reference outputs.** Our own outputs are in `reference_results/revision3d_leg/` (and `reference_results/revision/`), under the same file names. `reference_results/revision3d_leg/arch_test_summary.md` is our hand-written summary of the architecture search.
+**Reference outputs.** Our own outputs are in `reference_results/revision3d_leg/`, under the same file names. `reference_results/revision3d_leg/arch_test_summary.md` is our hand-written summary of the architecture search.
 
 **Deterministic parts.** Given the same networks, the evaluation and the analyses are deterministic, apart from timing. Timing depends on the machine, so compare its ratios rather than its absolute values.
 
@@ -152,7 +152,7 @@ The code defaults to the settings of the paper, which are set by environment var
 
 | Variable | Paper value | Meaning |
 |---|---|---|
-| `GAIT_GT_MODE` | `3d` (default) | Optical reference: joint centres in 3D from the marker poses (`revision/gt3d.py`). `sagittal` selects the earlier draft's reference. |
+| `GAIT_GT_MODE` | `3d` (default) | Optical reference: joint centres in 3D from the marker poses (`revision/gt3d.py`). |
 | `GAIT_MAIN_TAG` | `leg` (default) | Main runs are `runs/3d/<net>_aug15_leg_s<seed>`; analysis outputs go to `runs/revision3d_leg/`. |
 | `GAIT_LEG_SCALE` | `1` (default in 3D mode) | Pose targets in units of the leg length (Section 3.6). |
 | `GAIT_ROT_AUG_DEG` | **15** (the default is 0) | Rotation augmentation during training. The training scripts set it, so do not call `train_all.sh` or `python -m models.<net>` directly to reproduce the paper's networks. |
@@ -203,12 +203,13 @@ The commands below are for running a single analysis by hand. Prefix the Python 
 | Paper | Command | Output |
 |---|---|---|
 | Table 2 (latency) | `reproducibility/timing.sh` | `runs/timing/` |
-| Section 3.2 (detection rates, marker distances, synchronization, durations) | `GAIT_GT_MODE=sagittal` + `revision.reference_dataset` | `runs/revision/reference_dataset.md` |
+| Section 3.2 (detection rates, marker distances, synchronization, durations) | `revision.reference_dataset` | `reference_dataset.md` |
 | Section 3.2 (3D segment lengths, joint-centre insets); Table 12, Section 4.11 | `revision.eval3d` | `eval3d.md` |
 | Section 3.2 (scoring only observed frames) | `revision.observed` | `observed.md` |
 | Section 3.6 (augmentation pilot) | `GAIT_MAIN_TAG=""` + `revision.pilot3d` | `runs/revision3d/pilot3d.json` |
 | Table 3 (analytical hyperparameters) | `revision.tune3d`, then `revision.tune3d_gain` | `tune3d.md`, `tune3d_gain.json` |
 | Table 4 (sensitivity) | `revision.sensitivity` | `sensitivity.md` |
+| Section 3.7 (effect of the GPU model, one-way ANOVA) | `reproducibility/pool_runs.py reference_results/rtx*` (five trainings of each network on each of three computers with different GPUs) | printout |
 | Table 5 (global accuracy) | `revision.eval_seeds3d`, then `reproducibility/aggregate_seeds.py runs/3d_eval_leg/slot* --diverged-above inf --json runs/revision3d_leg/aggregate3d.json` | `runs/3d_eval_leg/slot*/eval.log`, `aggregate3d.json` |
 | Tables 6 and 10, Sections 4.2, 4.7, 4.9 | `revision.analysis_main` | `analysis_main.md` |
 | Table 7 (integration baselines, analytical ablation) | `revision.baselines` | `baselines.md` |
@@ -219,7 +220,7 @@ The commands below are for running a single analysis by hand. Prefix the Python 
 | Table A1 (architecture search) | `revision.arch_search` (stages in `reproducibility/arch_search.sh`) | `arch_stage1.md`, `arch_final.md`, `arch_test_winners.md` |
 | Figures 2–6, Figure A1 | `reproducibility/figures.sh` | `runs/figures3d/v2_manuscript/figures/`; gait metrics of Section 4.8 in `runs/figures3d/figs.log` |
 | Section 5 (Subject 21) | `revision.subject21` | `subject21.md` |
-| Section 5 (weights, memory, processor load) | `GAIT_GT_MODE=sagittal` + `revision.resources` (the network sizes do not depend on the reference) | `runs/revision/resources.md` |
+| Section 5 (weights, memory, processor load) | `revision.resources` | `resources.md` |
 
 ## Contents
 
@@ -238,27 +239,7 @@ revision/                              The 3D reference (gt3d.py), the training 
 reproducibility/                       The entry-point scripts above, plus environment setup, timing and aggregation
 released_runs/3d/                      The trained networks of the paper (see "Released networks")
 reference_results/revision3d_leg/      Our outputs, for comparison with yours
-nn-results/, reference_results/rtx*    Networks and results of an earlier draft (sagittal reference; see below)
-docs/                                  CODE_GUIDE.md (each script), REPRODUCIBILITY.md (training notes of the earlier draft)
+reference_results/rtx*, runs.csv       Trainings on three computers with different GPUs (Section 3.7)
+docs/CODE_GUIDE.md                     What each script does
 SHA256SUMS                             Checksums of every file (check with: sha256sum -c SHA256SUMS)
 ```
-
-## Scripts of earlier drafts
-
-The paper was preceded by two drafts:
-
-- a draft evaluated against a sagittal-plane reference, with every joint on a fixed plane at ±half the hip width;
-- an intermediate 3D draft without leg-length scaling.
-
-The files below belong to those drafts and are not used for the results of the paper. Scripts marked "EARLIER DRAFT" in their header are among them.
-
-- `nn-results/` (the released checkpoints of the sagittal draft) and `nn-results/representative_seed2/`.
-- `reference_results/rtx4060/`, `rtx5070/`, `rtx5080/`, `runs.csv` and `summary.txt`: five trainings of each network on each of three computers with different GPUs.
-  - Section 3.7 of the paper cites them for the absence of a GPU effect (one-way ANOVA, all p ≥ 0.47).
-  - `reproducibility/pool_runs.py reference_results/rtx*` recomputes it.
-- `reproducibility/evaluate_committed.sh`, `multiseed.sh` (sagittal mode by default), `experiment_matrix.py` and `experiment_matrix_tcn.py` (the earlier grid searches), and `analyze_results.py`.
-- `revision/queue_monster3d.sh`, `ablation_tcn.sh`, `ablation_extra.sh`, `ablation_summary.py`, `train_local.sh`, `robustness_aug.py`, `fig_robustness.py` and `sanity.py`.
-- The `ablation` role of `revision/queue_leg3d.sh`: an earlier TCN Lite loss ablation, replaced by that of Table 8.
-- `revision/cross_sagittal.py` (sagittal-trained networks scored against the 3D reference) and `revision/build_report.py` (an internal report).
-
-To run the sagittal workflow, set `GAIT_GT_MODE=sagittal`. The scripts `evaluate_committed.sh`, `multiseed.sh` and `timing.sh` default to it. `docs/REPRODUCIBILITY.md` documents its training commands and the history of its checkpoints.

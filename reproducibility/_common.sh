@@ -36,3 +36,28 @@ need_gpu() {
 count_done() { local n=0 f; for f in "$REPO"/runs/3d/$1/DONE; do [ -f "$f" ] && n=$((n + 1)); done; echo "$n"; }
 
 stamp() { echo "[$(date '+%F %T')] $*"; }
+
+# Snapshot of the package in $1 with the seed-2 networks of the paper (runs/3d/, restored or retrained)
+# in nn-results/, where evaluate_full_neural_vs_analytical.py, the figure script and the timing
+# benchmark look for them.
+snapshot_seed2_3d() {
+    local dest="$1" f ns
+    declare -A RUN=(
+        [tcn_lite/checkpoints/best_tcn_lite.pt]=tcn_aug15_leg_s2
+        [ttl_lite/checkpoints/best_ttl_lite.pt]=ttl_aug15_leg_s2
+        [transformer_multitask/checkpoints/best_multitask_model_trans.pt]=trans_aug15_leg_s2
+        [static_pivot/checkpoints/best_static_model.pt]=static_aug0_s2
+        [pivot_classifier/checkpoints/best_pivot_classifier.pt]=pivot_aug0_s2
+    )
+    for f in "${!RUN[@]}"; do
+        [ -f "$REPO/runs/3d/${RUN[$f]}/nn-results/$f" ] || {
+            echo "Missing runs/3d/${RUN[$f]}/nn-results/$f: run reproducibility/restore_3d_runs.sh first" >&2; exit 1; }
+    done
+    snapshot_repo "$dest"
+    for f in "${!RUN[@]}"; do
+        cp "$REPO/runs/3d/${RUN[$f]}/nn-results/$f" "$dest/nn-results/$f"
+        ns="$REPO/runs/3d/${RUN[$f]}/nn-results/$(dirname "$f")/norm_stats.json"
+        [ -f "$ns" ] && cp "$ns" "$dest/nn-results/$(dirname "$f")/norm_stats.json"
+    done
+    return 0
+}

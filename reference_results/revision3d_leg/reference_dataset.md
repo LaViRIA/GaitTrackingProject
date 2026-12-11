@@ -33,4 +33,4 @@ A rigid segment has constant length, so the length SD bounds the combined error 
 
 ## IMU–camera synchronisation check
 
-Lag that maximises the correlation between the optical knee angle and the IMU-only analytical knee angle (near leg, ±300 ms search): 5.0 ± 43.7 (range -300.0–170.0) ms; median 5 ms; |lag| ≤ 30 ms in 82 % of trials; peak correlation 0.91 ± 0.06 (range 0.67–1.00).
+Lag that maximises the correlation between the optical knee angle and the IMU-only analytical knee angle (near leg, ±300 ms search): 5.2 ± 43.7 (range -300.0–170.0) ms; median 10 ms; |lag| ≤ 30 ms in 82 % of trials; peak correlation 0.91 ± 0.06 (range 0.67–1.00).

@@ -4,7 +4,7 @@ Usage: .venv/bin/python reproducibility/index_outputs.py"""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-R3, RS = "runs/revision3d_leg", "runs/revision"
+R3 = "runs/revision3d_leg"
 F = "runs/figures3d/v2_manuscript/figures"
 ITEMS = [  # (paper item, produced by, output, reference)
     ("Table 2 (latency)", "tables_figures.sh timing", "runs/timing/", "Table 2 of the paper (compare ratios)"),
@@ -20,15 +20,13 @@ ITEMS = [  # (paper item, produced by, output, reference)
     ("Table 11 (misplacement, online operation)", "tables_figures.sh analyses", f"{R3}/robustness.md", None),
     ("Table 12, Section 4.11; Section 3.2 (segment lengths)", "tables_figures.sh reference", f"{R3}/eval3d.md", None),
     ("Section 3.2 (observed frames only)", "tables_figures.sh reference", f"{R3}/observed.md", None),
-    ("Section 3.2 (dataset statistics)", "tables_figures.sh reference", f"{RS}/reference_dataset.md",
-     "reference_results/revision/reference_dataset.md"),
+    ("Section 3.2 (dataset statistics)", "tables_figures.sh reference", f"{R3}/reference_dataset.md", None),
     ("Section 3.6 (augmentation pilot)", "test_networks.sh pilot", "runs/revision3d/pilot3d.json",
      "Section 3.6 of the paper (scores not archived)"),
     ("Section 4.5 (inference time vs TransPose-style)", "tables_figures.sh timing", f"{R3}/timing_transpose.txt",
      "0.33 vs 1.23 ms, ratio 3.7 (i7-13620H)"),
     ("Section 5 (Subject 21)", "tables_figures.sh analyses", f"{R3}/subject21.md", None),
-    ("Section 5 (weights, memory, load)", "tables_figures.sh analyses", f"{RS}/resources.md",
-     "reference_results/revision/resources.md"),
+    ("Section 5 (weights, memory, load)", "tables_figures.sh analyses", f"{R3}/resources.md", None),
     ("Table A1 (architecture search, validation)", "arch_search.sh", f"{R3}/arch_final.md", None),
     ("Table A1 (selected architectures, test)", "arch_search.sh", f"{R3}/arch_test_winners.md", None),
     ("Figure 2 (3D joint trajectories)", "tables_figures.sh figures", f"{F}/fig6_3d_joint_trajectories_en.png", "Figure 2 of the paper"),

@@ -23,23 +23,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
 if [ "$GAIT_GT_MODE" = "3d" ]; then
     d="$RUNS_DIR/figures3d"
-    declare -A RUN=(
-        [tcn_lite/checkpoints/best_tcn_lite.pt]=tcn_aug15_leg_s2
-        [ttl_lite/checkpoints/best_ttl_lite.pt]=ttl_aug15_leg_s2
-        [transformer_multitask/checkpoints/best_multitask_model_trans.pt]=trans_aug15_leg_s2
-        [static_pivot/checkpoints/best_static_model.pt]=static_aug0_s2
-        [pivot_classifier/checkpoints/best_pivot_classifier.pt]=pivot_aug0_s2
-    )
-    for f in "${!RUN[@]}"; do
-        [ -f "$REPO/runs/3d/${RUN[$f]}/nn-results/$f" ] || {
-            echo "Missing runs/3d/${RUN[$f]}/nn-results/$f: run reproducibility/restore_3d_runs.sh first" >&2; exit 1; }
-    done
-    snapshot_repo "$d"
-    for f in "${!RUN[@]}"; do
-        cp "$REPO/runs/3d/${RUN[$f]}/nn-results/$f" "$d/nn-results/$f"
-        ns="$REPO/runs/3d/${RUN[$f]}/nn-results/$(dirname "$f")/norm_stats.json"
-        [ -f "$ns" ] && cp "$ns" "$d/nn-results/$(dirname "$f")/norm_stats.json"
-    done
+    snapshot_seed2_3d "$d"
     label="3D seed-2"
 else
     CHECKPOINTS="${CHECKPOINTS:-representative_seed2}"
