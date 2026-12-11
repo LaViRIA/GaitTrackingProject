@@ -905,7 +905,7 @@ def plot_fig5_biomechanical_and_bland_altman(trials_data):
     print(f"  Saved Figure 5: {out_png}")
 
 
-def plot_fig6_3d_joint_trajectories(trials_data):
+def plot_fig6_3d_joint_trajectories(trials_data, frame=None, out_dir=None):
     """
     Figure 6: 3D joint trajectories and intermediate gait pose reconstruction.
       Global 3D perspective showing continuous trajectories for all 6 joints
@@ -921,8 +921,13 @@ def plot_fig6_3d_joint_trajectories(trials_data):
     time_s = median_trial["time_s"]
     N = len(time_s)
 
-    # Intermediate frame (mid-stride)
-    f_inter = N // 2
+    # Intermediate frame: t = 2.25 s, a step peak with the left foot forward
+    # (ankles 0.41 m apart). In this view the left leg is drawn to the right
+    # of the right leg, so at this phase the legs open into an inverted V
+    # instead of crossing in projection, as they do at the right-foot peaks.
+    if frame is None:
+        frame = int(np.argmin(np.abs(np.asarray(time_s) - 2.25)))
+    f_inter = frame
     t_inter = time_s[f_inter]
 
     # Kinematic connectivity of lower limb (pairs of joint indices)
@@ -1093,8 +1098,9 @@ def plot_fig6_3d_joint_trajectories(trials_data):
 
     plt.subplots_adjust(left=0.03, right=0.97, bottom=0.14, top=0.95)
     suffix = "_en"
-    out_png = OUTPUT_DIR / f"fig6_3d_joint_trajectories{suffix}.png"
-    out_pdf = OUTPUT_DIR / f"fig6_3d_joint_trajectories{suffix}.pdf"
+    out_dir = Path(out_dir) if out_dir else OUTPUT_DIR
+    out_png = out_dir / f"fig6_3d_joint_trajectories{suffix}.png"
+    out_pdf = out_dir / f"fig6_3d_joint_trajectories{suffix}.pdf"
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)
