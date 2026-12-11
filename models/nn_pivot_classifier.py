@@ -1096,7 +1096,7 @@ def main():
 
         # Load the best checkpoint for evaluation
         if ckpt_path.exists():
-            checkpoint = torch.load(ckpt_path, weights_only=False)
+            checkpoint = torch.load(ckpt_path, map_location=DEVICE, weights_only=False)
             model.load_state_dict(checkpoint["model_state_dict"])
 
     # Evaluate the model on the test set

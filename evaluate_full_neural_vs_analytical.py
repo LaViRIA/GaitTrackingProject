@@ -349,7 +349,7 @@ def load_pivot_model(ckpt_path: Path):
         raise FileNotFoundError(
             f"PivotNet checkpoint not found at: {ckpt_path}"
         )
-    checkpoint = torch.load(ckpt_path, weights_only=False)
+    checkpoint = torch.load(ckpt_path, map_location=DEVICE, weights_only=False)
     check_gt_mode(checkpoint, str(ckpt_path))
 
     state_dict = checkpoint["model_state_dict"]
@@ -374,7 +374,7 @@ def load_pose_model(ckpt_path: Path):
         raise FileNotFoundError(
             f"GaitStaticNet checkpoint not found at: {ckpt_path}"
         )
-    checkpoint = torch.load(ckpt_path, weights_only=False)
+    checkpoint = torch.load(ckpt_path, map_location=DEVICE, weights_only=False)
     check_gt_mode(checkpoint, str(ckpt_path))
 
     state_dict = checkpoint["model_state_dict"]

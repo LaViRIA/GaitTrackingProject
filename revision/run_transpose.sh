@@ -9,6 +9,7 @@
 set -euo pipefail
 REPO="$(cd "$1" && pwd)"; JOBS="$2"; LIST="$3"
 EXP="$REPO/runs/3d/transpose"
+export DATASET="${DATASET:-$REPO/DataSet}" PYTHON="${PYTHON:-$REPO/.venv/bin/python}"
 export EXP REPO
 mkdir -p "$EXP"
 
@@ -29,9 +30,9 @@ run_one() {
   cd "$d"
   echo "[$(date +%T)] start $name"
   if env GAIT_GT_MODE=3d GAIT_ROT_AUG_DEG=15 GAIT_ARCH="$arch" OMP_NUM_THREADS=3 MKL_NUM_THREADS=3 MPLBACKEND=Agg \
-       "$REPO/.venv/bin/python" -m models.nn_transpose --window-size 25 --window-stride 2 --batch-size 12 \
+       "$PYTHON" -m models.nn_transpose --window-size 25 --window-stride 2 --batch-size 12 \
        --lr 5e-4 --epochs 500 --patience 60 --seed "$seed" --data-split data_split.json \
-       --dataset "$REPO/DataSet" > nn-results/train_logs/transpose.log 2>&1; then
+       --dataset "$DATASET" > nn-results/train_logs/transpose.log 2>&1; then
     date +%FT%T > DONE; echo "[$(date +%T)] done  $name"
   else
     echo "[$(date +%T)] FAIL  $name (see $d/nn-results/train_logs/transpose.log)"

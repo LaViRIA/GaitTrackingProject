@@ -3019,7 +3019,7 @@ def main():
             else CHECKPOINT_PATH
         )
         if ckpt_path.exists():
-            ckpt = torch.load(ckpt_path, weights_only=False)
+            ckpt = torch.load(ckpt_path, map_location=DEVICE, weights_only=False)
             ckpt["norm_stats"] = {"mean": norm_stats["mean"], "std": norm_stats["std"]}
             ckpt["config"] = {
                 **config_tags(),

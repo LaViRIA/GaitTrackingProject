@@ -15,7 +15,6 @@ import time
 
 import torch
 
-import models.nn_transpose as TP
 import revision.common as C
 
 WARMUP, CALLS = 200, 3000
@@ -38,6 +37,8 @@ def median_ms(model, x):
 def main():
     torch.set_num_threads(1)
     tcn = C.LOADERS["tcn"](str(C.run_dir("tcn", 2) / C.NET_CKPT["tcn"]))[0].cpu().eval()
+    # imported only now: models.nn_transpose replaces the TCN Lite class of models.nn_tcn_lite on import
+    import models.nn_transpose as TP
     tps = TP.TransPoseLeg(input_dim=28, **TPS_ARCH).eval()
     x = torch.randn(1, 25, 28)
     res = {}

@@ -185,7 +185,7 @@ All checkpoints are stored in `nn-results/<type>/checkpoints/`.
 * **What does it do?** Reuses the evaluation of `evaluate_full_neural_vs_analytical.py` and produces the final figures (PNG/PDF) in `v2_manuscript/figures/`. It keeps a cache (`eval_cache.pkl`) to avoid repeating the evaluation.
 
 #### `benchmark_timing.py` and `reproducibility/`
-* **What do they do?** `benchmark_timing.py` measures the execution time of the networks and of the analytical pipeline. The `reproducibility/` folder contains the scripts to reproduce the evaluation, the multi-seed retraining and the timing; see [`reproducibility/README.md`](../reproducibility/README.md).
+* **What do they do?** `benchmark_timing.py` measures the execution time of the networks and of the analytical pipeline. The `reproducibility/` folder holds the entry points of a reproduction of the paper: dataset download, trainings, architecture search, ablations, testing, and the tables and figures (`reproduce_all.sh` runs them in order); see the main [README](../README.md) and [`reproducibility/README.md`](../reproducibility/README.md).
 
 ---
 
