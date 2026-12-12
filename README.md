@@ -81,7 +81,7 @@ Run without arguments, a script does all of its steps. The header of each script
   - Each training needs about 1.1 GB of GPU memory.
   - The scripts run 6 trainings at a time. Change this with `JOBS=<n>` for `train_networks.sh`, or `LANES=<n>` (trainings per job, 2 jobs at a time) for `arch_search.sh` and `ablations.sh`.
   - Training on a CPU alone would take weeks.
-- **Hardware for evaluation:** a CPU is enough for the evaluation, the analyses, the timing and the figures. If a GPU is present, it is used, and the reference files are reproduced exactly (see "Where the results go").
+- **Hardware for evaluation:** a CPU is enough for the evaluation, the analyses, the timing and the figures. If a GPU is present, it is used, and the reference files are reproduced up to the last digit (see "Where the results go").
 - **Disk:** about 1 GB for the environment, 20 MB for the zipped dataset (60 MB unpacked), and 51 MB for the released networks once restored to `runs/3d/`. Every training keeps a snapshot of the code with its results (about 25 MB), so option B adds about 3.5 GB and option C about 6 GB more.
 
 ## Dataset
@@ -146,7 +146,7 @@ mv DataSet_Final/DataSet ./DataSet     # the zip stores the subjects under DataS
 - `reference_results/figures3d/figs.log`: the values that the figure script prints (gait metrics of Section 4.5, the Section 4.4 values of the median trial).
 - `reference_results/timing/`: the latency measurements of Table 2 and Supplementary Section S7, on the two computers named there, with their hardware in `environment.txt`.
 
-Most reference files were computed with the networks on a GPU. Four were computed on a CPU (an Intel Core i7-13620H laptop), so they match a CPU run exactly and a GPU run within the rounding described below: `pilot3d.json`, `figs.log`, `transpose_val*.md` and `timing_transpose.txt`.
+Most reference files were computed with the networks on a GPU. Two were computed on a CPU (an Intel Core i7-13620H laptop): `transpose_val*.md`, which also include the full-width TransPose runs of option B, and `timing_transpose.txt`, the CPU timing of Supplementary Section S7.
 
 **Deterministic parts.** Given the same networks, the evaluation and the analyses are deterministic, apart from timing. Timing depends on the machine, so compare its ratios rather than its absolute values.
 
@@ -155,7 +155,7 @@ Most reference files were computed with the networks on a GPU. Four were compute
 - global MPJPE by at most 0.15 cm;
 - p-values and figures by similarly small amounts.
 
-The results that do not involve a network are identical: Table 3, Table S1, the analytical rows of Tables 4, 8 and S4, and the dataset statistics. Table S3 and Figure S1 come from our stored scores in option A. On a machine with an NVIDIA GPU, the evaluation uses it automatically and reproduces the GPU reference files exactly.
+The results that do not involve a network are identical: Table 3, Table S1, the analytical rows of Tables 4, 8 and S4, and the dataset statistics. Table S3 and Figure S1 come from our stored scores in option A. On a machine with an NVIDIA GPU, the evaluation uses it automatically. Another GPU, driver or library version can still change the last digit of a few network values (we observed differences of at most 0.01 cm in the MPJPE and 0.03 in p-values between two of our GPU computers).
 
 ## Settings of the paper
 

@@ -19,9 +19,9 @@ Test set: 20 trials of subjects ['14', '15', '18', '21', '24'].
 | Method | mean | median | IQR | P95 | max |
 |---|---|---|---|---|---|
 | Analytical | 0.1269 | 0.1112 | 0.085–0.150 | 0.2498 | 0.3796 |
-| TCN Lite (seed 2, representative) | 0.0976 | 0.0819 | 0.062–0.110 | 0.2331 | 0.3868 |
+| TCN Lite (seed 2, representative) | 0.0976 | 0.0818 | 0.062–0.110 | 0.2330 | 0.3868 |
 | Transformer (seed 2) | 0.1200 | 0.0996 | 0.073–0.144 | 0.2513 | 0.4224 |
-| TCN Lite (released) | 0.1114 | 0.0815 | 0.059–0.139 | 0.2906 | 0.4727 |
+| TCN Lite (released) | 0.1114 | 0.0814 | 0.059–0.139 | 0.2906 | 0.4725 |
 | Transformer (released) | 0.0948 | 0.0813 | 0.063–0.105 | 0.2271 | 0.3460 |
 
 ### A3. Error by joint group and side, cm: mean (median), common frames, untrimmed
@@ -40,7 +40,7 @@ Left vs right (per-trial mean error, paired Wilcoxon over 20 trials):
 - TCN Lite (seed 2, representative): right 9.8 cm, left 9.9 cm, p = 1.000
 - Transformer (seed 2): right 12.0 cm, left 12.1 cm, p = 0.985
 - TCN Lite (released): right 11.3 cm, left 11.3 cm, p = 0.812
-- Transformer (released): right 9.6 cm, left 9.7 cm, p = 0.648
+- Transformer (released): right 9.6 cm, left 9.7 cm, p = 0.622
 
 Near-camera vs far leg (direction R → right leg faces the camera, per dataset README):
 
@@ -55,8 +55,8 @@ Near-camera vs far leg (direction R → right leg faces the camera, per dataset 
 | Subject | analytical | tcn_seed2 | trans_seed2 | tcn_released | trans_released |
 |---|---|---|---|---|---|
 | 14 | 0.1004 | 0.0744 | 0.1157 | 0.0814 | 0.0671 |
-| 15 | 0.1649 | 0.1242 | 0.1234 | 0.1313 | 0.1007 |
-| 18 | 0.1204 | 0.0842 | 0.0859 | 0.0620 | 0.0793 |
+| 15 | 0.1649 | 0.1241 | 0.1234 | 0.1312 | 0.1007 |
+| 18 | 0.1204 | 0.0842 | 0.0859 | 0.0620 | 0.0792 |
 | 21 | 0.1386 | 0.1358 | 0.1754 | 0.2012 | 0.1621 |
 | 24 | 0.1143 | 0.0748 | 0.1021 | 0.0893 | 0.0731 |
 
@@ -64,20 +64,20 @@ Near-camera vs far leg (direction R → right leg faces the camera, per dataset 
 
 | Method | trials better | median diff (cm) | Wilcoxon p (trials) | subjects better | paired t p (subjects) |
 |---|---|---|---|---|---|
-| TCN Lite (seed 2, representative) | 15/20 | -3.73 | 0.00486 | 5/5 | 0.0148 |
-| Transformer (seed 2) | 10/20 | -0.496 | 0.841 | 3/5 | 0.652 |
-| TCN Lite (released) | 13/20 | -2.28 | 0.0696 | 4/5 | 0.513 |
-| Transformer (released) | 14/20 | -3.4 | 0.0073 | 4/5 | 0.0997 |
+| TCN Lite (seed 2, representative) | 15/20 | -3.74 | 0.00486 | 5/5 | 0.0148 |
+| Transformer (seed 2) | 10/20 | -0.495 | 0.841 | 3/5 | 0.652 |
+| TCN Lite (released) | 13/20 | -2.29 | 0.0696 | 4/5 | 0.513 |
+| Transformer (released) | 14/20 | -3.39 | 0.0073 | 4/5 | 0.0997 |
 
 ### A6. Subject-cluster bootstrap 95 % CI (5000 resamples of the 5 test subjects)
 
 | Method | MPJPE | 95% CI | reduction vs analytical, 95% CI | P(reduction>0) |
 |---|---|---|---|---|
 | Analytical | 0.1182 | 0.1038–0.1372 |  |  |
-| TCN Lite (seed 2, representative) | 0.0872 | 0.0732–0.1101 | +17.7 to +32.3 % | 1.0000 |
+| TCN Lite (seed 2, representative) | 0.0872 | 0.0731–0.1100 | +17.7 to +32.3 % | 1.0000 |
 | Transformer (seed 2) | 0.1084 | 0.0907–0.1347 | -11.2 to +24.5 % | 0.7970 |
 | TCN Lite (released) | 0.0978 | 0.0716–0.1456 | -13.3 to +38.5 % | 0.8864 |
-| Transformer (released) | 0.0852 | 0.0688–0.1171 | +7.7 to +36.7 % | 0.9948 |
+| Transformer (released) | 0.0852 | 0.0688–0.1172 | +7.7 to +36.7 % | 0.9948 |
 
 With only five test subjects the subject-level CIs are wide; they quantify the between-subject generalisation uncertainty that the SD over five runs of Table 4 does not capture.
 
@@ -88,7 +88,7 @@ With only five test subjects the subject-level CIs are wide; they quantify the b
 | Method | stance (cm) | swing (cm) | swing/stance |
 |---|---|---|---|
 | Analytical | 12.10 | 13.38 | 1.11 |
-| TCN Lite (seed 2, representative) | 10.35 | 10.86 | 1.05 |
+| TCN Lite (seed 2, representative) | 10.35 | 10.85 | 1.05 |
 | Transformer (seed 2) | 12.12 | 12.50 | 1.03 |
 | TCN Lite (released) | 11.48 | 11.38 | 0.99 |
 | Transformer (released) | 9.75 | 10.76 | 1.10 |
@@ -118,39 +118,39 @@ Drift rate = least-squares slope through the origin of pelvis error vs distance 
 
 ### B4. Per-trial pelvis endpoint error (cm) and drift rate (cm/m)
 
-| trial | dist (m) | analytical end | analytical rate | tcn_seed2 end | tcn_seed2 rate | trans_seed2 end | trans_seed2 rate |
-|---|---|---|---|---|---|---|---|
-| S24_mcd-0 | 2.7 | 16.2 | 8.4 | 5.6 | 3.0 | 16.5 | 5.9 |
-| S24_mcd-1 | 2.3 | 27.5 | 11.8 | 9.8 | 4.4 | 15.9 | 6.5 |
-| S24_mcd-2 | 2.5 | 15.1 | 6.6 | 9.7 | 4.5 | 15.5 | 7.4 |
-| S24_mcd-3 | 2.4 | 30.4 | 11.8 | 10.6 | 4.8 | 16.4 | 6.6 |
-| S18_mcd-0 | 2.7 | 26.9 | 12.7 | 15.5 | 5.2 | 12.7 | 5.3 |
-| S18_mcd-1 | 2.4 | 9.2 | 4.2 | 6.7 | 3.3 | 13.9 | 5.8 |
-| S18_mcd-2 | 2.6 | 9.5 | 5.8 | 9.6 | 2.9 | 11.5 | 6.5 |
-| S18_mcd-3 | 2.4 | 12.2 | 7.5 | 7.0 | 3.7 | 10.6 | 4.0 |
-| S14_mcd-0 | 2.5 | 17.0 | 8.8 | 13.4 | 5.1 | 25.9 | 10.5 |
-| S14_mcd-1 | 1.8 | 10.5 | 7.7 | 8.0 | 5.2 | 19.7 | 11.4 |
-| S14_mcd-2 | 2.6 | 17.3 | 5.4 | 18.5 | 6.4 | 34.0 | 12.7 |
-| S14_mcd-3 | 1.8 | 14.0 | 9.8 | 7.5 | 5.3 | 18.8 | 11.2 |
-| S21_mcd-0 | 2.6 | 28.8 | 12.1 | 8.6 | 5.4 | 34.8 | 15.5 |
-| S21_mcd-1 | 2.7 | 15.7 | 4.1 | 35.8 | 12.7 | 16.8 | 7.7 |
-| S21_mcd-2 | 2.3 | 28.2 | 12.3 | 14.9 | 5.5 | 40.5 | 16.0 |
-| S21_mcd-3 | 2.4 | 27.0 | 9.8 | 32.6 | 12.5 | 21.0 | 10.2 |
-| S15_mcd-0 | 2.6 | 9.7 | 7.4 | 15.1 | 5.6 | 30.6 | 9.7 |
-| S15_mcd-1 | 2.6 | 31.8 | 14.2 | 23.6 | 10.2 | 7.3 | 6.3 |
-| S15_mcd-2 | 2.6 | 7.8 | 3.2 | 16.2 | 4.8 | 28.3 | 9.1 |
-| S15_mcd-3 | 2.5 | 39.6 | 18.5 | 22.7 | 11.3 | 16.0 | 9.5 |
+| trial | dist (m) | analytical end | analytical rate | tcn_seed2 end | tcn_seed2 rate | trans_seed2 end | trans_seed2 rate | tcn_released end | trans_released end |
+|---|---|---|---|---|---|---|---|---|---|
+| S24_mcd-0 | 2.7 | 16.2 | 8.4 | 5.6 | 3.0 | 16.5 | 5.9 | 18.1 | 8.8 |
+| S24_mcd-1 | 2.3 | 27.5 | 11.8 | 9.8 | 4.4 | 15.9 | 6.5 | 16.3 | 7.2 |
+| S24_mcd-2 | 2.5 | 15.1 | 6.6 | 9.7 | 4.5 | 15.5 | 7.4 | 14.2 | 6.5 |
+| S24_mcd-3 | 2.4 | 30.4 | 11.8 | 10.6 | 4.8 | 16.4 | 6.6 | 12.8 | 7.4 |
+| S18_mcd-0 | 2.7 | 26.9 | 12.7 | 15.4 | 5.2 | 12.7 | 5.3 | 9.5 | 5.1 |
+| S18_mcd-1 | 2.4 | 9.2 | 4.2 | 6.7 | 3.3 | 13.9 | 5.8 | 3.6 | 8.2 |
+| S18_mcd-2 | 2.6 | 9.5 | 5.8 | 9.6 | 2.9 | 11.5 | 6.5 | 7.9 | 7.8 |
+| S18_mcd-3 | 2.4 | 12.2 | 7.5 | 7.0 | 3.7 | 10.6 | 4.0 | 3.5 | 8.5 |
+| S14_mcd-0 | 2.5 | 17.0 | 8.8 | 13.4 | 5.1 | 25.9 | 10.5 | 19.0 | 9.1 |
+| S14_mcd-1 | 1.8 | 10.5 | 7.7 | 8.0 | 5.2 | 19.7 | 11.4 | 11.7 | 5.1 |
+| S14_mcd-2 | 2.6 | 17.3 | 5.4 | 18.5 | 6.4 | 34.0 | 12.7 | 20.8 | 15.4 |
+| S14_mcd-3 | 1.8 | 14.0 | 9.8 | 7.5 | 5.3 | 18.8 | 11.2 | 9.6 | 8.0 |
+| S21_mcd-0 | 2.6 | 28.8 | 12.1 | 8.6 | 5.4 | 34.8 | 15.5 | 29.9 | 22.1 |
+| S21_mcd-1 | 2.7 | 15.7 | 4.1 | 35.8 | 12.7 | 16.8 | 7.7 | 47.5 | 22.3 |
+| S21_mcd-2 | 2.3 | 28.2 | 12.3 | 15.0 | 5.5 | 40.5 | 16.0 | 34.6 | 33.8 |
+| S21_mcd-3 | 2.4 | 27.0 | 9.8 | 32.6 | 12.5 | 21.0 | 10.2 | 35.8 | 30.0 |
+| S15_mcd-0 | 2.6 | 9.7 | 7.4 | 15.1 | 5.6 | 30.6 | 9.7 | 26.7 | 19.7 |
+| S15_mcd-1 | 2.6 | 31.8 | 14.2 | 23.6 | 10.2 | 7.3 | 6.3 | 18.2 | 6.4 |
+| S15_mcd-2 | 2.6 | 7.8 | 3.2 | 16.3 | 4.8 | 28.3 | 9.1 | 22.9 | 19.5 |
+| S15_mcd-3 | 2.5 | 39.6 | 18.5 | 22.7 | 11.3 | 16.0 | 9.5 | 18.7 | 8.7 |
 
 ## C. Gait parameters (per trial, n = 20)
 
 | Method | cadence, paper method | minima/ankle | cadence, knee autocorr. | stance % | net speed (m/s) | R knee peak (°) | R knee ROM (°) |
 |---|---|---|---|---|---|---|---|
 | Optical GT | 95.4 ± 12.8 | 2.9 | 86.4 ± 10.9 | 57.7 ± 3.6 | 0.69 ± 0.12 | 60.0 ± 13.1 | 58.5 ± 13.5 |
-| Analytical | 99.8 ± 13.8 | 2.7 | 82.9 ± 9.5 | 63.9 ± 2.9 | 0.66 ± 0.13 | 60.2 ± 6.4 | 59.3 ± 6.3 |
+| Analytical | 99.0 ± 13.3 | 2.7 | 82.9 ± 9.5 | 63.9 ± 2.9 | 0.66 ± 0.13 | 60.2 ± 6.4 | 59.3 ± 6.3 |
 | TCN Lite (seed 2, representative) | 86.8 ± 16.9 | 2.1 | 83.1 ± 9.3 | 52.1 ± 4.7 | 0.67 ± 0.10 | 44.5 ± 5.3 | 43.8 ± 5.7 |
 | Transformer (seed 2) | 92.5 ± 17.9 | 2.2 | 82.5 ± 9.4 | 43.0 ± 7.3 | 0.66 ± 0.12 | 36.4 ± 3.4 | 33.0 ± 3.6 |
 | TCN Lite (released) | 81.7 ± 8.4 | 2.2 | 83.0 ± 9.4 | 55.3 ± 3.8 | 0.65 ± 0.11 | 45.2 ± 3.2 | 44.1 ± 3.8 |
-| Transformer (released) | 84.2 ± 12.6 | 1.8 | 83.0 ± 9.3 | 39.8 ± 5.7 | 0.67 ± 0.11 | 34.9 ± 3.0 | 33.1 ± 4.3 |
+| Transformer (released) | 84.2 ± 12.6 | 1.8 | 83.0 ± 9.3 | 39.8 ± 5.6 | 0.67 ± 0.11 | 34.9 ± 3.0 | 33.1 ± 4.3 |
 
 'cadence, paper method' reproduces the manuscript's heel-strike detector (ankle-height minima ≥ 0.7 s apart, prominence ≥ 8 mm, consecutive minima taken as one stride). 'minima/ankle' is the mean number of minima it found per ankle and trial. 'cadence, knee autocorr.' uses the stride period from the autocorrelation of the knee-flexion angle, which does not depend on the ankle height. Stance % uses the ankle forward-speed threshold of B1.
 
@@ -161,5 +161,5 @@ Drift rate = least-squares slope through the origin of pelvis error vs distance 
 | Analytical | -3.43 [-20.11, +13.26] r=0.68 | +6.23 [+3.18, +9.28] r=0.92 | -0.03 [-0.09, +0.03] r=0.98 | +0.19 [-26.25, +26.63] r=0.23 |
 | TCN Lite (seed 2, representative) | -3.28 [-19.62, +13.06] r=0.69 | -5.58 [-20.20, +9.04] r=-0.51 | -0.02 [-0.11, +0.06] r=0.94 | -15.47 [-43.56, +12.62] r=0.03 |
 | Transformer (seed 2) | -3.91 [-20.70, +12.87] r=0.67 | -14.64 [-31.75, +2.48] r=-0.12 | -0.04 [-0.13, +0.06] r=0.91 | -23.62 [-50.74, +3.51] r=0.00 |
-| TCN Lite (released) | -3.32 [-19.49, +12.85] r=0.69 | -2.34 [-14.70, +10.01] r=-0.37 | -0.05 [-0.13, +0.04] r=0.94 | -14.79 [-42.16, +12.57] r=-0.05 |
-| Transformer (released) | -3.38 [-19.58, +12.82] r=0.69 | -17.89 [-30.14, -5.64] r=0.20 | -0.03 [-0.10, +0.05] r=0.95 | -25.10 [-52.64, +2.43] r=-0.10 |
+| TCN Lite (released) | -3.32 [-19.49, +12.85] r=0.69 | -2.34 [-14.70, +10.01] r=-0.37 | -0.05 [-0.13, +0.04] r=0.94 | -14.79 [-42.15, +12.57] r=-0.05 |
+| Transformer (released) | -3.38 [-19.58, +12.82] r=0.69 | -17.88 [-30.12, -5.64] r=0.20 | -0.03 [-0.10, +0.05] r=0.95 | -25.10 [-52.64, +2.44] r=-0.10 |
