@@ -698,6 +698,14 @@ def plot_fig4_trajectory_and_drift(trials_data):
     drift_tcn = np.linalg.norm(tcn_hip - gt_hip, axis=1)
     drift_static = np.linalg.norm(static_hip - gt_hip, axis=1)
 
+    # Values quoted in Section 4.4 for this trial (printed to figs.log)
+    print(f"  Section 4.4, pelvis of the median trial {median_trial['id']}:")
+    for name, est in (("TCN Lite", tcn_hip), ("Analytical", ana_hip)):
+        r = [np.corrcoef(gt_hip[:, c], est[:, c])[0, 1] for c in range(3)]
+        print(f"    {name:<11} Pearson r vs GT: X {r[0]:.4f}, Y {r[1]:.2f}, Z {r[2]:.2f}; "
+              f"max |lateral offset| {100 * np.abs(est[:, 1] - gt_hip[:, 1]).max():.1f} cm; "
+              f"mean vertical offset {100 * (est[:, 2] - gt_hip[:, 2]).mean():+.1f} cm")
+
     ax_drift.plot(cum_dist, drift_tcn, label=lbl_tcn, color=COLOR_TCN, linewidth=1.7)
     ax_drift.plot(
         cum_dist,
@@ -814,6 +822,8 @@ def plot_fig5_biomechanical_and_bland_altman(trials_data):
     )
 
     r_tcn = np.corrcoef(knee_gt[:n_pts], knee_tcn[:n_pts])[0, 1]
+    print(f"  Figure 6a, right knee of the median trial {tr['id']}: "
+          f"r (TCN Lite vs GT, first {n_pts} samples) = {r_tcn:.3f}")
 
     ax_rom.set_title(title_rom.format(r=r_tcn), pad=4, fontsize=9.5, loc="left")
     ax_rom.set_xlabel(xlabel_rom, fontsize=9)

@@ -292,8 +292,7 @@ def prepare_static_capture(mcd_path: str, aruco_path: str) -> dict | None:
         femur_length = float(np.mean(np.concatenate([femur_r_dists, femur_l_dists])))
         tibia_length = float(np.mean(np.concatenate([tibia_r_dists, tibia_l_dists])))
 
-        # Full-3D targets (default; GAIT_GT_MODE=sagittal keeps the first submission's
-        # reference): joints relative to the full 3D position of the pivot ankle centre,
+        # 3D targets: joints relative to the full 3D position of the pivot ankle centre,
         # pivot chosen by the same height + speed score on the 3D ankle joint centres.
         if GT_MODE == "3d":
             from revision.gt3d import build_gt3d

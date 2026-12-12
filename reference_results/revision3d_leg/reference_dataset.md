@@ -8,6 +8,8 @@
 - IMU sampling rate: 99.3 ± 0.7 (range 97.5–100.0) Hz; timestamp jitter SD 0.25 ± 0.34 (range 0.00–2.33) ms; intervals > 15 ms per trial: 0.0 ± 0.2 (range 0.0–2.0); longest gap 74 ms.
 - Camera (ArUco) frame rate: 30.3 ± 0.0 (range 30.3–30.3) fps; frames per trial 285 ± 26 (range 229–352).
 - Participants: height 1.68 ± 0.10 (range 1.50–1.87) m; age 24.6 ± 4.0 (range 20.0–33.0) years; anthropometric femur 0.465 ± 0.036 (range 0.390–0.550) m, tibia 0.394 ± 0.047 (range 0.310–0.540) m, hip width 0.306 ± 0.037 (range 0.240–0.390) m.
+- Accelerometer saturation (all trials): 125 of 99278 samples (0.126 %) have an axis at full scale.
+- Accelerometer saturation (test trials): 8 of 16917 samples (0.047 %) have an axis at full scale.
 
 ## Marker detection
 
@@ -23,13 +25,12 @@ Frames with all five markers detected: 25.258 ± 5.851 (range 5.246–60.667) %.
 
 ## Uncertainty proxies of the optical reference
 
-- Within-trial SD of the 3D femur length (camera-side hip–knee): 0.8 ± 0.4 (range 0.3–3.2) cm (mean length 0.464 ± 0.035 (range 0.376–0.568) m).
-- Within-trial SD of the 3D tibia length: near leg 0.9 ± 0.3 (range 0.3–2.3) cm; far leg 1.5 ± 0.7 (range 0.6–4.0) cm.
-- Same, sagittal (X–Z) lengths only, as used by the evaluation: femur 0.6 ± 0.2 (range 0.3–1.8) cm; tibia near 0.8 ± 0.3 (range 0.3–1.8) cm; tibia far 1.2 ± 0.4 (range 0.4–2.6) cm.
+- Within-trial SD of the 3D hip–knee marker distance (camera side): 0.8 ± 0.4 (range 0.3–3.2) cm (mean length 0.464 ± 0.035 (range 0.376–0.568) m).
+- Within-trial SD of the 3D knee–ankle marker distance: near leg 0.9 ± 0.3 (range 0.3–2.3) cm; far leg 1.5 ± 0.7 (range 0.6–4.0) cm.
 - High-frequency noise (residual above 6 Hz) per axis: X 0.26 ± 0.14 (range 0.10–0.93) cm, Y (depth) 0.67 ± 0.30 (range 0.24–1.96) cm, Z 0.13 ± 0.05 (range 0.05–0.34) cm.
-- Total SD of the depth (Y) coordinate of a marker within a trial: 3.8 ± 1.2 (range 2.0–7.5) cm (the evaluation replaces Y by fixed lateral planes).
+- Total SD of the depth (Y) coordinate of a marker within a trial: 3.8 ± 1.2 (range 2.0–7.5) cm.
 
-A rigid segment has constant length, so the length SD bounds the combined error of two markers plus skin motion. Under independent errors the per-marker sagittal uncertainty is about SD/√2.
+A rigid segment has constant length, so the length SD bounds the combined error of two markers plus skin motion. Under independent errors the per-marker uncertainty is about SD/√2.
 
 ## IMU–camera synchronisation check
 

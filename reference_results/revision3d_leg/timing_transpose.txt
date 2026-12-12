@@ -1,0 +1,5 @@
+[2026-12-12 01:53:58]   revision.timing_transpose
+  TCN: inference window = 25
+TCN Lite                             14,549 parameters  median 0.326 ms per window
+TransPose-style (quarter widths)    261,565 parameters  median 1.228 ms per window
+ratio 3.8  (CPU: x86_64, torch 2.15.0+cu132)

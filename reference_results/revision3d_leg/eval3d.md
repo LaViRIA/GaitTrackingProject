@@ -1,6 +1,6 @@
 # 3D reference: quality, heading and per-axis errors (3D switch)
 
-Reference: `revision/gt3d.py` (joint centres from the ArUco marker poses; far hip constructed from the near hip marker). Metrics in m. MPJPE and RelMPJPE are P95-trimmed per joint as in Table 3; per-axis errors, lateral pelvis ATE and the observed-only MPJPE are untrimmed means. Networks: the five main seeds (divergence rule applied) of TCN Lite and the Transformer, trained on the 3D reference with ±15° rotation augmentation.
+Reference: `revision/gt3d.py` (joint centres from the ArUco marker poses; far hip constructed from the near hip marker). Metrics in m. MPJPE and RelMPJPE are P95-trimmed per joint as in Table 4; per-axis errors, lateral pelvis ATE and the observed-only MPJPE are untrimmed means. Networks: the five main seeds (divergence rule applied) of TCN Lite and the Transformer, trained on the 3D reference with ±15° rotation augmentation.
 
 ## Reference quality (all 100 trials)
 

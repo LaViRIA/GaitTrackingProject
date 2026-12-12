@@ -160,7 +160,7 @@ def section_stats(trials, md, res):
             r["P(reduction>0)"] = float((red > 0).mean())
         rows.append(r)
     md.append(fmt_table(rows, ["Method", "MPJPE", "95% CI", "reduction vs analytical, 95% CI", "P(reduction>0)"]))
-    md.append("\nWith only five test subjects the subject-level CIs are wide; they quantify the between-subject generalisation uncertainty that the 15-run SD of Table 3 does not capture.")
+    md.append("\nWith only five test subjects the subject-level CIs are wide; they quantify the between-subject generalisation uncertainty that the SD over five runs of Table 4 does not capture.")
     res["bootstrap"] = rows
 
 
@@ -284,6 +284,8 @@ def section_phase_drift(trials, md, res):
         for k in ["analytical", "tcn_seed2", "trans_seed2"]:
             r[f"{k} end"] = drift[k]["end"][i] * 100
             r[f"{k} rate"] = drift[k]["slope"][i] * 100
+        for k in ["tcn_released", "trans_released"]:  # endpoints of the released models (Section 5, Subject 21)
+            r[f"{k} end"] = drift[k]["end"][i] * 100
         rows.append(r)
     md.append(fmt_table(rows, list(rows[0].keys()), "{:.1f}"))
     res["per_trial_drift"] = rows

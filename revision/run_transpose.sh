@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Train the TransPose-style network (models/nn_transpose.py) in snapshots of the code repository.
 #   revision/run_transpose.sh REPO JOBS "variant:seed variant:seed ..."
-# Variants: tp  = TransPose widths (Table 7 of the paper: S1 256, S2 64, B1 64, B2 256)
+# Variants: tp  = TransPose widths (Table 7 of the TransPose paper, Yi et al. 2021: S1 256, S2 64, B1 64, B2 256)
 #           tps = the same with a quarter of the widths (64, 16, 16, 64)
 # Each run: REPO/runs/3d/transpose/<variant>_aug15_s<seed>/ (DONE on success; finished runs are skipped).
 # The training protocol is that of TCN Lite (train_all.sh "tcn"), with GAIT_GT_MODE=3d,

@@ -31,7 +31,7 @@ software environment, so the numbers can be cited verbatim.
 Usage (from the repository root):
     python benchmark_timing.py --dataset /path/to/DataSet
     python benchmark_timing.py --dataset ... --devices cpu --cpu-threads 1
-    python benchmark_timing.py --dataset ... --out nn-results/timing/timing_rtx5080.json
+    python benchmark_timing.py --dataset ... --out runs/timing/timing_<host>.json
 
 For stable numbers: close other GPU/CPU workloads, keep the machine on AC
 power / performance governor, and run the script twice to check consistency.

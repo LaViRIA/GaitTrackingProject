@@ -5,7 +5,7 @@ Literature comparison of the manuscript (Section "Comparison with a TransPose-st
 Trained by revision/run_transpose.sh and scored by revision/eval_transpose.py; run as
     python -m models.nn_transpose <the TCN Lite command-line arguments>
 
-What is kept from TransPose (Sections 3.2, 3.3 and Appendix B, Table 7 of the paper):
+What is kept from TransPose (Sections 3.2, 3.3 and Appendix B, Table 7 of the TransPose paper, Yi et al. 2021):
   * Each stage is a separate network: 20 % input dropout -> Linear -> ReLU -> two LSTM layers
     of the same width -> Linear.
   * Pose-S1 (biLSTM 256): IMU -> positions of the leaf joints (here the two ankles), root-relative.

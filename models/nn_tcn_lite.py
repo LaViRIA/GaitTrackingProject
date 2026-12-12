@@ -69,7 +69,7 @@ CHECKPOINT_NAME = "best_tcn_lite.pt"
 CHECKPOINT_PATH = CHECKPOINT_DIR / CHECKPOINT_NAME
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 # Revision experiments (opt-in, default off): maximum simulated misplacement angle
-# for training augmentation, and the ground-truth mode ("sagittal" or "3d").
+# for training augmentation, and the ground-truth mode (always "3d").
 from models.targets3d import GT_MODE, ROT_AUG_DEG, apply_gt3d, rotate_sensors, config_tags, add_leg_scale, apply_leg_scale, arch_overrides
 
 # ── Data ──────────────────────────────────────────────────────────────
@@ -367,8 +367,7 @@ def prepare_capture(mcd_path: str, aruco_path: str, crop: bool = True) -> dict |
         if len(valid_indices) > 1:
             gt_hip_disp[valid_indices[1:]] = hip_disp_valid
 
-        # Full-3D targets (default; GAIT_GT_MODE=sagittal keeps the reference of the
-        # first submission): joint centres from the ArUco marker poses (models/targets3d.py).
+        # 3D targets: joint centres from the ArUco marker poses (models/targets3d.py).
         if GT_MODE == "3d":
             _t3 = apply_gt3d(mcd_path, aruco_path, valid_time_mask)
             gt_relative, gt_hip, gt_hip_disp = _t3["gt_relative"], _t3["gt_hip"], _t3["gt_hip_disp"]

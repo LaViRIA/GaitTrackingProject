@@ -56,20 +56,17 @@ from models.nn_transformer_multitask import (  # noqa: E402
 
 JOINTS = ["hip_r", "hip_l", "knee_r", "knee_l", "ankle_r", "ankle_l"]
 BONE_NORM = 0.45
-# Reference (GAIT_GT_MODE, default 3d). Outputs and caches of the two modes are kept apart:
-# runs/revision3d (full-3D reference) and runs/revision (sagittal-plane, first submission).
 # GAIT_MAIN_TAG (default "leg"): the 3D main runs of TCN Lite, TTL Lite and the Transformer
 # are the leg-length-normalised retraining (runs/3d/<net>_aug15_leg_s<seed>, outputs in
 # runs/revision3d_leg); GAIT_MAIN_TAG="" selects the earlier 3D runs (runs/revision3d).
-MAIN_TAG = os.environ.get("GAIT_MAIN_TAG", "leg") if GT_MODE == "3d" else ""
-OUT = ROOT / "runs" / (("revision3d" + (f"_{MAIN_TAG}" if MAIN_TAG else "")) if GT_MODE == "3d" else "revision")
+MAIN_TAG = os.environ.get("GAIT_MAIN_TAG", "leg")
+OUT = ROOT / "runs" / ("revision3d" + (f"_{MAIN_TAG}" if MAIN_TAG else ""))
 OUT.mkdir(parents=True, exist_ok=True)
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")  # same device as the predict functions
 
 # Selected analytical configuration (Table 3 of the manuscript)
 ANA_CFG = pa.analytical_cfg()  # selected configuration of the current mode (process_all)
-# Full-3D geometry of the analytical pipeline (3D switch). With the sagittal reference the
-# pipeline is unchanged (tape hip width, sagittal-plane optical lengths).
+# Geometry of the analytical pipeline (Section 3.4):
 #   hip_sep_mode: "tape" (hip offset = tape hip width, first submission) or "k_scaled"
 #     (hip-joint-centre separation = K_HIP * tape hip width; K_HIP = median s/hip_width of
 #     the 80 training trials of the 3D reference, revision/gt3d.py)
@@ -78,21 +75,10 @@ ANA_CFG = pa.analytical_cfg()  # selected configuration of the current mode (pro
 from models.targets3d import K_HIP  # noqa: E402
 
 ANA_CFG.update(
-    hip_sep_mode="k_scaled" if GT_MODE == "3d" else "tape",
+    hip_sep_mode="k_scaled",
     k_hip=K_HIP,
-    length_mode="3d" if GT_MODE == "3d" else "sagittal",
+    length_mode="3d",
 )
-
-CKPTS = {
-    "released": {
-        "tcn": "nn-results/tcn_lite/checkpoints/best_tcn_lite.pt",
-        "trans": "nn-results/transformer_multitask/checkpoints/best_multitask_model_trans.pt",
-    },
-    "seed2": {
-        "tcn": "nn-results/representative_seed2/tcn_lite/checkpoints/best_tcn_lite.pt",
-        "trans": "nn-results/representative_seed2/transformer_multitask/checkpoints/best_multitask_model_trans.pt",
-    },
-}
 
 # Full-3D reference: the networks are the 3D-trained runs of revision/train_monster.sh
 # (runs/3d/<net>_aug<deg>_s<seed>/, rsync'd from the training machine). "seed2" is the
@@ -159,13 +145,13 @@ def main_runs(net, aug=None, tag=None):
     return keep, diverged, missing
 
 
-if GT_MODE == "3d":
-    # the existing analyses load TCN Lite and the Transformer only (TTL via C.CKPTS injection)
-    CKPTS = {"seed2": {n: str(run_dir(n, 2) / NET_CKPT[n]) for n in ("tcn", "trans")}, "released": {}}
-    for _n in ("tcn", "trans"):
-        _cand = [(best_val(d, _n), str(d)) for _s, d in main_runs(_n)[0]]
-        if _cand:
-            CKPTS["released"][_n] = str(Path(min(_cand)[1]) / NET_CKPT[_n])
+# The analyses load TCN Lite and the Transformer (TTL Lite via C.CKPTS injection): "seed2" is the
+# representative seed, "released" the main seed with the lowest validation loss.
+CKPTS = {"seed2": {n: str(run_dir(n, 2) / NET_CKPT[n]) for n in ("tcn", "trans")}, "released": {}}
+for _n in ("tcn", "trans"):
+    _cand = [(best_val(d, _n), str(d)) for _s, d in main_runs(_n)[0]]
+    if _cand:
+        CKPTS["released"][_n] = str(Path(min(_cand)[1]) / NET_CKPT[_n])
 
 # ─────────────────────────────────────────────────────────────────────
 #  Input perturbations (installed by patching read_mcd_file everywhere)
@@ -312,14 +298,12 @@ _REF_LEN = {}
 
 
 def ref_lengths(mcd_path, aruco_path):
-    """Femur and tibia lengths (mean of both legs) of the 3D reference and of the
-    sagittal-plane reference of the first submission (= its flattened version)."""
+    """Femur and tibia lengths (mean of both legs) of the 3D reference."""
     key = (str(mcd_path), str(aruco_path))
     if key not in _REF_LEN:
         from revision.gt3d import build_gt3d
 
-        _REF_LEN[key] = {"3d": segment_lengths(build_gt3d(mcd_path, aruco_path)["gt"]),
-                         "sagittal": segment_lengths(build_gt3d(mcd_path, aruco_path, flat=True)["gt"])}
+        _REF_LEN[key] = {"3d": segment_lengths(build_gt3d(mcd_path, aruco_path)["gt"])}
     return _REF_LEN[key]
 
 
@@ -401,7 +385,7 @@ def load_tcn(path):
     }).to(DEVICE)
     model.load_state_dict(st)
     model.eval()
-    model.gt_mode = (ckpt.get("config") or {}).get("gt_mode", "sagittal")  # reference it was trained on
+    model.gt_mode = (ckpt.get("config") or {}).get("gt_mode")  # reference it was trained on
     return model, _norm_stats(ckpt, path), ev.resolve_window_size(None, ckpt, "TCN")
 
 
@@ -425,7 +409,7 @@ def load_trans(path):
     model = GaitMultiTaskNet(**{**inferred, **arch}).to(DEVICE)
     model.load_state_dict(st)
     model.eval()
-    model.gt_mode = (ckpt.get("config") or {}).get("gt_mode", "sagittal")
+    model.gt_mode = (ckpt.get("config") or {}).get("gt_mode")
     ns = ckpt.get("norm_stats")
     ns = _norm_stats(ckpt, path) if ns is not None or (Path(path).parent / "norm_stats.json").exists() else None
     return model, ns, ev.resolve_window_size(None, ckpt, "Transformer")
@@ -450,7 +434,7 @@ def load_ttl(path):
     model = GaitMultiTaskNetTTLLite(**{**inferred, **(cfg.get("arch") or {})}).to(DEVICE)
     model.load_state_dict(st)
     model.eval()
-    model.gt_mode = cfg.get("gt_mode", "sagittal")
+    model.gt_mode = cfg.get("gt_mode")
     return model, _norm_stats(ckpt, path), ev.resolve_window_size(None, ckpt, "TTL")
 
 
@@ -528,15 +512,11 @@ def build_trials(
         if cap is None:
             continue
         n = len(cap["gt_relative"])
-        observed = None
-        if GT_MODE == "3d":
-            from revision.gt3d import build_gt3d
+        from revision.gt3d import build_gt3d
 
-            r3 = build_gt3d(mcd_path, aruco_path)
-            gt, observed = r3["gt"].reshape(len(r3["gt"]), -1), r3["observed"]
-        else:
-            gt = ev.get_ground_truth_global_trajectory(mcd_path, aruco_path, cap)
-        if gt is None or len(gt) != n:
+        r3 = build_gt3d(mcd_path, aruco_path)
+        gt, observed = r3["gt"].reshape(len(r3["gt"]), -1), r3["observed"]
+        if len(gt) != n:
             continue
         lens = ref_lengths(mcd_path, aruco_path)
         gt_pel0 = (gt[0, 0:3] + gt[0, 3:6]) / 2.0
@@ -575,7 +555,9 @@ def build_trials(
         sensor = cap["sensor_data"].astype(np.float32)
         for name, (kind, model, ns, ws) in models.items():
             # segment lengths as in training: from the reference the network was trained on
-            fl, tl = lens[model.gt_mode]
+            if model.gt_mode != "3d":
+                raise SystemExit(f"checkpoint not trained on the 3D reference of the paper (gt_mode={model.gt_mode!r})")
+            fl, tl = lens["3d"]
             if pert.anthro_lengths:
                 fl, tl = meas["femur_length"], meas["tibia_length"]
             anthro = np.array(

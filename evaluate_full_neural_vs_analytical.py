@@ -139,103 +139,12 @@ def accumulate_global_trajectory(
 def get_ground_truth_global_trajectory(
     mcd_path: str, aruco_path: str, cap: dict
 ) -> np.ndarray | None:
-    """
-    Extract the real global 3D trajectory obtained by the ArUco optical system.
-    With GAIT_GT_MODE=3d (default): the full-3D reference of revision/gt3d.py
-    (joint centres from the marker poses); with GAIT_GT_MODE=sagittal: the
-    sagittal-plane reference of the first submission (below).
-    """
-    from models.targets3d import GT_MODE
+    """Global 3D trajectory of the six joints from the optical reference: the joint centres
+    of revision/gt3d.py, built from the ArUco marker poses ([n, 18], on the IMU timestamps)."""
+    from revision.gt3d import build_gt3d
 
-    if GT_MODE == "3d":
-        from revision.gt3d import build_gt3d
-
-        g3 = build_gt3d(mcd_path, aruco_path)["gt"]
-        return g3.reshape(len(g3), -1)
-    try:
-        mcd_data = read_mcd_file(mcd_path, cutoff_freq=9, filter_order=6)
-        aruco_data = read_aruco_file(aruco_path)
-        direction = mcd_data["measures"]["direction"]
-
-        aruco_data = adjust_aruco_data(aruco_data, direction)
-        aruco_processed = {
-            "hip": aruco_data["hip_position"],
-            "knee_r": aruco_data["R_knee_position"],
-            "knee_l": aruco_data["L_knee_position"],
-            "ankle_r": aruco_data["R_ankle_position"],
-            "ankle_l": aruco_data["L_ankle_position"],
-        }
-
-        mcd_time = mcd_data["time"]
-        aruco_raw_keys = ["hip", "knee_r", "knee_l", "ankle_r", "ankle_l"]
-        t_min_all = -np.inf
-        t_max_all = np.inf
-        for key in aruco_raw_keys:
-            aruco_t = aruco_processed[key]["time"].astype(float)
-            t_min_all = max(t_min_all, aruco_t.min())
-            t_max_all = min(t_max_all, aruco_t.max())
-
-        valid_time_mask = (mcd_time >= t_min_all) & (mcd_time <= t_max_all)
-        valid_mcd_time = mcd_time[valid_time_mask]
-        n_valid = len(valid_mcd_time)
-
-        hip_t = aruco_processed["hip"]["time"].astype(float)
-        hip_pos = aruco_processed["hip"]["data"]
-        hip_interp = [interp1d(hip_t, hip_pos[:, i], kind="linear") for i in range(3)]
-        hip_at_mcd = np.column_stack([hip_interp[i](valid_mcd_time) for i in range(3)])
-
-        # Fix the pelvic centre at Y = 0.0 (sagittal-plane walking, consistent with training)
-        hip_at_mcd[:, 1] = 0.0
-
-        joints_at_mcd = {}
-        for key in ["knee_r", "knee_l", "ankle_r", "ankle_l"]:
-            aruco_t = aruco_processed[key]["time"].astype(float)
-            aruco_pos = aruco_processed[key]["data"]
-            joint_interp = [
-                interp1d(aruco_t, aruco_pos[:, i], kind="linear") for i in range(3)
-            ]
-            joints_at_mcd[key] = np.column_stack(
-                [joint_interp[i](valid_mcd_time) for i in range(3)]
-            )
-
-        hip_width = float(mcd_data["measures"].get("hip_width", 0.25))
-        half_hw = hip_width / 2.0
-        side_sign = +1.0 if direction == "L" else -1.0
-        half_hw_r = +half_hw * side_sign
-        half_hw_l = -half_hw * side_sign
-
-        gt_global = np.zeros((n_valid, N_JOINTS * N_COORDS), dtype=np.float64)
-
-        # Build the global GT with a sagittal model (Y=0 for the pelvic centre,
-        # joints on fixed lateral planes ±half_hw) — consistent with
-        # the training of the neural networks in nn_tcn_lite.py
-        # 0: hip_r, 1: hip_l, 2: knee_r, 3: knee_l, 4: ankle_r, 5: ankle_l
-        gt_global[:, 0] = hip_at_mcd[:, 0]  # hip_r X = hip X
-        gt_global[:, 1] = half_hw_r  # hip_r Y = fixed lateral offset
-        gt_global[:, 2] = hip_at_mcd[:, 2]  # hip_r Z = hip Z
-        gt_global[:, 3] = hip_at_mcd[:, 0]  # hip_l X = hip X
-        gt_global[:, 4] = half_hw_l  # hip_l Y = fixed lateral offset
-        gt_global[:, 5] = hip_at_mcd[:, 2]  # hip_l Z = hip Z
-        # Knees and ankles: X and Z from the real ArUco, Y on a fixed sagittal plane
-        gt_global[:, 6] = joints_at_mcd["knee_r"][:, 0]  # knee_r X
-        gt_global[:, 7] = half_hw_r  # fixed knee_r Y
-        gt_global[:, 8] = joints_at_mcd["knee_r"][:, 2]  # knee_r Z
-        gt_global[:, 9] = joints_at_mcd["knee_l"][:, 0]  # knee_l X
-        gt_global[:, 10] = half_hw_l  # fixed knee_l Y
-        gt_global[:, 11] = joints_at_mcd["knee_l"][:, 2]  # knee_l Z
-        gt_global[:, 12] = joints_at_mcd["ankle_r"][:, 0]  # ankle_r X
-        gt_global[:, 13] = half_hw_r  # fixed ankle_r Y
-        gt_global[:, 14] = joints_at_mcd["ankle_r"][:, 2]  # ankle_r Z
-        gt_global[:, 15] = joints_at_mcd["ankle_l"][:, 0]  # ankle_l X
-        gt_global[:, 16] = half_hw_l  # fixed ankle_l Y
-        gt_global[:, 17] = joints_at_mcd["ankle_l"][:, 2]  # ankle_l Z
-
-        return gt_global
-    except Exception as e:
-        print(
-            f"    [WARN Ground Truth] Error computing the global GT for {Path(mcd_path).name}: {e}"
-        )
-        return None
+    g3 = build_gt3d(mcd_path, aruco_path)["gt"]
+    return g3.reshape(len(g3), -1)
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -331,16 +240,10 @@ def resolve_window_size(cli_value, ckpt: dict, label: str) -> int:
 
 
 def check_gt_mode(ckpt: dict, label: str) -> None:
-    """The checkpoint must have been trained on the reference used for evaluation
-    (segment-length inputs and targets differ between the two references)."""
-    from models.targets3d import GT_MODE
-
-    trained = (ckpt.get("config") or {}).get("gt_mode", "sagittal")
-    if trained != GT_MODE:
-        raise SystemExit(
-            f"{label}: checkpoint trained on the {trained} reference, evaluation uses {GT_MODE} "
-            f"(set GAIT_GT_MODE={trained})"
-        )
+    """The checkpoint must have been trained on the 3D reference of the paper."""
+    trained = (ckpt.get("config") or {}).get("gt_mode")
+    if trained != "3d":
+        raise SystemExit(f"{label}: checkpoint not trained on the 3D reference of the paper (gt_mode={trained!r})")
 
 
 def load_pivot_model(ckpt_path: Path):

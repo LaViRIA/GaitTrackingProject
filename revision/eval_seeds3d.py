@@ -1,6 +1,5 @@
 """
-Per-seed evaluation of the 3D-trained networks (3D switch, Phase 4; the 3D counterpart of
-reproducibility/multiseed.sh, whose training and evaluation ran in one directory).
+Per-seed evaluation of the networks of the paper (Table 4).
 
 The 3D runs train one network per directory (revision/train_monster.sh). For each of the
 5 seed slots this script assembles runs/3d_eval/slot<k>/: a snapshot of the code plus the
@@ -8,7 +7,7 @@ checkpoints of that slot's static network, pivot classifier, TCN Lite, TTL Lite 
 Transformer (after the divergence rule of revision/common.main_runs: a diverged run is
 replaced by the next spare seed), then runs evaluate_full_neural_vs_analytical.py there
 (GAIT_GT_MODE=3d) and writes eval.log. Aggregate with
-    .venv/bin/python reproducibility/aggregate_seeds.py runs/3d_eval/slot* --diverged-above inf
+    .venv/bin/python reproducibility/aggregate_seeds.py runs/3d_eval_leg/slot* --diverged-above inf
 
 Usage: .venv/bin/python -m revision.eval_seeds3d [--jobs 2]
 """
@@ -20,7 +19,10 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
-from revision.common import GT_MODE, MAIN_SEEDS, MAIN_TAG, ROOT, main_runs
+import numpy as np
+
+from revision.common import (DIVERGED_FACTOR, GT_MODE, MAIN_SEEDS, MAIN_TAG, ROOT, SPARE_SEEDS, best_val,
+                             main_runs, run_dir)
 
 NET_DIRS = {"static": "static_pivot", "pivot": "pivot_classifier", "tcn": "tcn_lite",
             "ttl": "ttl_lite", "trans": "transformer_multitask"}
@@ -35,6 +37,14 @@ def assemble(only=None):
             raise SystemExit(f"{n}: runs missing {missing}")
         per_net[n] = keep
         report[n] = {"seeds": [s for s, _ in keep], "diverged": diverged}
+        # spare seeds that were trained (used or not), with their best validation loss and whether
+        # they diverged by the same rule (3x the median of the main seeds)
+        vals = [best_val(run_dir(n, s), n) for s in MAIN_SEEDS]
+        vals = [v for v in vals if v is not None]
+        if vals:
+            med = float(np.median(vals))
+            report[n]["spares"] = {s: {"best_val": v, "diverged": v > DIVERGED_FACTOR * med}
+                                   for s in SPARE_SEEDS if (v := best_val(run_dir(n, s), n)) is not None}
     slots = []
     for k in (range(len(MAIN_SEEDS)) if only is None else [only]):
         d = OUT / f"slot{k}"

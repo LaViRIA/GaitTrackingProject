@@ -14,6 +14,7 @@ Usage: .venv/bin/python -m revision.reference_dataset
 """
 
 import json
+import os
 from multiprocessing import Pool
 
 import numpy as np
@@ -40,7 +41,7 @@ def knee_angle(h, k, a):
 
 def per_trial(args):
     subj, mcd_path, aruco_path = args
-    out = {"subject": subj, "trial": mcd_path}
+    out = {"subject": subj, "trial": os.path.relpath(mcd_path, ROOT)}  # machine-independent path
     # raw aruco (all timestamps incl. empty cells)
     import csv
     with open(aruco_path) as f:
@@ -93,13 +94,6 @@ def per_trial(args):
     for name, L in (("femur_near", fem), ("tibia_near", tib_n), ("tibia_far", tib_f)):
         out[f"{name}_mean"] = L.mean()
         out[f"{name}_sd"] = L.std()
-        Lxz_fn = None
-    # sagittal-plane (X,Z) only lengths, as used by the evaluation (Y is fixed there)
-    def lxz(a, b):
-        return np.linalg.norm((U[a] - U[b])[:, [0, 2]], axis=1)
-    out["femur_near_xz_sd"] = lxz("hip_position", f"{s}_knee_position").std()
-    out["tibia_near_xz_sd"] = lxz(f"{s}_knee_position", f"{s}_ankle_position").std()
-    out["tibia_far_xz_sd"] = lxz(f"{o}_knee_position", f"{o}_ankle_position").std()
     # high-frequency noise per axis (residual above 6 Hz), pooled over markers
     R = np.concatenate([hp_resid(U[mk], fs) for mk in MARKERS])
     out["hf_sd_x"], out["hf_sd_y"], out["hf_sd_z"] = R.std(0)
@@ -141,6 +135,15 @@ def per_trial(args):
     except Exception as e:  # pragma: no cover
         out["sync_lag_ms"] = np.nan
         out["sync_err"] = str(e)
+    # accelerometer saturation: samples in which any accelerometer axis of any node is at the int16
+    # full scale of the MPU-6050 (|raw| >= 32767)
+    with open(mcd_path) as f:
+        lines = f.read().splitlines()[2:]
+    acc = [c.split(";") for c in lines]
+    acc = [r for r in acc if len(r) >= 12]
+    sat = [any(abs(int(v)) >= 32767 for k in (2, 5, 8, 11) for v in r[k].split(",")) for r in acc]
+    out["acc_samples"] = len(sat)
+    out["acc_saturated_samples"] = int(np.sum(sat))
     out["height"] = meas.get("height")
     out["age"] = meas.get("age")
     out["femur_anthro"] = meas.get("femur_length")
@@ -172,6 +175,10 @@ def main():
     hts = [subj[s]['height'] for s in subj if subj[s]['height']]
     ages = [subj[s]['age'] for s in subj if subj[s]['age']]
     md.append(f"- Participants: height {ms(hts)} m; age {ms(ages,1)} years; anthropometric femur {ms([subj[s]['femur_anthro'] for s in subj],3)} m, tibia {ms([subj[s]['tibia_anthro'] for s in subj],3)} m, hip width {ms([subj[s]['hip_width'] for s in subj],3)} m.")
+    test = {str(x) for x in json.loads((ROOT / "data_split.json").read_text())["test_subjects"]}
+    for lab, rs in (("all trials", R), ("test trials", [r for r in R if r["subject"] in test])):
+        n, k = sum(r["acc_samples"] for r in rs), sum(r["acc_saturated_samples"] for r in rs)
+        md.append(f"- Accelerometer saturation ({lab}): {k} of {n} samples ({100 * k / n:.3f} %) have an axis at full scale.")
     md.append("\n## Marker detection\n")
     rows = []
     for mk in MARKERS:
@@ -180,14 +187,13 @@ def main():
     md.append(fmt_table(rows, list(rows[0].keys())))
     md.append(f"\nFrames with all five markers detected: {ms(g('frames_all_markers'),3,100)} %. Missing detections are linearly interpolated onto the IMU timestamps within the time span covered by all markers (evaluate_full_neural_vs_analytical.get_ground_truth_global_trajectory).")
     md.append("\n## Uncertainty proxies of the optical reference\n")
-    md.append(f"- Within-trial SD of the 3D femur length (camera-side hip–knee): {ms(g('femur_near_sd'),1,100)} cm (mean length {ms(g('femur_near_mean'),3)} m).")
-    md.append(f"- Within-trial SD of the 3D tibia length: near leg {ms(g('tibia_near_sd'),1,100)} cm; far leg {ms(g('tibia_far_sd'),1,100)} cm.")
-    md.append(f"- Same, sagittal (X–Z) lengths only, as used by the evaluation: femur {ms(g('femur_near_xz_sd'),1,100)} cm; tibia near {ms(g('tibia_near_xz_sd'),1,100)} cm; tibia far {ms(g('tibia_far_xz_sd'),1,100)} cm.")
+    md.append(f"- Within-trial SD of the 3D hip–knee marker distance (camera side): {ms(g('femur_near_sd'),1,100)} cm (mean length {ms(g('femur_near_mean'),3)} m).")
+    md.append(f"- Within-trial SD of the 3D knee–ankle marker distance: near leg {ms(g('tibia_near_sd'),1,100)} cm; far leg {ms(g('tibia_far_sd'),1,100)} cm.")
     md.append(f"- High-frequency noise (residual above 6 Hz) per axis: X {ms(g('hf_sd_x'),2,100)} cm, Y (depth) {ms(g('hf_sd_y'),2,100)} cm, Z {ms(g('hf_sd_z'),2,100)} cm.")
-    md.append(f"- Total SD of the depth (Y) coordinate of a marker within a trial: {ms(g('y_sd'),1,100)} cm (the evaluation replaces Y by fixed lateral planes).")
+    md.append(f"- Total SD of the depth (Y) coordinate of a marker within a trial: {ms(g('y_sd'),1,100)} cm.")
     if g("rest_sd"):
         md.append(f"- Marker jitter during the initial standing rest: {ms(g('rest_sd'),2,100)} cm (SD per axis, averaged).")
-    md.append("\nA rigid segment has constant length, so the length SD bounds the combined error of two markers plus skin motion. Under independent errors the per-marker sagittal uncertainty is about SD/√2.")
+    md.append("\nA rigid segment has constant length, so the length SD bounds the combined error of two markers plus skin motion. Under independent errors the per-marker uncertainty is about SD/√2.")
     md.append("\n## IMU–camera synchronisation check\n")
     lag = np.array(g("sync_lag_ms"), float)
     md.append(f"Lag that maximises the correlation between the optical knee angle and the IMU-only analytical knee angle (near leg, ±300 ms search): {ms(lag,1)} ms; median {np.nanmedian(lag):.0f} ms; |lag| ≤ 30 ms in {np.mean(np.abs(lag)<=30)*100:.0f} % of trials; peak correlation {ms(g('sync_peak_r'),2)}.")

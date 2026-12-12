@@ -1,16 +1,13 @@
 """
 Shared full-3D training targets and augmentation for the networks (revision, 3D switch).
 
-GT_MODE (env GAIT_GT_MODE, alias TCN_GT_MODE; default "3d") selects the reference:
-  * "3d": joint centres from the ArUco marker poses (revision/gt3d.py);
-  * "sagittal": the reference of the first submission (both hips at the single hip
-    marker's X/Z, every joint on a fixed lateral plane at +-hip_width/2), kept to
-    reproduce the original results (manuscript appendix).
+GT_MODE (env GAIT_GT_MODE, alias TCN_GT_MODE): the reference, always "3d": joint centres
+from the ArUco marker poses (revision/gt3d.py). It is stored in each checkpoint.
 
 ROT_AUG_DEG (env GAIT_ROT_AUG_DEG, alias TCN_ROT_AUG_DEG; default 0): simulated
 sensor misplacement during training (random-axis rotation per window and sensor).
 
-LEG_SCALE (env GAIT_LEG_SCALE; default 1 in 3D mode, 0 in sagittal mode): leg-length-
+LEG_SCALE (env GAIT_LEG_SCALE; default 1): leg-length-
 normalised pose targets. The pose head of TCN Lite, TTL Lite and the Transformer then
 predicts the pelvis-relative pose in units of the subject's leg length (femur + tibia,
 from the anthropometric inputs), and the output is multiplied back to metres
@@ -32,14 +29,15 @@ def _env(name, alias, default):
 
 
 GT_MODE = _env("GAIT_GT_MODE", "TCN_GT_MODE", "3d")
-if GT_MODE not in ("3d", "sagittal"):
-    raise ValueError(f"GAIT_GT_MODE must be '3d' or 'sagittal', got {GT_MODE!r}")
+if GT_MODE != "3d":
+    # The sagittal-plane reference of an earlier draft is not part of the paper and is no longer supported.
+    raise ValueError(f"GAIT_GT_MODE must be '3d' (the 3D reference of the paper), got {GT_MODE!r}")
 ROT_AUG_DEG = float(_env("GAIT_ROT_AUG_DEG", "TCN_ROT_AUG_DEG", "0"))
 # Hip-joint-centre separation of the analytical pipeline = K_HIP * tape hip width (median
 # s / hip_width over the 80 training trials of the 3D reference, revision/gt3d.py).
 K_HIP = 0.546
 N_IMU = 4
-LEG_SCALE = float(_env("GAIT_LEG_SCALE", "GAIT_LEG_SCALE", "1" if GT_MODE == "3d" else "0"))
+LEG_SCALE = float(_env("GAIT_LEG_SCALE", "GAIT_LEG_SCALE", "1"))
 L_REF = 0.8  # m, fixed reference leg length (keeps the head output near its usual scale)
 BONE_NORM = 0.45  # anthropometric inputs are femur / BONE_NORM, tibia / BONE_NORM (columns -4, -3 of x)
 

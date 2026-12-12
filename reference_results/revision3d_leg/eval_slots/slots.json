@@ -7,7 +7,8 @@
    3,
    4
   ],
-  "diverged": []
+  "diverged": [],
+  "spares": {}
  },
  "pivot": {
   "seeds": [
@@ -17,7 +18,8 @@
    3,
    4
   ],
-  "diverged": []
+  "diverged": [],
+  "spares": {}
  },
  "tcn": {
   "seeds": [
@@ -27,7 +29,8 @@
    3,
    4
   ],
-  "diverged": []
+  "diverged": [],
+  "spares": {}
  },
  "ttl": {
   "seeds": [
@@ -37,7 +40,8 @@
    3,
    4
   ],
-  "diverged": []
+  "diverged": [],
+  "spares": {}
  },
  "trans": {
   "seeds": [
@@ -52,6 +56,20 @@
     3,
     0.255334
    ]
-  ]
+  ],
+  "spares": {
+   "5": {
+    "best_val": 0.006543,
+    "diverged": false
+   },
+   "6": {
+    "best_val": 0.009008,
+    "diverged": false
+   },
+   "7": {
+    "best_val": 0.334948,
+    "diverged": true
+   }
+  }
  }
 }

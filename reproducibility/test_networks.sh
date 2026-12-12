@@ -7,9 +7,11 @@
 #              TCN Lite, TTL Lite, Transformer; divergence rule applied), then aggregated over seeds
 #              -> runs/3d_eval_leg/slot*/eval.log, runs/revision3d_leg/aggregate3d.json      ~5 min
 #   ablations  Table S2 (revision/ablation4.py)                 -> runs/revision3d_leg/ablation4.md
-#   transpose  Table 6: variant selected on the validation subjects, then the test subjects, with the
-#              fused translation and with the velocity network only
-#              -> runs/revision3d_leg/transpose_{val,test,test_ve}.md
+#   transpose  Table 6 and Section 4.2: variant selected on the validation subjects (fused translation),
+#              each translation branch alone on the validation subjects, then the test subjects with the
+#              fused translation and with the velocity network only. Without the full-width runs (not
+#              released), only the quarter-width rows are computed.
+#              -> runs/revision3d_leg/transpose_{val,val_foot,val_ve,test,test_ve}.md
 #   pilot      augmentation pilot of Section S2                -> runs/revision3d/pilot3d.json
 # (The architecture search is scored by reproducibility/arch_search.sh.)
 #
@@ -44,6 +46,8 @@ for g in $GROUPS_; do
       if [ "$n" -lt 5 ]; then stamp "skip transpose: $n of 5 quarter-width runs found"; continue; fi
       stamp "Table 6: TransPose-style network"
       "$PYTHON" -m revision.eval_transpose val
+      TP_FUSION=foot "$PYTHON" -m revision.eval_transpose val
+      TP_FUSION=ve "$PYTHON" -m revision.eval_transpose val
       "$PYTHON" -m revision.eval_transpose test
       TP_FUSION=ve "$PYTHON" -m revision.eval_transpose test ;;
     pilot)

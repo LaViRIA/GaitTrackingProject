@@ -14,7 +14,7 @@ DATASET="$(cd "$DATASET" && pwd)"
 export DATASET PYTHON
 [ -x "$PYTHON" ] || { echo "Python not found at $PYTHON (run reproducibility/setup_env.sh or set PYTHON)" >&2; exit 1; }
 
-# Copy the repository (code, data_split.json, committed checkpoints) into $1 so that
+# Copy the package (code and data_split.json) into $1 so that
 # training/evaluation, which write to ./nn-results, never touch the working tree.
 snapshot_repo() {
     local dest="$1"
@@ -55,6 +55,7 @@ snapshot_seed2_3d() {
     done
     snapshot_repo "$dest"
     for f in "${!RUN[@]}"; do
+        mkdir -p "$dest/nn-results/$(dirname "$f")"
         cp "$REPO/runs/3d/${RUN[$f]}/nn-results/$f" "$dest/nn-results/$f"
         ns="$REPO/runs/3d/${RUN[$f]}/nn-results/$(dirname "$f")/norm_stats.json"
         [ -f "$ns" ] && cp "$ns" "$dest/nn-results/$(dirname "$f")/norm_stats.json"

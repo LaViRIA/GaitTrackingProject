@@ -4,13 +4,16 @@ Score the TransPose-style runs against TCN Lite with the metrics of the paper.
 Run from the code repository root:
   GAIT_GT_MODE=3d GAIT_MAIN_TAG=leg .venv/bin/python -m revision.eval_transpose [val|test]
   TP_FUSION=ve ...   velocity network (Trans-B2) only, without the supporting-foot branch
+  TP_FUSION=foot ... supporting-foot branch (Trans-B1) only, without the velocity network
 
 val : both variants on the 5 validation subjects -> the variant is selected here
       (lowest mean validation MPJPE; within 1 SE, the one with fewer parameters).
 test: the selected variant (and, for information, the other one) on the 20 test trials,
       next to the 5 main TCN Lite runs on the same trials (Welch and seed-paired t-tests).
 Runs: runs/3d/transpose/<variant>_aug15_s<seed>/ (revision/run_transpose.sh).
-Writes runs/revision3d_leg/transpose_<split>.json and .md.
+Writes runs/revision3d_leg/transpose_<split>[_ve|_foot].json and .md. Section 4.2 uses
+transpose_val_foot and transpose_val_ve (validation: each translation branch alone),
+transpose_test (fused translation, Table 6) and transpose_test_ve (velocity network only).
 """
 import json
 import os
@@ -103,8 +106,12 @@ def main(split):
     # TransPose translation drifted; the default is the fused translation of TransPose.
     fusion = os.environ.get("TP_FUSION", "fused")
     if fusion == "ve":
-        TP.S_LO, TP.S_HI = 2.0, 3.0
-    split = split + ("_ve" if fusion == "ve" else "")
+        TP.S_LO, TP.S_HI = 2.0, 3.0  # contact weight w = 0: velocity network only
+    elif fusion == "foot":
+        TP.S_LO, TP.S_HI = -2.0, -1.0  # contact weight w = 1: supporting foot only
+    elif fusion != "fused":
+        raise SystemExit(f"TP_FUSION must be fused, ve or foot, got {fusion!r}")
+    split = split + ("" if fusion == "fused" else f"_{fusion}")
     # the TransPose runs go through the "ttl" slot of build_trials with the TCN predictor
     C.LOADERS["ttl"] = load_tp
     C.PREDICT["ttl"] = C.PREDICT["tcn"]
@@ -139,7 +146,9 @@ def main(split):
           "P95-trimmed global and pelvis-relative MPJPE (cm), mean ± SD over seeds; ATE: mean pelvis "
           "position error; END: pelvis error at the last frame (cm).\n",
           "| model | params | seeds (diverged) | MPJPE | Rel. MPJPE | ATE | END |", "|---|---|---|---|---|---|---|"]
-    rows = [("TCN Lite (paper)", 14549, f"{tcn_seeds}", summ(res["tcn"]))]
+    n_tcn = C.load_tcn(C.run_dir("tcn", tcn_seeds[0]) / C.NET_CKPT["tcn"])[0]
+    n_tcn = sum(p.numel() for p in n_tcn.parameters() if p.requires_grad)
+    rows = [("TCN Lite (paper)", n_tcn, f"{tcn_seeds}", summ(res["tcn"]))]
     for v in VARIANTS:
         if res[v]["seeds"]:
             rows.append((f"TransPose-style, {LABEL[v]}", params[v],
@@ -148,7 +157,10 @@ def main(split):
         md.append(f"| {name} | {p:,} | {sd} | " + " | ".join(
             f"{100 * s[k][0]:.2f} ± {100 * s[k][1]:.2f}" for k in ("MPJPE", "RelMPJPE", "ATE", "END")) + " |")
 
-    if split.startswith("val"):
+    if split.startswith("val") and fusion != "fused":
+        md.append("\nValidation scores of one translation branch alone (Section 4.2); the variant is selected "
+                  "with the fused translation (transpose_val).")
+    elif split.startswith("val"):
         sel = {}
         for v in VARIANTS:
             x = np.array([r["MPJPE"] for r in res[v]["seeds"].values()])

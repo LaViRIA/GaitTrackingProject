@@ -208,7 +208,7 @@ def prepare_pivot_capture(mcd_path: str, aruco_path: str) -> dict | None:
         # 1.0 if the right foot is the pivot, 0.0 if it is the left one
         pivot_is_right = (score_r < score_l).astype(np.float32)
         # Full-3D reference (default): same score on the 3D ankle joint centres
-        # (models/targets3d.py; GAIT_GT_MODE=sagittal keeps the marker-based label).
+        # (models/targets3d.py).
         if GT_MODE == "3d":
             from revision.gt3d import build_gt3d
 

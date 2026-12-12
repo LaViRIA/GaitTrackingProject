@@ -996,9 +996,10 @@ def detect_stride_lengths(
     return np.array(stride_lengths), np.array(stride_times)
 
 
-# Selected configuration of the analytical pipeline (Table 3), per reference mode
-# (GAIT_GT_MODE, models/targets3d.py). "sagittal": the first submission, tuned against
-# the sagittal-plane reference. "3d": re-tuned on the full-3D reference over the 80
+# Configuration of the analytical pipeline. "sagittal": the configuration of the first
+# submission, tuned against its sagittal-plane reference; it is only the starting point of
+# the tuning of Table 3 (revision/tune3d.py). "3d": the selected configuration of Table 3,
+# tuned on the 3D reference over the 80
 # training trials (revision/tune3d.py, coordinate descent; only the Madgwick gain changes
 # the training error by more than 0.5 mm). Every evaluation script reads it from here.
 ANALYTICAL_CFG = {
@@ -1096,15 +1097,14 @@ def process_files(
         or mcd_data["measures"]["hip_width"] <= 0.05
     ):
         mcd_data["measures"]["hip_width"] = 0.25
-    # Full-3D reference (GAIT_GT_MODE=3d, default): 3D segment lengths of the reference
-    # joint centres and hip-joint-centre separation K_HIP * tape hip width (3D switch).
-    from models.targets3d import GT_MODE, K_HIP, lengths3d
+    # 3D reference: 3D segment lengths of the reference joint centres and hip-joint-centre
+    # separation K_HIP * tape hip width (Section 3.4).
+    from models.targets3d import K_HIP, lengths3d
 
-    if GT_MODE == "3d":
-        fl3, tl3 = lengths3d(files[0], files[1])
-        mcd_data["measures"]["femur_length"] = fl3
-        mcd_data["measures"]["tibia_length"] = tl3
-        mcd_data["measures"]["hip_width"] = K_HIP * mcd_data["measures"]["hip_width"]
+    fl3, tl3 = lengths3d(files[0], files[1])
+    mcd_data["measures"]["femur_length"] = fl3
+    mcd_data["measures"]["tibia_length"] = tl3
+    mcd_data["measures"]["hip_width"] = K_HIP * mcd_data["measures"]["hip_width"]
 
     # Reconstruct the skeleton from the inertial-sensor data.
     reconstruction = mcd_reconstruction(

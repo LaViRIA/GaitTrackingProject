@@ -11,12 +11,8 @@ set -euo pipefail
 export GAIT_GT_MODE="${GAIT_GT_MODE:-3d}"
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 out="$RUNS_DIR/timing"; mkdir -p "$out"
-if [ "$GAIT_GT_MODE" = "3d" ]; then
-    snapshot_seed2_3d "$RUNS_DIR/timing_snapshot"
-    cd "$RUNS_DIR/timing_snapshot"
-else
-    cd "$REPO"   # checkpoints in nn-results/
-fi
+snapshot_seed2_3d "$RUNS_DIR/timing_snapshot"
+cd "$RUNS_DIR/timing_snapshot"
 for r in 1 2; do
     f="$out/timing_$(hostname -s)_run$r"
     echo "[$(date +%T)] timing run $r -> $f.json"

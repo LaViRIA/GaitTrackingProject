@@ -79,7 +79,7 @@ Near-camera vs far leg (direction R → right leg faces the camera, per dataset 
 | TCN Lite (released) | 0.0978 | 0.0716–0.1456 | -13.3 to +38.5 % | 0.8864 |
 | Transformer (released) | 0.0852 | 0.0688–0.1171 | +7.7 to +36.7 % | 0.9948 |
 
-With only five test subjects the subject-level CIs are wide; they quantify the between-subject generalisation uncertainty that the 15-run SD of Table 3 does not capture.
+With only five test subjects the subject-level CIs are wide; they quantify the between-subject generalisation uncertainty that the SD over five runs of Table 4 does not capture.
 
 ## B. Error by gait phase and drift
 

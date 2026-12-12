@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Retrain all the networks of the paper with the configuration documented in
-# docs/REPRODUCIBILITY.md (same seed and same subject split).
+# Train the networks of one run in the current directory (same seed and same subject split).
+# Called by revision/train_monster.sh and revision/run_transpose.sh, which set the settings of the
+# paper (GAIT_GT_MODE=3d, GAIT_ROT_AUG_DEG=15, GAIT_LEG_SCALE=1); to reproduce the paper's networks,
+# use reproducibility/train_networks.sh rather than calling this script directly.
 #
 # Usage (from the repository root):
 #   ./train_all.sh                 # train the 5 networks in order

@@ -2,12 +2,11 @@
 """Aggregate evaluate_full_neural_vs_analytical.py logs over several training seeds.
 
 Usage (from the repository root):
-    .venv/bin/python reproducibility/aggregate_seeds.py runs/seed_* \
-        [--committed runs/committed/eval.log] [--diverged-above 0.5] [--json runs/aggregate.json]
+    .venv/bin/python reproducibility/aggregate_seeds.py runs/3d_eval_leg/slot* \
+        [--diverged-above 0.5] [--json runs/aggregate.json]
 
-Each run directory must contain eval.log and nn-results/<net>/checkpoints/*.pt
-(as produced by reproducibility/multiseed.sh). Directories from several machines
-can be passed together to pool them; they must have distinct names.
+Each run directory must contain eval.log (as produced by revision/eval_seeds3d.py in
+runs/3d_eval_leg/slot<k>/).
 
 A network whose global MPJPE exceeds --diverged-above metres in a run is treated as a
 diverged training run: it is listed, and excluded from that network's mean/SD and from
@@ -56,7 +55,6 @@ def ckpt_epochs(d):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("dirs", nargs="+")
-    ap.add_argument("--committed")
     ap.add_argument("--json")
     ap.add_argument("--diverged-above", type=float, default=0.5,
                     help="global MPJPE (m) above which a network's run counts as diverged (default 0.5)")
@@ -91,12 +89,10 @@ def main():
     def kept(m):
         return [s for s in seeds if s not in diverged.get(m, [])]
 
-    committed = parse_log(a.committed) if a.committed else None
     summary = {}
     for blk in BLOCKS:
         print(f"== {blk} (m) ==")
         hdr = f"{'method':<12} " + " ".join(f"{s[-9:]:>9} " for s in seeds) + f" {'n':>3} {'mean':>8} {'SD':>7} {'min':>7} {'max':>7}"
-        if committed: hdr += f" {'committed':>9}"
         print(hdr)
         summary[blk] = {}
         for m in METHODS:
@@ -107,7 +103,6 @@ def main():
                                "mean": v.mean(), "sd": sd, "min": v.min(), "max": v.max()}
             line = f"{m:<12} " + " ".join(f"{x:9.4f}" + ("*" if s in diverged.get(m, []) else " ") for x, s in zip(allv, seeds)) \
                 + f" {len(v):3d} {v.mean():8.4f} {sd:7.4f} {v.min():7.4f} {v.max():7.4f}"
-            if committed: line += f" {committed[blk][m]:9.4f}"
             print(line)
         print()
     if any(diverged.values()):

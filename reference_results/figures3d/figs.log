@@ -1,0 +1,51 @@
+================================================================================
+  ERROR FIGURE GENERATOR FOR THE MANUSCRIPT (v2_manuscript)
+  MDPI Sensors format
+================================================================================
+Loading test set for subjects: ['24', '18', '14', '21', '15']
+Executing Analytical Pipeline on 20 test files...
+Loading TCN Lite model...
+  TCN Lite: inference window = 25
+  Loading PivotNet with hidden layers: [16, 8, 8]
+  Loading PoseNet with hidden layers: [64, 64, 32]
+  Cached evaluation data to: v2_manuscript/figures/eval_cache.pkl
+
+Generating the publication figures...
+  Saved Figure 3: v2_manuscript/figures/fig2_temporal_error_comparison_en.png
+  Saved Figure 4: v2_manuscript/figures/fig3_statistical_error_distribution_en.png
+  Section 4.4, pelvis of the median trial S18_mcd-3:
+    TCN Lite    Pearson r vs GT: X 0.9998, Y 0.76, Z 0.30; max |lateral offset| 7.2 cm; mean vertical offset -3.3 cm
+    Analytical  Pearson r vs GT: X 0.9994, Y 0.53, Z 0.33; max |lateral offset| 14.6 cm; mean vertical offset -2.2 cm
+  Saved Figure 5: v2_manuscript/figures/fig4_trajectory_and_drift_analysis_en.png
+  Figure 6a, right knee of the median trial S18_mcd-3: r (TCN Lite vs GT, first 200 samples) = 0.970
+  Saved Figure 6: v2_manuscript/figures/fig5_biomechanical_agreement_en.png
+  Saved Figure 2: v2_manuscript/figures/fig6_3d_joint_trajectories_en.png
+
+======================================================================
+  BIOMECHANICAL METRICS (Section 4.5) — held-out test set
+     20 trials | 5 subjects | global 3D frame
+======================================================================
+  Right-knee swing-phase flexion peak:
+    GT (ArUco):        60.006 ± 13.080 °
+    TCN Lite:          44.533 ± 5.271 °
+    Analytical:        60.193 ± 6.362 °
+    Waveform corr r (TCN vs GT): 0.790 ± 0.235
+  Stride length (m) [consecutive same-foot strikes, rel error = 7.16%]:
+    GT (ArUco):        1.082 ± 0.175 (N=55)
+    TCN Lite:          1.005 ± 0.100 (N=40)
+  Cadence (steps/min) [from fundamental stride duration]:
+    GT (ArUco):        95.357 ± 12.810
+    TCN Lite:          89.043 ± 16.379
+    Analytical:        99.846 ± 13.811
+  Pelvic translational velocity (m/s):
+    Instantaneous (1s trim): GT=0.892 ± 0.148, TCN=0.747 ± 0.113, Ana=0.767 ± 0.169
+    Forward net speed (ΔX/Δt): GT=0.692 ± 0.120, TCN=0.668 ± 0.104, Ana=0.665 ± 0.135
+  Bland-Altman, forward axis X (all joints):
+    Bias:              -3.38 cm
+    95% LoA:           [-20.33, +13.57] cm
+======================================================================
+
+================================================================================
+  All figures generated successfully in: v2_manuscript/figures
+================================================================================
+wrote runs/figures3d/v2_manuscript/figures/fig8_architecture_search_2x2.png

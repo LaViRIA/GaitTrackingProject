@@ -1,10 +1,7 @@
 """
-Full-3D optical reference from the ArUco marker poses (revision).
+3D optical reference of the paper from the ArUco marker poses (Section 3.2, Supplementary Section S6).
 
-The reference used in the manuscript is sagittal-plane: both hips take the X and Z
-of the single camera-side hip marker, and every joint is placed on a fixed lateral
-plane at +-hip_width/2 (evaluate_full_neural_vs_analytical.get_ground_truth_global_trajectory).
-The ArUco files, however, give the full pose (position + orientation quaternion,
+The ArUco files give the full pose (position + orientation quaternion,
 w-x-y-z) of every detected marker in a gravity-aligned frame (X walking direction,
 Y depth away from the camera, Z up). Here the six joint centres are built in 3D:
 
@@ -68,11 +65,9 @@ def _normal(quats):
 
 
 def build_gt3d(mcd_path, aruco_path, d_knee=D_KNEE, d_ankle=D_ANKLE, d_hip=D_HIP,
-               filter_hz=FILTER_HZ, hip_sep=None, flat=False):
+               filter_hz=FILTER_HZ, hip_sep=None):
     """Returns dict(gt (n,6,3), observed (n,6) bool, valid_time_mask (N,), hip_sep, ...)
-    on the same IMU timestamps as the manuscript's reference.
-
-    flat=True reproduces the manuscript's sagittal reference (for regression checks).
+    on the IMU timestamps covered by all five markers.
     """
     mcd = pa.read_mcd_file(mcd_path, cutoff_freq=None)
     direction = mcd["measures"]["direction"]
@@ -92,8 +87,7 @@ def build_gt3d(mcd_path, aruco_path, d_knee=D_KNEE, d_ankle=D_ANKLE, d_hip=D_HIP
         tt = ad[f"{mk}_position"]["time"].astype(float)
         p = ad[f"{mk}_position"]["data"]
         xz = interp1d(tt, p, axis=0, kind="linear")(ti)  # as in the manuscript's reference
-        if not flat:
-            xz[:, 1] = _smooth_on_grid(tt, p[:, 1], ti, filter_hz)
+        xz[:, 1] = _smooth_on_grid(tt, p[:, 1], ti, filter_hz)
         pos[key] = xz
         to = ad[f"{mk}_orientation"]["time"].astype(float)
         nv = _normal(ad[f"{mk}_orientation"]["data"])
@@ -107,17 +101,6 @@ def build_gt3d(mcd_path, aruco_path, d_knee=D_KNEE, d_ankle=D_ANKLE, d_hip=D_HIP
     near = "l" if direction == "L" else "r"
     far = "r" if near == "l" else "l"
     gt = np.zeros((n, 6, 3))
-    if flat:
-        side = {"r": (+1.0 if direction == "L" else -1.0) * hw / 2, "l": -(+1.0 if direction == "L" else -1.0) * hw / 2}
-        hip = pos["hip"].copy()
-        for s in ("r", "l"):
-            gt[:, JOINTS.index(f"hip_{s}")] = np.c_[hip[:, 0], np.full(n, side[s]), hip[:, 2]]
-            for seg in ("knee", "ankle"):
-                p = pos[f"{seg}_{s}"]
-                gt[:, JOINTS.index(f"{seg}_{s}")] = np.c_[p[:, 0], np.full(n, side[s]), p[:, 2]]
-        return {"gt": gt, "observed": np.ones((n, 6), bool), "valid_time_mask": vmask, "hip_sep": hw,
-                "direction": direction, "hip_width": hw}
-
     for s in ("r", "l"):
         gt[:, JOINTS.index(f"knee_{s}")] = pos[f"knee_{s}"] - nrm[f"knee_{s}"] * d_knee
         gt[:, JOINTS.index(f"ankle_{s}")] = pos[f"ankle_{s}"] - nrm[f"ankle_{s}"] * d_ankle
@@ -149,45 +132,3 @@ def build_gt3d(mcd_path, aruco_path, d_knee=D_KNEE, d_ankle=D_ANKLE, d_hip=D_HIP
         observed[:, JOINTS.index(f"ankle_{s}")] = obs[f"ankle_{s}"]
     return {"gt": gt, "observed": observed, "valid_time_mask": vmask, "hip_sep": hip_sep,
             "direction": direction, "hip_width": hw, "femur_near": float(femur_near), "near": near, "d_hip": d_hip}
-
-
-def _self_check():
-    import json
-    from revision.common import OUT, test_files
-    import evaluate_full_neural_vs_analytical as ev
-    import models.nn_static_pivot as nsp
-
-    rows = []
-    for subset in ("train_subjects", "test_subjects"):
-        for subj, mcd_path, aruco_path in test_files(subset=subset):
-            r = build_gt3d(mcd_path, aruco_path)
-            f = build_gt3d(mcd_path, aruco_path, flat=True)
-            row = {"id": f"S{subj}_{mcd_path.split('/')[-1]}", "subset": subset, "hip_sep": r["hip_sep"],
-                   "hip_width": r["hip_width"], "d_hip": r["d_hip"]}
-            if subset == "test_subjects":
-                cap = nsp.prepare_static_capture(mcd_path, aruco_path)
-                ref = ev.get_ground_truth_global_trajectory(mcd_path, aruco_path, cap).reshape(-1, 6, 3)
-                row["flat_vs_manuscript_max_mm"] = float(np.abs(ref - f["gt"]).max() * 1000)
-            g, o = r["gt"], r["observed"]
-            for s in ("r", "l"):
-                side = "near" if s == r["near"] else "far"
-                for name, a, b in (("femur", f"hip_{s}", f"knee_{s}"), ("tibia", f"knee_{s}", f"ankle_{s}")):
-                    ia, ib = JOINTS.index(a), JOINTS.index(b)
-                    m = o[:, ia] & o[:, ib]
-                    if m.sum() > 10:
-                        L = np.linalg.norm(g[m, ia] - g[m, ib], axis=1)
-                        row[f"{name}_{side}_mean"] = float(L.mean())
-                        row[f"{name}_{side}_sd"] = float(L.std())
-            pel = g[:, :2].mean(1)
-            row["pelvis_lateral_sd_cm"] = float(pel[:, 1].std() * 100)
-            row["pelvis_lateral_range_cm"] = float(np.ptp(pel[:, 1]) * 100)
-            rows.append(row)
-    (OUT / "gt3d_check.json").write_text(json.dumps(rows, indent=1))
-    keys = [k for k in rows[0] if k not in ("id", "subset")]
-    for k in sorted({k for r in rows for k in r} - {"id", "subset"}):
-        v = np.array([r[k] for r in rows if k in r], float)
-        print(f"{k:32s} {v.mean():8.4f} ± {v.std():.4f}  [{v.min():.4f}, {v.max():.4f}]  n={len(v)}")
-
-
-if __name__ == "__main__":
-    _self_check()

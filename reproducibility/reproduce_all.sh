@@ -5,7 +5,8 @@
 #             (restore_3d_runs.sh, test_networks.sh, tables_figures.sh; Table S3 and Figure S1 from
 #             our architecture-search scores in reference_results/revision3d_leg/)
 #   retrain   retrain every network of the paper with the architectures it reports, then evaluate:
-#             train_networks.sh, ablations.sh, test_networks.sh, tables_figures.sh   GPU, ~10 h
+#             train_networks.sh, ablations.sh, cutoff_check.sh, test_networks.sh, tables_figures.sh
+#                                                                                  GPU, ~10.5 h
 #   full      as retrain, plus the architecture search of Supplementary Section S3 (arch_search.sh)  GPU, ~25-30 h
 #
 # (durations for one machine with an RTX 5070 running 6 trainings in parallel; option A on a 10-core laptop CPU)
@@ -15,7 +16,7 @@
 # Usage: reproducibility/reproduce_all.sh released|retrain|full
 set -euo pipefail
 MODE="${1:-}"
-case "$MODE" in released|retrain|full) ;; *) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;; esac
+case "$MODE" in released|retrain|full) ;; *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;; esac
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; REPO="$(dirname "$HERE")"
 cd "$REPO"
 mkdir -p runs
@@ -30,6 +31,7 @@ else
   "$HERE/train_networks.sh"
   [ "$MODE" = full ] && "$HERE/arch_search.sh" train1 score1 train2 score2
   "$HERE/ablations.sh"
+  "$HERE/cutoff_check.sh"   # input-cutoff screening (Supplementary Section S2), validation subjects
 fi
 "$HERE/test_networks.sh"
 [ "$MODE" = full ] && "$HERE/arch_search.sh" test

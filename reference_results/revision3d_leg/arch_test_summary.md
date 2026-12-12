@@ -2,8 +2,8 @@
 
 The winners were chosen on the 5 validation subjects only: 240 trainings over 3 + 2 seeds (`arch_stage1.md`, `arch_final.md`). They were then scored **once** on the 20 test trials, 5 seeds each (`arch_test_winners.md`).
 
-- **Metric.** Global and pelvis-relative MPJPE (cm, P95-trimmed), the same metric as Table 5.
-- **Current models.** These are the Table 5 runs, which they reproduce: TCN 9.74, Transformer 9.72 (seed set 42, 1, 2, 5, 4, where spare seed 5 replaces the diverged seed 3), TTL 10.27.
+- **Metric.** Global and pelvis-relative MPJPE (cm, P95-trimmed), the same metric as Table 4.
+- **Current models.** These are the Table 4 runs, which they reproduce: TCN 9.74, Transformer 9.72 (seed set 42, 1, 2, 5, 4, where spare seed 5 replaces the diverged seed 3), TTL 10.27.
 
 | Family | Winner (id) | Params | Val. MPJPE, winner / current | **Test MPJPE, winner** | **Test MPJPE, current** | Paired Δ (test) | Test Rel. MPJPE, winner / current |
 |---|---|---|---|---|---|---|---|

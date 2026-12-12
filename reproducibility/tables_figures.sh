@@ -7,15 +7,17 @@
 #   tune      Table 3 (analytical hyperparameters, tuned on the training subjects)  tune3d.md, tune3d_gain.json
 #   reference Sections 3.2 and S6 (3D segment lengths, joint-centre insets), Table S5, Section 4.8  eval3d.md
 #             and the scoring of observed frames only                                      observed.md
-#             and the dataset statistics (detection rates, synchronization, durations)  reference_dataset.md
+#             and the dataset statistics (detection rates, synchronization check, durations,
+#             accelerometer saturation of Section 4.6)                                  reference_dataset.md
 #   analyses  Table S1 sensitivity.md; Table 5, Table 7 and Sections 4.1, 4.3, 4.4 analysis_main.md;
 #             Table 8 baselines.md; Table S4 robustness.md; Section 5 subject21.md and
 #             resources.md
 #   timing    Table 2 (runs/timing/) and Section 4.2 (TransPose-style vs TCN Lite, runs/revision3d_leg/timing_transpose.txt);
 #             absolute times depend on the CPU, compare the ratios
-#   figures   Figures 2-6 (seed-2 networks) and Figure S1  -> runs/figures3d/v2_manuscript/figures/
+#   figures   Figures 2-6 (seed-2 networks) and Figure S1  -> runs/figures3d/v2_manuscript/figures/; the values
+#             of Sections 4.4 and 4.5 that the figure script prints -> runs/figures3d/figs.log
 #   index     runs/revision3d_leg/INDEX.md: every table and figure, its file here and its reference file
-# Outputs go to runs/revision3d_leg/ unless stated; reference outputs are in reference_results/revision3d_leg/.
+# Outputs go to runs/revision3d_leg/ unless stated; reference outputs are in reference_results/ (same file names).
 #
 # Cached test-trial predictions (runs/revision3d_leg/*.pkl) are deleted first so that the current
 # networks are used; KEEP=1 keeps them (for example after an interruption).
