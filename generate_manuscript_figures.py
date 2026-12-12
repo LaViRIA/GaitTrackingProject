@@ -386,8 +386,8 @@ def plot_fig2_temporal_error(trials_data):
     """
     Figure 2: error over time in the best, median, and worst trials of the analytical pipeline.
 
-    Drawn at its printed size (the text width of the MDPI template, 5.5 in), with the three panels
-    stacked, so that the fonts are printed at their nominal size.
+    Drawn at its printed size (the full page width of the MDPI template, 7.2 in), with the three
+    panels in a row, so that the fonts are printed at their nominal size.
     """
     sorted_trials = sorted(trials_data, key=lambda x: x["mean_ana"])
     best_trial = sorted_trials[0]
@@ -405,7 +405,7 @@ def plot_fig2_temporal_error(trials_data):
     xlabel = "Time (s)"
     ylabel = "Global MPJPE (m)"
 
-    fig, axes = plt.subplots(3, 1, figsize=(5.5, 6.4), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.6), sharey=True)
 
     for ax, (title, tr, panel_label) in zip(axes, cases):
         t = tr["time_s"]
@@ -420,16 +420,16 @@ def plot_fig2_temporal_error(trials_data):
 
         trial_clean = tr["trial"].replace("mcd-", "Trial ")
         ax.set_title(
-            f"({panel_label}) {title}: Subject {tr['subject']}, {trial_clean}",
-            fontsize=9.5,
+            f"({panel_label}) {title}: S{tr['subject']}, {trial_clean}",
+            fontsize=9,
             loc="left",
             pad=4,
         )
 
         delta = (tr["mean_tcn"] - tr["mean_ana"]) / tr["mean_ana"] * 100
         stat_text = (
-            f"Analytical: {tr['mean_ana']*100:.1f} cm   "
-            f"TCN Lite: {tr['mean_tcn']*100:.1f} cm   "
+            f"Analytical: {tr['mean_ana']*100:.1f} cm\n"
+            f"TCN Lite: {tr['mean_tcn']*100:.1f} cm\n"
             f"$\\Delta$ = {delta:+.1f}%"
         )
         ax.text(
@@ -437,24 +437,24 @@ def plot_fig2_temporal_error(trials_data):
             0.93,
             stat_text,
             transform=ax.transAxes,
-            fontsize=8.5,
+            fontsize=8,
             verticalalignment="top",
             bbox=dict(boxstyle="round,pad=0.3", facecolor="white", edgecolor="#cccccc", alpha=0.9),
         )
 
         ax.set_xlim(0, max(t))
         ax.set_ylim(0, 0.42)
-        ax.set_ylabel(ylabel, fontsize=9)
+        ax.set_xlabel(xlabel, fontsize=9)
         ax.tick_params(labelsize=8.5)
 
-    axes[-1].set_xlabel(xlabel, fontsize=9)
+    axes[0].set_ylabel(ylabel, fontsize=9)
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(
         handles, labels, loc="upper center", ncol=3, fontsize=8.5, frameon=False,
         bbox_to_anchor=(0.5, 1.0),
     )
 
-    fig.tight_layout(rect=(0, 0, 1, 0.965), h_pad=0.8)
+    fig.tight_layout(rect=(0, 0, 1, 0.9), w_pad=0.8)
     suffix = "_en"
     out_png = OUTPUT_DIR / f"fig2_temporal_error_comparison{suffix}.png"
     out_pdf = OUTPUT_DIR / f"fig2_temporal_error_comparison{suffix}.pdf"
@@ -472,9 +472,9 @@ def plot_fig3_statistical_distribution(
       (a) Boxplots of MPJPE by joint (Analytical vs TCN Lite).
       (b) Empirical Cumulative Distribution Function (ECDF) of global error.
     """
-    # Drawn at its printed size (text width 5.5 in), panels stacked
+    # Drawn at its printed size (full page width 7.2 in), panels in a row
     fig, (ax_box, ax_ecdf) = plt.subplots(
-        2, 1, figsize=(5.5, 6.6), gridspec_kw={"height_ratios": [1.0, 0.9]}
+        1, 2, figsize=(7.2, 3.1), gridspec_kw={"width_ratios": [1.35, 1.0]}
     )
 
     p95_tcn = float(np.percentile(all_tcn, 95))
@@ -490,12 +490,12 @@ def plot_fig3_statistical_distribution(
         "Overall",
     ]
     ylabel_box = "MPJPE (m)"
-    title_box = "(a) Per-trial error by joint (20 held-out test trials)"
+    title_box = "(a) Per-trial error by joint (20 test trials)"
     lbl_ana_box = "Analytical pipeline"
     lbl_tcn_box = "TCN Lite (proposed)"
     lbl_mean_box = "Mean"
 
-    title_ecdf = "(b) ECDF of the global error (>7,000 frames)"
+    title_ecdf = "(b) ECDF of the frame error"
     xlabel_ecdf = "Global 3D position error (m)"
     ylabel_ecdf = "$P(X \\leq x)$"
     lbl_tcn_ecdf = "TCN Lite (proposed)"
@@ -555,7 +555,7 @@ def plot_fig3_statistical_distribution(
     )
 
     ax_box.set_xticks(np.arange(7) * 2.0)
-    ax_box.set_xticklabels([n.replace(" ", "\n") for n in joint_names], fontsize=8.5)
+    ax_box.set_xticklabels([n.replace(" ", "\n") for n in joint_names], fontsize=8)
     ax_box.set_ylabel(ylabel_box, fontsize=9)
     ax_box.set_title(title_box, pad=6, fontsize=9.5, loc="left")
     ax_box.set_ylim(0, 0.32)
@@ -572,7 +572,8 @@ def plot_fig3_statistical_distribution(
         markersize=4,
         label=lbl_mean_box,
     )
-    ax_box.legend(loc="upper center", framealpha=0.9, fontsize=8, ncol=3)
+    ax_box.legend(loc="upper center", framealpha=0.9, fontsize=7.5, ncol=3, handlelength=1.5,
+                  columnspacing=1.0)
 
     # ---------------- (b) ECDF ----------------
     def compute_ecdf(arr):
@@ -606,7 +607,7 @@ def plot_fig3_statistical_distribution(
 
     ax_ecdf.text(
         p95_tcn - 0.005,
-        0.55,
+        0.40,
         p95_tcn_text,
         ha="right",
         color=COLOR_TCN,
@@ -630,7 +631,7 @@ def plot_fig3_statistical_distribution(
     ax_ecdf.tick_params(axis="both", which="major", labelsize=8.5)
     ax_ecdf.legend(loc="lower right", framealpha=0.9, fontsize=8)
 
-    fig.tight_layout(h_pad=1.0)
+    fig.tight_layout(w_pad=1.0)
     suffix = "_en"
     out_png = OUTPUT_DIR / f"fig3_statistical_error_distribution{suffix}.png"
     out_pdf = OUTPUT_DIR / f"fig3_statistical_error_distribution{suffix}.pdf"
@@ -647,8 +648,8 @@ def plot_fig4_trajectory_and_drift(trials_data):
     sorted_trials = sorted(trials_data, key=lambda x: x["mean_ana"])
     median_trial = sorted_trials[len(sorted_trials) // 2]
 
-    title_side = f"(a) Pelvis trajectory, side view ({median_trial['id']})"
-    title_top = "(b) Pelvis trajectory, top view"
+    title_side = "(a) Pelvis, side view"
+    title_top = "(b) Pelvis, top view"
     lbl_gt = "Optical reference (ArUco, 3D)"
     lbl_tcn = "TCN Lite"
     lbl_ana = "Analytical pipeline"
@@ -656,14 +657,13 @@ def plot_fig4_trajectory_and_drift(trials_data):
     lbl_start = "Start"
     lbl_end = "End"
 
-    title_drift = "(c) Pelvis drift vs. walked distance"
-    xlabel_drift = "Cumulative walked distance (m)"
+    title_drift = "(c) Pelvis drift"
+    xlabel_drift = "Walked distance (m)"
     ylabel_drift = "Pelvis ATE (m)"
     end_prefix = "End"
 
-    # Drawn at its printed size (text width 5.5 in), panels stacked; (a) and (b) share the X axis
-    fig, (ax_traj, ax_top, ax_drift) = plt.subplots(3, 1, figsize=(5.5, 7.4))
-    ax_top.sharex(ax_traj)
+    # Drawn at its printed size (full page width 7.2 in), panels in a row
+    fig, (ax_traj, ax_top, ax_drift) = plt.subplots(1, 3, figsize=(7.2, 2.9))
 
     gt_hip = median_trial["gt_hip"]
     ana_hip = median_trial["ana_hip"]
@@ -684,11 +684,11 @@ def plot_fig4_trajectory_and_drift(trials_data):
         ax.set_ylabel(ylabel, fontsize=9)
         ax.set_title(title, pad=4, fontsize=9.5, loc="left")
         ax.tick_params(labelsize=8.5)
-    ax_top.set_xlabel("Longitudinal position $X$ (m)", fontsize=9)
-    plt.setp(ax_traj.get_xticklabels(), visible=False)
+    for ax in (ax_traj, ax_top):
+        ax.set_xlabel("Longitudinal $X$ (m)", fontsize=9)
     handles, labels = ax_traj.get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=3, fontsize=8, frameon=False,
-               bbox_to_anchor=(0.5, 1.0))
+    fig.legend(handles, labels, loc="upper center", ncol=6, fontsize=7.5, frameon=False,
+               bbox_to_anchor=(0.5, 1.0), handlelength=1.8, columnspacing=1.0)
 
     # ---------------- (c) Drift (ATE) vs Walked Distance ----------------
     step_dists = np.linalg.norm(np.diff(gt_hip, axis=0), axis=1)
@@ -720,7 +720,7 @@ def plot_fig4_trajectory_and_drift(trials_data):
     ax_drift.annotate(
         f"{end_prefix}: {drift_tcn[-1]*100:.1f} cm",
         xy=(final_dist, drift_tcn[-1]),
-        xytext=(final_dist - 0.7, drift_tcn[-1] + 0.05),
+        xytext=(final_dist - 0.9, 0.003),
         arrowprops=dict(arrowstyle="->", color=COLOR_TCN, lw=1.0),
         fontweight="bold",
         color=COLOR_TCN,
@@ -729,7 +729,7 @@ def plot_fig4_trajectory_and_drift(trials_data):
     ax_drift.annotate(
         f"{end_prefix}: {drift_ana[-1]*100:.1f} cm",
         xy=(final_dist, drift_ana[-1]),
-        xytext=(final_dist - 0.7, drift_ana[-1] + 0.06),
+        xytext=(final_dist - 1.1, drift_ana[-1] + 0.06),
         arrowprops=dict(arrowstyle="->", color=COLOR_ANA, lw=1.0),
         fontweight="bold",
         color=COLOR_ANA,
@@ -742,7 +742,7 @@ def plot_fig4_trajectory_and_drift(trials_data):
     ax_drift.tick_params(labelsize=8.5)
     ax_drift.set_ylim(-0.01, max(np.max(drift_ana), np.max(drift_tcn)) * 1.35)
 
-    fig.tight_layout(rect=(0, 0, 1, 0.95), h_pad=0.4)
+    fig.tight_layout(rect=(0, 0, 1, 0.92), w_pad=0.6)
     suffix = "_en"
     out_png = OUTPUT_DIR / f"fig4_trajectory_and_drift_analysis{suffix}.png"
     out_pdf = OUTPUT_DIR / f"fig4_trajectory_and_drift_analysis{suffix}.pdf"
@@ -756,8 +756,8 @@ def plot_fig5_biomechanical_and_bland_altman(trials_data):
     """
     Figure 5: Biomechanical ROM and Bland-Altman agreement.
     """
-    # Drawn at its printed size (text width 5.5 in), panels stacked
-    fig, (ax_rom, ax_ba) = plt.subplots(2, 1, figsize=(5.5, 6.0))
+    # Drawn at its printed size (full page width 7.2 in), panels in a row
+    fig, (ax_rom, ax_ba) = plt.subplots(1, 2, figsize=(7.2, 3.0))
 
     sorted_trials = sorted(trials_data, key=lambda x: x["mean_ana"])
     tr = sorted_trials[len(sorted_trials) // 2]
@@ -766,14 +766,14 @@ def plot_fig5_biomechanical_and_bland_altman(trials_data):
     ana_v = tr["ana_v"]
     t = tr["time_s"]
 
-    title_rom = "(a) Right knee flexion/extension ($r_{{\\text{{TCN}}}} = {r:.3f}$)"
+    title_rom = "(a) Right knee flexion ($r_{{\\text{{TCN}}}} = {r:.3f}$)"
     xlabel_rom = "Time (s)"
     ylabel_rom = "Knee flexion (°)"
     lbl_gt = "Optical reference (ArUco)"
     lbl_tcn = "TCN Lite (proposed)"
     lbl_ana = "Analytical pipeline"
 
-    title_ba = "(b) Bland–Altman agreement, TCN Lite vs. ArUco, forward axis $X$"
+    title_ba = "(b) Bland–Altman, forward axis $X$"
     xlabel_ba = "Mean position $(M_1 + M_2)/2$ (m)"
     ylabel_ba = "Difference $(M_{\\text{TCN}} - M_{\\text{GT}})$ (m)"
     bias_lbl = "Bias"
@@ -819,7 +819,7 @@ def plot_fig5_biomechanical_and_bland_altman(trials_data):
     ax_rom.set_xlabel(xlabel_rom, fontsize=9)
     ax_rom.set_ylabel(ylabel_rom, fontsize=9)
     ax_rom.tick_params(labelsize=8.5)
-    ax_rom.legend(loc="upper left", framealpha=0.9, fontsize=8)
+    ax_rom.legend(loc="upper left", framealpha=0.9, fontsize=7.5)
 
     # --- (b) Bland-Altman for TCN Lite vs Ground Truth ---
     all_gt_coords = []
@@ -876,10 +876,10 @@ def plot_fig5_biomechanical_and_bland_altman(trials_data):
     ax_ba.set_xlabel(xlabel_ba, fontsize=9)
     ax_ba.set_ylabel(ylabel_ba, fontsize=9)
     ax_ba.tick_params(labelsize=8.5)
-    ax_ba.set_ylim(-0.35, 0.45)
-    ax_ba.legend(loc="upper center", framealpha=0.9, fontsize=8, ncol=3)
+    ax_ba.set_ylim(-0.35, 0.50)
+    ax_ba.legend(loc="upper right", framealpha=0.9, fontsize=7.5, ncol=1, handlelength=1.8)
 
-    fig.tight_layout(h_pad=1.0)
+    fig.tight_layout(w_pad=1.0)
     suffix = "_en"
     out_png = OUTPUT_DIR / f"fig5_biomechanical_agreement{suffix}.png"
     out_pdf = OUTPUT_DIR / f"fig5_biomechanical_agreement{suffix}.pdf"
