@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Latency benchmark of Table 2 and Section 4.5 (benchmark_timing.py): TCN Lite, TTL Lite and the
+# Latency benchmark of Table 2 and Section 4.2 (benchmark_timing.py): TCN Lite, TTL Lite and the
 # Transformer, one 25-sample window with batch size 1 on one CPU core and on the GPU if present,
 # and the analytical pipeline per frame. Uses the seed-2 networks of the paper (runs/3d/, restored with
 # reproducibility/restore_3d_runs.sh or retrained); the time does not depend on the weights.

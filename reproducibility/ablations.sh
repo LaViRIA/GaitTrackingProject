@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Trainings of the ablations of Table 8 (GPU): 27 variants of TCN Lite and the Transformer
+# Trainings of the ablations of Table S2 (GPU): 27 variants of TCN Lite and the Transformer
 # (8 loss terms each, plus design variants: no leg-length scaling, no rotation augmentation,
 # windows of 15 and 50 samples, no dilation / no self-attention / no BiLSTM), seeds 42 1 2:
 # 81 runs, ~6 h with 6 trainings in parallel on an RTX 5070.
@@ -12,6 +12,6 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 need_gpu
 cd "$REPO"
-stamp "ablation trainings (Table 8)"
+stamp "ablation trainings (Table S2)"
 revision/queue_arch.sh revision/abl_jobs_stage4.txt "${HOSTIDX:-0}" "${NHOSTS:-1}" "${LANES:-3}"
 stamp "finished ablation runs: $(count_done '*_leg_abl_*_s*')/81"

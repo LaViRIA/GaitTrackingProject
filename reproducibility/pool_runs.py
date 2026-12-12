@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Pool multi-seed runs from one or more machines: Table 1 and the per-GPU table of the paper.
+"""Pool multi-seed runs from one or more machines: the effect of the GPU model (Supplementary Section S7).
 
 Usage (from the package root):
     python reproducibility/pool_runs.py reference_results/rtx*            # the paper's 15 runs

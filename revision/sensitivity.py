@@ -1,6 +1,6 @@
 """
 One-at-a-time sensitivity of the analytical pipeline around the selected
-configuration of Table 2 (R2 #2, R4 #1), with the paper's MPJPE, on the 20
+configuration of Table 3 (R2 #2, R4 #1), with the paper's MPJPE, on the 20
 training subjects (selection set) and the 5 test subjects.
 
 Usage: .venv/bin/python -m revision.sensitivity

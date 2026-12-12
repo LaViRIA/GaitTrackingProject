@@ -1,5 +1,5 @@
 """Edge check of the 3D re-tuning (revision/tune3d.py): the selected Madgwick gain (0.01)
-lies at the lower edge of the Table 2 grid, so the sweep is extended downward with the
+lies at the lower edge of the Table 3 grid, so the sweep is extended downward with the
 other parameters at their selected values (80 training trials). Writes OUT/tune3d_gain.json."""
 import json
 

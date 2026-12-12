@@ -6,7 +6,7 @@
 #                                              (role "aux": 3D reference, no augmentation, no leg scaling,
 #                                              which they do not use; they are not tagged "leg")
 #   runs/3d/tcn_aug15_leg_<variant>_s<seed>    EARLIER TCN Lite loss ablation (role "ablation"), superseded:
-#                                              Table 8 of the paper uses the stage-4 ablation of both
+#                                              Table S2 of the paper uses the stage-4 ablation of both
 #                                              networks instead (revision/abl_jobs_stage4.txt, run with
 #                                              revision/queue_arch.sh; scored by revision/ablation4.py)
 # Usage: revision/queue_leg3d.sh main|aux|ablation [JOBS]   (restartable; finished runs are skipped)

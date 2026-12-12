@@ -996,7 +996,7 @@ def detect_stride_lengths(
     return np.array(stride_lengths), np.array(stride_times)
 
 
-# Selected configuration of the analytical pipeline (Table 2), per reference mode
+# Selected configuration of the analytical pipeline (Table 3), per reference mode
 # (GAIT_GT_MODE, models/targets3d.py). "sagittal": the first submission, tuned against
 # the sagittal-plane reference. "3d": re-tuned on the full-3D reference over the 80
 # training trials (revision/tune3d.py, coordinate descent; only the Madgwick gain changes

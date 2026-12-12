@@ -384,7 +384,7 @@ def run_pipeline_evaluation(use_cache: bool = True):
 
 def plot_fig2_temporal_error(trials_data):
     """
-    Figure 2: error over time in the best, median, and worst trials of the analytical pipeline.
+    Figure 3 of the paper: error over time in the best, median, and worst trials of the analytical pipeline.
 
     Drawn at its printed size (the full page width of the MDPI template, 7.2 in), with the three
     panels in a row, so that the fonts are printed at their nominal size.
@@ -461,14 +461,14 @@ def plot_fig2_temporal_error(trials_data):
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)
-    print(f"  Saved Figure 2: {out_png}")
+    print(f"  Saved Figure 3: {out_png}")
 
 
 def plot_fig3_statistical_distribution(
     trials_data, all_ana, all_tcn, all_static
 ):
     """
-    Figure 3: Cross-subject statistical distribution across holdout trials:
+    Figure 4 of the paper: Cross-subject statistical distribution across holdout trials:
       (a) Boxplots of MPJPE by joint (Analytical vs TCN Lite).
       (b) Empirical Cumulative Distribution Function (ECDF) of global error.
     """
@@ -638,12 +638,12 @@ def plot_fig3_statistical_distribution(
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)
-    print(f"  Saved Figure 3: {out_png}")
+    print(f"  Saved Figure 4: {out_png}")
 
 
 def plot_fig4_trajectory_and_drift(trials_data):
     """
-    Figure 4: Spatial pelvic trajectory reconstruction and drift progression over distance.
+    Figure 5 of the paper: Spatial pelvic trajectory reconstruction and drift progression over distance.
     """
     sorted_trials = sorted(trials_data, key=lambda x: x["mean_ana"])
     median_trial = sorted_trials[len(sorted_trials) // 2]
@@ -749,12 +749,12 @@ def plot_fig4_trajectory_and_drift(trials_data):
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)
-    print(f"  Saved Figure 4: {out_png}")
+    print(f"  Saved Figure 5: {out_png}")
 
 
 def plot_fig5_biomechanical_and_bland_altman(trials_data):
     """
-    Figure 5: Biomechanical ROM and Bland-Altman agreement.
+    Figure 6 of the paper: Biomechanical ROM and Bland-Altman agreement.
     """
     # Drawn at its printed size (full page width 7.2 in), panels in a row
     fig, (ax_rom, ax_ba) = plt.subplots(1, 2, figsize=(7.2, 3.0))
@@ -886,12 +886,12 @@ def plot_fig5_biomechanical_and_bland_altman(trials_data):
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)
-    print(f"  Saved Figure 5: {out_png}")
+    print(f"  Saved Figure 6: {out_png}")
 
 
 def plot_fig6_3d_joint_trajectories(trials_data, frame=None, out_dir=None):
     """
-    Figure 6: 3D joint trajectories and intermediate gait pose reconstruction.
+    Figure 2 of the paper: 3D joint trajectories and intermediate gait pose reconstruction.
       Global 3D perspective showing continuous trajectories for all 6 joints
       (Optical ArUco Ground Truth vs TCN Lite) across the walking trial,
       along with the lower-limb kinematic skeleton (pelvis, femurs, tibias)
@@ -1092,15 +1092,15 @@ def plot_fig6_3d_joint_trajectories(trials_data, frame=None, out_dir=None):
     fig.savefig(out_png, dpi=300)
     fig.savefig(out_pdf)
     plt.close(fig)
-    print(f"  Saved Figure 6: {out_png}")
+    print(f"  Saved Figure 2: {out_png}")
 
 
 def compute_biomechanical_metrics(trials_data):
     """
-    Computes and prints the biomechanical metrics reported in Section 3.3
+    Computes and prints the biomechanical metrics reported in Section 4.5
     (Biomechanical Metrics and Clinical Concordance) directly from the
     evaluated test-set trials. All values are reproducible from the same
-    global-frame joint positions used to generate Figure 5, so the numbers
+    global-frame joint positions used to generate Figure 6, so the numbers
     printed here match the manuscript exactly.
 
     Metrics computed:
@@ -1225,7 +1225,7 @@ def compute_biomechanical_metrics(trials_data):
     )
 
     print("\n" + "=" * 70)
-    print("  BIOMECHANICAL METRICS (Section 3.3) — held-out test set")
+    print("  BIOMECHANICAL METRICS (Section 4.5) — held-out test set")
     print(f"     {len(trials_data)} trials | 5 subjects | global 3D frame")
     print("=" * 70)
     print("  Right-knee swing-phase flexion peak:")
@@ -1292,7 +1292,7 @@ def main():
     plot_fig5_biomechanical_and_bland_altman(trials_data)
     plot_fig6_3d_joint_trajectories(trials_data)
 
-    # Print the Section 3.3 biomechanical metrics
+    # Print the Section 4.5 biomechanical metrics
     compute_biomechanical_metrics(trials_data)
 
     print("\n" + "=" * 80)

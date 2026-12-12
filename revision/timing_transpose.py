@@ -1,4 +1,4 @@
-"""Inference time of TCN Lite and the TransPose-style network (Section 4.5 of the paper).
+"""Inference time of TCN Lite and the TransPose-style network (Section 4.2 of the paper).
 
 One CPU thread, batch size 1, one 25-sample window of the 28 network inputs, forward pass only
 (no normalisation or data transfer), 200 warm-up calls and the median of 3000 timed calls. The

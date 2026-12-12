@@ -2,11 +2,11 @@
 # One command for a whole reproduction. Choose a mode (README, "Choosing how far to reproduce"):
 #
 #   released  evaluate the released networks of the paper: every table and figure       CPU, ~30 min
-#             (restore_3d_runs.sh, test_networks.sh, tables_figures.sh; Table A1 and Figure A1 from
+#             (restore_3d_runs.sh, test_networks.sh, tables_figures.sh; Table S3 and Figure S1 from
 #             our architecture-search scores in reference_results/revision3d_leg/)
 #   retrain   retrain every network of the paper with the architectures it reports, then evaluate:
 #             train_networks.sh, ablations.sh, test_networks.sh, tables_figures.sh   GPU, ~10 h
-#   full      as retrain, plus the architecture search of Appendix A (arch_search.sh)  GPU, ~25-30 h
+#   full      as retrain, plus the architecture search of Supplementary Section S3 (arch_search.sh)  GPU, ~25-30 h
 #
 # (durations for one machine with an RTX 5070 running 6 trainings in parallel; option A on a 10-core laptop CPU)
 # Creates the environment (setup_env.sh) and fetches the dataset (get_dataset.sh) if they are missing.

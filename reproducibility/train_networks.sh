@@ -6,13 +6,13 @@
 #
 #   main       TCN Lite, TTL Lite, Transformer, seeds 42 1 2 3 4, plus spare Transformer seeds 5 6 7
 #              (divergence rule)             -> runs/3d/<net>_aug15_leg_s<seed>      18 runs, ~1.5 h
-#              Table 5, Tables 6-7, 10-12, Figures 2-6
+#              Tables 4, 5, 7 and 8, S4 and S5, Figures 2-6
 #   aux        static network and stance-foot classifier, seeds 42 1 2 3 4
 #                                            -> runs/3d/{static,pivot}_aug0_s<seed>   10 runs, ~10 min
 #   transpose  TransPose-style network, quarter widths (selected) and full widths, 5 seeds each
 #                                            -> runs/3d/transpose/<tps|tp>_aug15_s<seed>  10 runs, ~45 min
-#              Table 9
-#   pilot      augmentation pilot of Section 3.6: TCN Lite without leg-length scaling, 0 and 15 deg,
+#              Table 6
+#   pilot      augmentation pilot of Supplementary Section S2: TCN Lite without leg-length scaling, 0 and 15 deg,
 #              seeds 42 1 2                  -> runs/3d/tcn_aug{0,15}_s<seed>          6 runs, ~1 h
 #
 # Usage: reproducibility/train_networks.sh [GROUP ...]     (default: main aux transpose pilot)

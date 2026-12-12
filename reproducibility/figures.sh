@@ -3,14 +3,14 @@
 #
 # Default (GAIT_GT_MODE=3d, the paper): Figures 2-6 with the representative networks of the 3D runs,
 # seed 2 (runs/3d/{tcn,ttl,trans}_aug15_leg_s2, static_aug0_s2, pivot_aug0_s2; restore the released
-# runs first with reproducibility/restore_3d_runs.sh, or retrain them), and Figure A1 (architecture
+# runs first with reproducibility/restore_3d_runs.sh, or retrain them), and Figure S1 (architecture
 # search) from runs/revision3d_leg/arch_*.json, or from reference_results/revision3d_leg/ if absent.
 # Output: runs/figures3d/v2_manuscript/figures/*.png, runs/figures3d/figs.log (with the gait metrics of
-# Section 4.8). The figure files map to the paper as:
-#   fig6_3d_joint_trajectories_en      Figure 2     fig4_trajectory_and_drift_analysis_en  Figure 6
-#   fig2_temporal_error_comparison_en  Figure 3     fig8_architecture_search_2x2           Figure A1
+# Section 4.5). The figure files map to the paper as:
+#   fig6_3d_joint_trajectories_en      Figure 2     fig4_trajectory_and_drift_analysis_en  Figure 5
+#   fig2_temporal_error_comparison_en  Figure 3     fig8_architecture_search_2x2           Figure S1
 #   fig3_statistical_error_distribution_en Figure 4
-#   fig5_biomechanical_agreement_en    Figure 5
+#   fig5_biomechanical_agreement_en    Figure 6
 #
 # Earlier draft (GAIT_GT_MODE=sagittal): the sagittal-plane figures with nn-results/representative_seed2/
 # (or CHECKPOINTS=released for the released sagittal checkpoints); output in runs/figures/.

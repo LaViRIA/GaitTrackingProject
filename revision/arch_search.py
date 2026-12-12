@@ -2,7 +2,7 @@
 Scoring of the architecture search (revision/arch_grid.py) on the VALIDATION subjects.
 
 Selection protocol (fixed before any run; see the plan of the architecture search):
-  * metric: global MPJPE (P95-trimmed, as in Table 5) on the 5 validation subjects of
+  * metric: global MPJPE (P95-trimmed, as in Table 4) on the 5 validation subjects of
     data_split.json, mean over seeds; pelvis-relative MPJPE and divergences reported alongside;
   * divergence: a run whose best validation loss exceeds 3x the median of its family (all
     runs scored together) is a failure; it is excluded from the mean and counted;

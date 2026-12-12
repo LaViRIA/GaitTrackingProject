@@ -9,7 +9,7 @@ Scores, on the 20 test trials:
     misplacement-augmented TCN Lite (runs/local/aug15_s*/) as a sagittal network.
 
 Every method is aligned to the reference at the first frame through the pelvis
-centre, as in the manuscript. Reported: MPJPE (P95-trimmed, as in Table 3),
+centre, as in the manuscript. Reported: MPJPE (P95-trimmed, as in Table 4),
 pelvis-relative MPJPE, untrimmed MPJPE, per-axis mean absolute error, lateral
 pelvis ATE, and MPJPE on observed joint-frames only (+-20 ms). Also the inset
 sensitivity of the reference (d_knee, d_ankle).

@@ -1,7 +1,7 @@
 """
 Stage-4 ablations on the current TCN Lite and Transformer (revision/abl_jobs_stage4.txt).
 
-Each variant (3 seeds: 42, 1, 2) is scored on the TEST subjects, as Table 8. The paired
+Each variant (3 seeds: 42, 1, 2) is scored on the TEST subjects, as Table S2. The paired
 difference is taken against the main runs of the same seeds:
   runs/3d/<net>_aug<deg>_leg_abl_<variant>_s<seed>   vs   runs/3d/<net>_aug15_leg_s<seed>
 Descriptive only; nothing here is used for selection. The divergence rule (best validation

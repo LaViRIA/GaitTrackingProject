@@ -12,10 +12,10 @@ reproducibility/restore_3d_runs.sh copies them back to runs/3d/, where the revis
 Runs packaged (those behind the tables of the paper):
   main      <net>_aug15_leg_s<seed>  for TCN Lite, TTL Lite, Transformer (seeds 42,1,2,3,4 and the
             spare seeds 5,6,7 that exist), static_aug0_s<seed> and pivot_aug0_s<seed>
-            (Table 5, Figures 2-6, Tables 6-7 and 10-12)
-  ablation  <net>_aug{15,0}_leg_abl_<variant>_s<seed>  (Table 8; revision/abl_jobs_stage4.txt)
-  transpose transpose/tps_aug15_s<seed>  (Table 9; the selected quarter-width variant)
-  pilot     tcn_aug{0,15}_s{42,1,2}  (augmentation pilot of Section 3.6; trained before the leg-length
+            (Tables 4, 5, 7 and 8, S4 and S5, Figures 2-6)
+  ablation  <net>_aug{15,0}_leg_abl_<variant>_s<seed>  (Table S2; revision/abl_jobs_stage4.txt)
+  transpose transpose/tps_aug15_s<seed>  (Table 6; the selected quarter-width variant)
+  pilot     tcn_aug{0,15}_s{42,1,2}  (augmentation pilot of Supplementary Section S2; trained before the leg-length
             scaling, scored by revision/pilot3d.py with GAIT_MAIN_TAG="")
 Not packaged: the 240 runs of the architecture search (about 220 MB of checkpoints) and the full-width
 TransPose variant (16 MB per run); their scores are in reference_results/revision3d_leg/.

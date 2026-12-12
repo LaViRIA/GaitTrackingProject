@@ -66,7 +66,7 @@ OUT = ROOT / "runs" / (("revision3d" + (f"_{MAIN_TAG}" if MAIN_TAG else "")) if 
 OUT.mkdir(parents=True, exist_ok=True)
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")  # same device as the predict functions
 
-# Selected analytical configuration (Table 2 of the manuscript)
+# Selected analytical configuration (Table 3 of the manuscript)
 ANA_CFG = pa.analytical_cfg()  # selected configuration of the current mode (process_all)
 # Full-3D geometry of the analytical pipeline (3D switch). With the sagittal reference the
 # pipeline is unchanged (tape hip width, sagittal-plane optical lengths).

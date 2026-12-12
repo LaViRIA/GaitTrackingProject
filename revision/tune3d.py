@@ -1,8 +1,8 @@
 """
 Re-tuning of the analytical pipeline against the full-3D reference (3D switch, Phase 2).
 
-Coordinate descent over the Table 2 grid (plus the hip-separation mode), on the 80
-training trials only, minimising the global MPJPE (P95-trimmed, as in Table 3) against
+Coordinate descent over the Table 3 grid (plus the hip-separation mode), on the 80
+training trials only, minimising the global MPJPE (P95-trimmed, as in Table 4) against
 the 3D reference: starting from the configuration of the first submission, each
 parameter is swept with the others fixed and set to its best value; rounds repeat until
 no parameter changes (at most 4 rounds). The test trials are not used.
