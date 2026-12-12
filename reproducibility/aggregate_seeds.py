@@ -10,7 +10,7 @@ runs/3d_eval_leg/slot<k>/).
 
 A network whose global MPJPE exceeds --diverged-above metres in a run is treated as a
 diverged training run: it is listed, and excluded from that network's mean/SD and from
-the paired TCN-vs-Transformer test. Pass --diverged-above inf to keep every run.
+the Welch tests between networks. Pass --diverged-above inf to keep every run.
 """
 import sys, re, json, glob, argparse
 from pathlib import Path
@@ -123,18 +123,20 @@ def main():
         best = min(nn, key=lambda m: runs[s]["mpjpe"][m])
         print(f"  {s}: {best}  (" + ", ".join(f"{m} {runs[s]['mpjpe'][m]:.4f}" for m in nn) + ")")
 
-    # paired comparison TCN vs Transformer
-    both = [s for s in kept("TCN Lite") if s in kept("Transformer")]
-    t = np.array([runs[s]["mpjpe"]["TCN Lite"] for s in both])
-    tr = np.array([runs[s]["mpjpe"]["Transformer"] for s in both])
-    if len(both) > 1:
-        diff = t - tr
-        print(f"\nTCN − Transformer global MPJPE: mean {diff.mean():+.4f} m, SD {diff.std(ddof=1):.4f} m (n={len(both)} paired runs)")
-        try:
-            from scipy.stats import ttest_rel, wilcoxon
-            print(f"  paired t-test p={ttest_rel(t, tr).pvalue:.4f}" + (f", Wilcoxon p={wilcoxon(t, tr).pvalue:.4f}" if len(both) >= 5 else ""))
-        except Exception as e:
-            print("  (stats unavailable:", e, ")")
+    # comparisons between networks: Welch t-test over the kept runs of each network (a seed does not
+    # pair runs of different architectures, so the runs are treated as independent samples)
+    try:
+        from scipy.stats import ttest_ind
+    except Exception as e:
+        ttest_ind = None
+        print("  (stats unavailable:", e, ")")
+    print("\n== Differences between networks (global MPJPE, Welch t-test over runs) ==")
+    for a_, b_ in (("TCN Lite", "Transformer"), ("TCN Lite", "TTL Lite"), ("Transformer", "TTL Lite")):
+        xa = np.array([runs[s]["mpjpe"][a_] for s in kept(a_)])
+        xb = np.array([runs[s]["mpjpe"][b_] for s in kept(b_)])
+        if len(xa) > 1 and len(xb) > 1 and ttest_ind is not None:
+            p = ttest_ind(xa, xb, equal_var=False).pvalue
+            print(f"  {a_} − {b_}: {100 * (xa.mean() - xb.mean()):+.2f} cm (n = {len(xa)}, {len(xb)}), Welch p = {p:.3f}")
 
     print("\n== Best epochs per seed ==")
     for s in seeds:

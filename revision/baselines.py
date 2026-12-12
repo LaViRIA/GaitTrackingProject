@@ -132,15 +132,15 @@ LABELS = {
     "zupt_shank": "Strapdown + ZUPT (shank IMUs; stance = analytical support foot)",
     "zupt_shank_imu": "Strapdown + ZUPT (shank IMUs; stance = low-rate IMU detector)",
     "zupt_shank_gt_stance": "Strapdown + ZUPT (shank IMUs; stance from optical reference)",
-    "tcn_seed2": "TCN Lite (seed 2)",
-    "trans_seed2": "Transformer (seed 2)",
+    "tcn_released": "TCN Lite (released)",
+    "trans_released": "Transformer (released)",
 }
 
 
 def main():
     trials = build_trials(
         ana_cfgs=ANA_VARIANTS,
-        nets=("seed2",),
+        nets=("released",),
         pivot_override_fn={"oracle_pivot": oracle_pivot, "h_oracle_pivot": oracle_pivot_height},
         extra_ana_fns={"strapdown_femur": strapdown_femur, "zupt_shank": zupt_shank,
                        "zupt_shank_imu": zupt_shank_imu, "zupt_shank_gt_stance": zupt_shank_gt_stance},

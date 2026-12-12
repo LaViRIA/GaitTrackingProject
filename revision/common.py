@@ -81,9 +81,9 @@ ANA_CFG.update(
 )
 
 # Full-3D reference: the networks are the 3D-trained runs of revision/train_monster.sh
-# (runs/3d/<net>_aug<deg>_s<seed>/, rsync'd from the training machine). "seed2" is the
-# representative seed, as in the first submission; "released" is the seed with the lowest
-# validation loss (selection on validation data only). GAIT_EVAL_AUG selects the
+# (runs/3d/<net>_aug<deg>_s<seed>/, restored from released_runs/3d or retrained). The analyses
+# use the released networks: the main seed with the lowest validation loss (selection on
+# validation data only). GAIT_EVAL_AUG selects the
 # augmentation setting of the runs (0 or 15).
 RUNS3D = ROOT / "runs" / "3d"
 EVAL_AUG = os.environ.get("GAIT_EVAL_AUG", "15")
@@ -145,13 +145,20 @@ def main_runs(net, aug=None, tag=None):
     return keep, diverged, missing
 
 
-# The analyses load TCN Lite and the Transformer (TTL Lite via C.CKPTS injection): "seed2" is the
-# representative seed, "released" the main seed with the lowest validation loss.
-CKPTS = {"seed2": {n: str(run_dir(n, 2) / NET_CKPT[n]) for n in ("tcn", "trans")}, "released": {}}
+# The analyses load TCN Lite and the Transformer (TTL Lite via C.CKPTS injection): "released" is
+# the main seed with the lowest validation loss (TCN Lite seed 42, Transformer seed 5).
+def released_seed(net, aug=None):
+    """Seed of the released network: the main run (divergence rule applied) with the lowest validation loss."""
+    runs = main_runs(net, aug) if aug is not None else main_runs(net)
+    cand = [(best_val(d, net), s) for s, d in runs[0]]
+    return min(cand)[1] if cand else None
+
+
+CKPTS = {"released": {}}
 for _n in ("tcn", "trans"):
-    _cand = [(best_val(d, _n), str(d)) for _s, d in main_runs(_n)[0]]
-    if _cand:
-        CKPTS["released"][_n] = str(Path(min(_cand)[1]) / NET_CKPT[_n])
+    _s = released_seed(_n)
+    if _s is not None:
+        CKPTS["released"][_n] = str(run_dir(_n, _s) / NET_CKPT[_n])
 
 # ─────────────────────────────────────────────────────────────────────
 #  Input perturbations (installed by patching read_mcd_file everywhere)
@@ -468,7 +475,7 @@ def _ana_worker(files, cfg, pivot_override_fn):
 def build_trials(
     pert: Perturbation | None = None,
     ana_cfgs: dict | None = None,
-    nets: tuple = ("seed2", "released"),
+    nets: tuple = ("released",),
     pivot_override_fn=None,
     extra_ana_fns: dict | None = None,
     split_subset="test_subjects",

@@ -1,0 +1,66 @@
+skip runs/3d_eval_leg/slots.json: no eval.log
+Runs aggregated (n=5): slot0, slot1, slot2, slot3, slot4
+
+== rel_mpjpe (m) ==
+method           slot0      slot1      slot2      slot3      slot4    n     mean      SD     min     max
+Static          0.0526     0.0547     0.0537     0.0542     0.0526    5   0.0536  0.0009  0.0526  0.0547
+Oracle          0.0527     0.0551     0.0539     0.0542     0.0525    5   0.0537  0.0011  0.0525  0.0551
+TCN Lite        0.0477     0.0484     0.0469     0.0473     0.0478    5   0.0476  0.0006  0.0469  0.0484
+TTL Lite        0.0487     0.0470     0.0475     0.0472     0.0474    5   0.0476  0.0007  0.0470  0.0487
+Transformer     0.0517     0.0499     0.0510     0.0513     0.0515    5   0.0511  0.0007  0.0499  0.0517
+Analytical      0.0680     0.0680     0.0680     0.0680     0.0680    5   0.0680  0.0000  0.0680  0.0680
+
+== mpjpe (m) ==
+method           slot0      slot1      slot2      slot3      slot4    n     mean      SD     min     max
+Static          0.3058     0.3273     0.3091     0.3485     0.3288    5   0.3239  0.0172  0.3058  0.3485
+Oracle          0.3406     0.3696     0.3194     0.3493     0.3650    5   0.3488  0.0202  0.3194  0.3696
+TCN Lite        0.0978     0.1004     0.0872     0.1019     0.0998    5   0.0974  0.0059  0.0872  0.1019
+TTL Lite        0.1075     0.1035     0.1071     0.1047     0.0906    5   0.1027  0.0070  0.0906  0.1075
+Transformer     0.1166     0.0834     0.1084     0.0852     0.0922    5   0.0972  0.0147  0.0834  0.1166
+Analytical      0.1182     0.1182     0.1182     0.1182     0.1182    5   0.1182  0.0000  0.1182  0.1182
+
+== mae (m) ==
+method           slot0      slot1      slot2      slot3      slot4    n     mean      SD     min     max
+Static          0.1181     0.1186     0.1228     0.1327     0.1293    5   0.1243  0.0065  0.1181  0.1327
+Oracle          0.1324     0.1359     0.1229     0.1310     0.1386    5   0.1322  0.0060  0.1229  0.1386
+TCN Lite        0.0421     0.0423     0.0390     0.0445     0.0434    5   0.0423  0.0021  0.0390  0.0445
+TTL Lite        0.0461     0.0428     0.0448     0.0445     0.0390    5   0.0434  0.0027  0.0390  0.0461
+Transformer     0.0501     0.0366     0.0476     0.0379     0.0410    5   0.0426  0.0060  0.0366  0.0501
+Analytical      0.0521     0.0521     0.0521     0.0521     0.0521    5   0.0521  0.0000  0.0521  0.0521
+
+== rmse (m) ==
+method           slot0      slot1      slot2      slot3      slot4    n     mean      SD     min     max
+Static          0.1727     0.1822     0.1752     0.1987     0.1867    5   0.1831  0.0103  0.1727  0.1987
+Oracle          0.1901     0.2044     0.1783     0.1947     0.2061    5   0.1947  0.0113  0.1783  0.2061
+TCN Lite        0.0559     0.0558     0.0496     0.0580     0.0561    5   0.0551  0.0032  0.0496  0.0580
+TTL Lite        0.0607     0.0569     0.0600     0.0599     0.0503    5   0.0576  0.0043  0.0503  0.0607
+Transformer     0.0664     0.0474     0.0622     0.0478     0.0526    5   0.0553  0.0086  0.0474  0.0664
+Analytical      0.0670     0.0670     0.0670     0.0670     0.0670    5   0.0670  0.0000  0.0670  0.0670
+
+== Δ global MPJPE vs analytical (%), computed per seed ==
+Static       -174.03 ± 14.58   [-158.7, -176.9, -161.5, -194.8, -178.2]
+Oracle       -195.08 ± 17.06   [-188.2, -212.7, -170.2, -195.5, -208.8]
+TCN Lite      +17.58 ±  4.99   [+17.3, +15.1, +26.2, +13.8, +15.6]
+TTL Lite      +13.13 ±  5.88   [+9.1, +12.4, +9.4, +11.4, +23.4]
+Transformer   +17.80 ± 12.41   [+1.4, +29.4, +8.3, +27.9, +22.0]
+
+== Winner (lowest global MPJPE among NN) per seed ==
+  slot0: TCN Lite  (TCN Lite 0.0978, TTL Lite 0.1075, Transformer 0.1166)
+  slot1: Transformer  (TCN Lite 0.1004, TTL Lite 0.1035, Transformer 0.0834)
+  slot2: TCN Lite  (TCN Lite 0.0872, TTL Lite 0.1071, Transformer 0.1084)
+  slot3: Transformer  (TCN Lite 0.1019, TTL Lite 0.1047, Transformer 0.0852)
+  slot4: TTL Lite  (TCN Lite 0.0998, TTL Lite 0.0906, Transformer 0.0922)
+
+== Differences between networks (global MPJPE, Welch t-test over runs) ==
+  TCN Lite − Transformer: +0.03 cm (n = 5, 5), Welch p = 0.972
+  TCN Lite − TTL Lite: -0.53 cm (n = 5, 5), Welch p = 0.234
+  Transformer − TTL Lite: -0.55 cm (n = 5, 5), Welch p = 0.477
+
+== Best epochs per seed ==
+  slot0: PivotNet 20, Static 109, TCN Lite 200, TTL Lite 94, Transformer 132 | PivotNet acc 89.16%
+  slot1: PivotNet 14, Static 97, TCN Lite 90, TTL Lite 62, Transformer 180 | PivotNet acc 89.52%
+  slot2: PivotNet 33, Static 173, TCN Lite 181, TTL Lite 64, Transformer 270 | PivotNet acc 88.37%
+  slot3: PivotNet 30, Static 158, TCN Lite 73, TTL Lite 57, Transformer 187 | PivotNet acc 88.31%
+  slot4: PivotNet 29, Static 200, TCN Lite 86, TTL Lite 126, Transformer 217 | PivotNet acc 89.2%
+
+Saved runs/revision3d_leg/aggregate3d.json

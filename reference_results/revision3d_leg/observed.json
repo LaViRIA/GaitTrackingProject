@@ -1,47 +1,29 @@
 [
  {
   "Method": "Analytical",
-  "MPJPE (paper, interpolated GT)": 0.11819953890641523,
-  "MPJPE observed only": 0.1199741140442457,
-  "untrimmed, interpolated": 0.1281745856877482,
-  "untrimmed, observed": 0.1299240376197771,
-  "knee (obs.)": 0.12249856299054049,
-  "ankle (obs.)": 0.11693588559331214
- },
- {
-  "Method": "TCN Lite (seed 2)",
-  "MPJPE (paper, interpolated GT)": 0.08720488998714289,
-  "MPJPE observed only": 0.08538549093015795,
-  "untrimmed, interpolated": 0.09763814545848393,
-  "untrimmed, observed": 0.09545534789316341,
-  "knee (obs.)": 0.08911531106220683,
-  "ankle (obs.)": 0.09590832598708873
- },
- {
-  "Method": "Transformer (seed 2)",
-  "MPJPE (paper, interpolated GT)": 0.1084242274974636,
-  "MPJPE observed only": 0.10729720190939468,
-  "untrimmed, interpolated": 0.11995334784177174,
-  "untrimmed, observed": 0.11878482548447389,
-  "knee (obs.)": 0.10827642754011052,
-  "ankle (obs.)": 0.11024717898981648
+  "MPJPE (paper, interpolated GT)": 0.11819953890641527,
+  "MPJPE observed only": 0.11997411404424572,
+  "untrimmed, interpolated": 0.12817458568774823,
+  "untrimmed, observed": 0.12992403761977714,
+  "knee (obs.)": 0.12249856299054057,
+  "ankle (obs.)": 0.1169358855933122
  },
  {
   "Method": "TCN Lite (released)",
-  "MPJPE (paper, interpolated GT)": 0.09783018377114618,
-  "MPJPE observed only": 0.09595688638625656,
-  "untrimmed, interpolated": 0.1114456387190468,
-  "untrimmed, observed": 0.10923114288503306,
-  "knee (obs.)": 0.09658087279467786,
-  "ankle (obs.)": 0.0997859958444432
+  "MPJPE (paper, interpolated GT)": 0.09782929012956253,
+  "MPJPE observed only": 0.09595535920738939,
+  "untrimmed, interpolated": 0.1114433052578395,
+  "untrimmed, observed": 0.10922853300086026,
+  "knee (obs.)": 0.09657543121144278,
+  "ankle (obs.)": 0.09978294940357674
  },
  {
   "Method": "Transformer (released)",
-  "MPJPE (paper, interpolated GT)": 0.08517065751125659,
-  "MPJPE observed only": 0.0836340466225396,
-  "untrimmed, interpolated": 0.09476252975192397,
-  "untrimmed, observed": 0.09311480228342972,
-  "knee (obs.)": 0.08632199354938286,
-  "ankle (obs.)": 0.09325802750165839
+  "MPJPE (paper, interpolated GT)": 0.08517160432683012,
+  "MPJPE observed only": 0.08363538222356061,
+  "untrimmed, interpolated": 0.09476378236275675,
+  "untrimmed, observed": 0.09311645142011175,
+  "knee (obs.)": 0.08631996874695103,
+  "ankle (obs.)": 0.0932518177604412
  }
 ]

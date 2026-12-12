@@ -21,12 +21,12 @@ import numpy as np
 
 from revision.common import ANA_CFG, OUT, Perturbation, build_trials, metrics, fmt_table
 
-METHODS = {"analytical": "Analytical", "tcn_seed2": "TCN Lite (s2)", "trans_seed2": "Transformer (s2)", "tcn_released": "TCN Lite (rel.)"}
+METHODS = {"analytical": "Analytical", "tcn_released": "TCN Lite", "trans_released": "Transformer"}
 SENSORS = ["RF", "RT", "LF", "LT"]
 
 
 def run(p, label, rows, extra=None):
-    tr = build_trials(pert=p, nets=("seed2", "released"))
+    tr = build_trials(pert=p, nets=("released",))
     r = {"Condition": label}
     for k, name in METHODS.items():
         r[name] = metrics(tr, k)["MPJPE"]

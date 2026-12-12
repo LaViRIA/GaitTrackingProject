@@ -172,6 +172,8 @@ The settings of each training (window, strides, batch size, learning rate, epoch
 
 **Seeds and divergence.** Five seeds are trained per network: 42, 1, 2, 3 and 4. A run whose best validation loss exceeds 3 times the median of its network is treated as diverged, and is replaced by a spare seed (5, 6, 7), as stated in the paper. `runs/3d_eval_leg/slots.json` records the diverged main seeds and, under `spares`, the best validation loss of each spare seed and whether it diverged (for the Transformer, seed 3 and spare seed 7).
 
+**Released models.** The per-trial analyses, Tables 5, 7 and 8, the robustness tests of Table S4, the heading and observed-frame analyses and Figures 2–6 use one run per network: the run with the lowest validation loss among its five main seeds (TCN Lite 42, Transformer 5, TTL Lite 2, static network 4, pivot classifier 42; `revision/common.released_seed`). No test data enters this choice. Differences between networks are tested with Welch's t-test over runs (`aggregate3d.txt`); the ablations of the same network with a t-test paired by seed. The augmentation pilot is decided on the validation subjects; its test scores are reported in `pilot3d.json` under `test_subjects`.
+
 ## Released networks
 
 `released_runs/3d/` (51 MB) holds the 120 trained networks behind Tables 4–8, S2, S4 and S5, Figures 2–6 and Supplementary Section S2:

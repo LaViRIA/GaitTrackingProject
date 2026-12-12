@@ -21,8 +21,6 @@ MK = {0: "hip_position", 1: "hip_position", 2: "R_knee_position", 3: "L_knee_pos
       4: "R_ankle_position", 5: "L_ankle_position"}
 METHODS = {
     "analytical": "Analytical",
-    "tcn_seed2": "TCN Lite (seed 2)",
-    "trans_seed2": "Transformer (seed 2)",
     "tcn_released": "TCN Lite (released)",
     "trans_released": "Transformer (released)",
 }
@@ -56,7 +54,7 @@ def trimmed_mpjpe(E_list, M_list, pct=95.0):
 
 
 def main():
-    trials = build_trials(cache="baseline.pkl")
+    trials = build_trials(nets=("released",), cache="baseline.pkl")
     masks = {t["id"]: observed_masks(t) for t in trials}
     md = ["# Evaluation on observed optical frames only\n"]
     allM = np.concatenate([masks[t["id"]][0] for t in trials])

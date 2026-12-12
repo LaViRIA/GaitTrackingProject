@@ -132,9 +132,7 @@ def main3d():
     for net in ("tcn", "trans"):
         for seed, d in C.main_runs(net)[0]:
             k = f"{net}main_s{seed}"
-            C.CKPTS[k] = {"tcn": str(d / C.NET_CKPT["tcn"]) if net == "tcn" else str(C.run_dir("tcn", 2) / C.NET_CKPT["tcn"])}
-            if net == "trans":
-                C.CKPTS[k]["trans"] = str(d / C.NET_CKPT["trans"])
+            C.CKPTS[k] = {net: str(d / C.NET_CKPT[net])}
             runs[k] = f"trans_{k}" if net == "trans" else f"tcn_{k}"
     tr = build_trials(nets=tuple(runs), cache="eval3d_main.pkl")
     for t in tr:
@@ -157,6 +155,15 @@ def main3d():
         return rows
 
     rows = table(tr)
+    # every method scored on the same frames: those valid for all methods of the trial
+    tcf = []
+    for t in tr:
+        t2 = dict(t)
+        m = np.logical_and.reduce([t["valid"][k] for k in t["preds"]])
+        t2["valid"] = {k: m for k in t["preds"]}
+        tcf.append(t2)
+    rows_cf = [{"Method": r["Method"], "MPJPE": r["MPJPE"], "MPJPE_untrimmed": r["MPJPE_untrimmed"]} for r in table(tcf)]
+    n_cf = int(sum(t["valid"]["analytical"].sum() for t in tcf))
     tya = yaw_align(tr)
     rows_yaw = table(tya)
     yaws = {}
@@ -165,8 +172,9 @@ def main3d():
     gt_heading = np.array([np.degrees(np.arctan(np.polyfit(t["gt"][:, :2].mean(1)[:, 0], t["gt"][:, :2].mean(1)[:, 1], 1)[0]))
                            for t in tr])
     sens = []
-    rep = {"analytical": "Analytical", runs["tcnmain_s2"]: "TCN Lite s2", runs["transmain_s2"]: "Transformer s2"} \
-        if "tcnmain_s2" in runs and "transmain_s2" in runs else {"analytical": "Analytical"}
+    st, sr = C.released_seed("tcn"), C.released_seed("trans")
+    rep = {"analytical": "Analytical", runs[f"tcnmain_s{st}"]: f"TCN Lite s{st} (released)",
+           runs[f"transmain_s{sr}"]: f"Transformer s{sr} (released)"}
     for dk, da in ((0.0, 0.0), (0.03, 0.02), (0.05, 0.035), (0.07, 0.05)):
         t2 = to3d(tr, d_knee=dk, d_ankle=da)
         sens.append({"inset knee/ankle (cm)": f"{dk*100:.0f} / {da*100:.1f}",
@@ -185,6 +193,8 @@ def main3d():
           fmt_table(qsumm, ["quantity", "mean", "SD", "max"], "{:.2f}"),
           "\n## Anchored at frame 0 (translation only; primary)\n",
           fmt_table(rows, cols),
+          f"\n## Common frames: every method on the {n_cf} frames valid for all methods (trimmed and untrimmed MPJPE, m)\n",
+          fmt_table(rows_cf, ["Method", "MPJPE", "MPJPE_untrimmed"]),
           "\n## Anchored at frame 0 and yaw-aligned (secondary)\n",
           f"Walking-path heading of the reference relative to the camera X axis (line fit of the pelvis path): {gt_heading.mean():.2f} ± {gt_heading.std():.2f}° "
           f"(range {gt_heading.min():.1f} to {gt_heading.max():.1f}°). Fitted |yaw| correction per trial: "
@@ -193,7 +203,7 @@ def main3d():
           f"\n## Sensitivity to the marker-to-joint-centre inset (MPJPE, m; main setting {D_KNEE*100:.1f} / {D_ANKLE*100:.1f} cm)\n",
           fmt_table(sens, ["inset knee/ankle (cm)"] + list(rep.values()))]
     (OUT / "eval3d.md").write_text("\n".join(md) + "\n")
-    (OUT / "eval3d.json").write_text(json.dumps({"rows": rows, "rows_yaw": rows_yaw, "gt_heading_deg": gt_heading.tolist(),
+    (OUT / "eval3d.json").write_text(json.dumps({"rows": rows, "rows_common_frames": rows_cf, "frames_common": n_cf, "rows_yaw": rows_yaw, "gt_heading_deg": gt_heading.tolist(),
                                                  "inset": sens, "reference_quality": qsumm, "hip": qhip,
                                                  "yaw_abs_deg": {k: v.tolist() for k, v in yaws.items()}}, indent=1, default=str))
     print("\n".join(md))

@@ -21,8 +21,6 @@ from revision.common import OUT, build_trials, metrics, frame_errors, fmt_table
 
 METHODS = {
     "analytical": "Analytical",
-    "tcn_seed2": "TCN Lite (seed 2, representative)",
-    "trans_seed2": "Transformer (seed 2)",
     "tcn_released": "TCN Lite (released)",
     "trans_released": "Transformer (released)",
 }
@@ -127,12 +125,15 @@ def section_stats(trials, md, res):
         xs = np.array(per_subj[k])
         as_ = np.array(per_subj["analytical"])
         tt = stats.ttest_rel(xs, as_)
+        nb = int((xs < as_).sum())
+        sign_p = stats.binomtest(nb, len(xs), 0.5).pvalue  # exact sign test over subjects
         rows.append({
             "Method": name,
             "trials better": f"{int((d < 0).sum())}/20",
             "median diff (cm)": float(np.median(d) * 100),
             "Wilcoxon p (trials)": float(w.pvalue),
-            "subjects better": f"{int((xs < as_).sum())}/5",
+            "subjects better": f"{nb}/{len(xs)}",
+            "sign test p (subjects)": float(sign_p),
             "paired t p (subjects)": float(tt.pvalue),
         })
     md.append(fmt_table(rows, list(rows[0].keys()), floatfmt="{:.3g}"))
@@ -281,11 +282,9 @@ def section_phase_drift(trials, md, res):
     rows = []
     for i, t in enumerate(trials):
         r = {"trial": t["id"], "dist (m)": drift["analytical"]["dist"][i]}
-        for k in ["analytical", "tcn_seed2", "trans_seed2"]:
+        for k in ["analytical", "tcn_released", "trans_released"]:
             r[f"{k} end"] = drift[k]["end"][i] * 100
             r[f"{k} rate"] = drift[k]["slope"][i] * 100
-        for k in ["tcn_released", "trans_released"]:  # endpoints of the released models (Section 5, Subject 21)
-            r[f"{k} end"] = drift[k]["end"][i] * 100
         rows.append(r)
     md.append(fmt_table(rows, list(rows[0].keys()), "{:.1f}"))
     res["per_trial_drift"] = rows
@@ -397,7 +396,7 @@ def section_gait(trials, md, res):
 
 
 def main():
-    trials = build_trials(cache="baseline.pkl")
+    trials = build_trials(nets=("released",), cache="baseline.pkl")
     md = ["# Revision analyses on the baseline predictions\n", f"Test set: {len(trials)} trials of subjects {sorted({t['subject'] for t in trials}, key=int)}.\n"]
     res = {}
     section_stats(trials, md, res)

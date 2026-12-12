@@ -117,6 +117,19 @@ def report(res, stage, split):
             ps = ", ".join(f"s{s}: {100 * v:.1f}" for s, v in t["per_seed"].items())
             md.append(f"| {k} | {name} | {t['params']:,} | {t['n']} | {t['diverged']} | "
                       f"{100 * t['MPJPE']:.2f} | {100 * t['SD']:.2f} | {100 * t['RelMPJPE']:.2f} | {ps} |")
+        base = [t for t in r["table"] if t["base"]]
+        if base and len(base[0]["per_seed"]) > 1:
+            from scipy.stats import ttest_ind
+
+            xb = np.array(list(base[0]["per_seed"].values()), float)
+            md.append("\nDifference from the architecture of the paper (Welch t-test over seeds; different "
+                      "architectures are not paired by seed):\n")
+            for t in r["table"]:
+                xa = np.array(list(t["per_seed"].values()), float)
+                if t["base"] or len(xa) < 2 or not np.all(np.isfinite(xa)):
+                    continue
+                pv = ttest_ind(xa, xb, equal_var=False).pvalue
+                md.append(f"- `{t['id']}`: {100 * (xa.mean() - xb.mean()):+.2f} cm (Welch p = {pv:.2f})")
         md.append("")
     (C.OUT / f"arch_{stage}.md").write_text("\n".join(md))
     (C.OUT / f"arch_{stage}.json").write_text(json.dumps(res, indent=1, default=str))

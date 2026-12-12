@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Regenerate the figures of the manuscript.
 #
-# Figures 2-6 with the representative networks of the 3D runs,
-# seed 2 (runs/3d/{tcn,ttl,trans}_aug15_leg_s2, static_aug0_s2, pivot_aug0_s2; restore the released
-# runs first with reproducibility/restore_3d_runs.sh, or retrain them), and Figure S1 (architecture
+# Figures 2-6 with the released networks of the 3D runs (per network, the main seed with the lowest
+# validation loss: runs/3d/tcn_aug15_leg_s42, trans_aug15_leg_s5, ...; restore the released runs
+# first with reproducibility/restore_3d_runs.sh, or retrain them), and Figure S1 (architecture
 # search) from runs/revision3d_leg/arch_*.json, or from reference_results/revision3d_leg/ if absent.
 # Output: runs/figures3d/v2_manuscript/figures/*.png, runs/figures3d/figs.log (with the gait metrics of
 # Section 4.5). The figure files map to the paper as:
@@ -19,8 +19,8 @@ export GAIT_GT_MODE="${GAIT_GT_MODE:-3d}"
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
 d="$RUNS_DIR/figures3d"
-snapshot_seed2_3d "$d"
-label="3D seed-2"
+snapshot_released_3d "$d"
+label="released 3D"
 
 cd "$d"
 echo "[$(date +%T)] generating figures with the $label checkpoints in $d"

@@ -37,17 +37,22 @@ count_done() { local n=0 f; for f in "$REPO"/runs/3d/$1/DONE; do [ -f "$f" ] && 
 
 stamp() { echo "[$(date '+%F %T')] $*"; }
 
-# Snapshot of the package in $1 with the seed-2 networks of the paper (runs/3d/, restored or retrained)
+# Snapshot of the package in $1 with the released networks of the paper (runs/3d/, restored or
+# retrained; per network, the main seed with the lowest validation loss, revision/common.released_seed)
 # in nn-results/, where evaluate_full_neural_vs_analytical.py, the figure script and the timing
 # benchmark look for them.
-snapshot_seed2_3d() {
+snapshot_released_3d() {
     local dest="$1" f ns
+    local -a S
+    read -r -a S < <(cd "$REPO" && "$PYTHON" -c 'import revision.common as C; print(*[C.released_seed(n, a) for n, a in (("tcn", None), ("ttl", None), ("trans", None), ("static", "0"), ("pivot", "0"))])' 2>/dev/null | tail -1)
+    [ "${#S[@]}" -eq 5 ] || { echo "Could not determine the released seeds (runs/3d missing?)" >&2; exit 1; }
+    echo "released seeds: tcn ${S[0]}, ttl ${S[1]}, trans ${S[2]}, static ${S[3]}, pivot ${S[4]}"
     declare -A RUN=(
-        [tcn_lite/checkpoints/best_tcn_lite.pt]=tcn_aug15_leg_s2
-        [ttl_lite/checkpoints/best_ttl_lite.pt]=ttl_aug15_leg_s2
-        [transformer_multitask/checkpoints/best_multitask_model_trans.pt]=trans_aug15_leg_s2
-        [static_pivot/checkpoints/best_static_model.pt]=static_aug0_s2
-        [pivot_classifier/checkpoints/best_pivot_classifier.pt]=pivot_aug0_s2
+        [tcn_lite/checkpoints/best_tcn_lite.pt]=tcn_aug15_leg_s${S[0]}
+        [ttl_lite/checkpoints/best_ttl_lite.pt]=ttl_aug15_leg_s${S[1]}
+        [transformer_multitask/checkpoints/best_multitask_model_trans.pt]=trans_aug15_leg_s${S[2]}
+        [static_pivot/checkpoints/best_static_model.pt]=static_aug0_s${S[3]}
+        [pivot_classifier/checkpoints/best_pivot_classifier.pt]=pivot_aug0_s${S[4]}
     )
     for f in "${!RUN[@]}"; do
         [ -f "$REPO/runs/3d/${RUN[$f]}/nn-results/$f" ] || {

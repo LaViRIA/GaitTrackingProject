@@ -1,15 +1,15 @@
 # Architecture search: summary (stages 1–3)
 
-The winners were chosen on the 5 validation subjects only: 240 trainings over 3 + 2 seeds (`arch_stage1.md`, `arch_final.md`). They were then scored **once** on the 20 test trials, 5 seeds each (`arch_test_winners.md`).
+The winners were chosen on the 5 validation subjects only: 240 trainings over 3 + 2 seeds (`arch_stage1.md`, `arch_final.md`). They were then scored **once** on the 20 test trials, 5 seeds each (`arch_test_winners.md`). Differences from the architectures of the paper: Welch t-test over seeds (different architectures are not paired by seed). The architectures of the paper were fixed before the search; the search is a sensitivity analysis and its test scores were not used to choose.
 
 - **Metric.** Global and pelvis-relative MPJPE (cm, P95-trimmed), the same metric as Table 4.
 - **Current models.** These are the Table 4 runs, which they reproduce: TCN 9.74, Transformer 9.72 (seed set 42, 1, 2, 5, 4, where spare seed 5 replaces the diverged seed 3), TTL 10.27.
 
-| Family | Winner (id) | Params | Val. MPJPE, winner / current | **Test MPJPE, winner** | **Test MPJPE, current** | Paired Δ (test) | Test Rel. MPJPE, winner / current |
+| Family | Winner (id) | Params | Val. MPJPE, winner / current | **Test MPJPE, winner** | **Test MPJPE, current** | Δ (test), Welch | Test Rel. MPJPE, winner / current |
 |---|---|---|---|---|---|---|---|
-| TCN | `d6_w1_h24`: 6 blocks [8,16,32,32,32,32], dilations 1–32, head 24 | 22,893 (current 14,549) | 8.27 / 8.72 | **9.43 ± 0.74** | 9.74 ± 0.59 | −0.31 ± 0.72 (p = 0.39) | 4.85 / 4.77 (Δ +0.09, p = 0.05) |
-| Transformer | `h12_a2_l2`: BiLSTM 2 × 12, 2 attention layers × 4 heads | 18,935 (current 27,455) | 9.38 / 10.01 | **9.79 ± 0.62** | 9.72 ± 1.47 | +0.07 (Welch p = 0.93) | 5.14 / 5.11 |
-| TTL | `w05_h8_a2`: TCN [8,8,16], BiLSTM 8, 2 attention layers | 10,893 (current 98,869) | 8.16 / 10.22 | **10.01 ± 0.62** | 10.27 ± 0.70 | −0.26 ± 0.27 (p = 0.10) | 4.89 / 4.76 (Δ +0.13, p = 0.006) |
+| TCN | `d6_w1_h24`: 6 blocks [8,16,32,32,32,32], dilations 1–32, head 24 | 22,893 (current 14,549) | 8.27 / 8.72 | **9.43 ± 0.74** | 9.74 ± 0.59 | −0.31 (p = 0.49) | 4.85 / 4.77 |
+| Transformer | `h12_a2_l2`: BiLSTM 2 × 12, 2 attention layers × 4 heads | 18,935 (current 27,455) | 9.38 / 10.01 | **9.79 ± 0.62** | 9.72 ± 1.47 | +0.07 (p = 0.93) | 5.14 / 5.11 |
+| TTL | `w05_h8_a2`: TCN [8,8,16], BiLSTM 8, 2 attention layers | 10,893 (current 98,869) | 8.16 / 10.22 | **10.01 ± 0.62** | 10.27 ± 0.70 | −0.26 (p = 0.56) | 4.89 / 4.76 |
 
 ## Reading
 

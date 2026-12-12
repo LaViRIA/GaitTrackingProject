@@ -15,7 +15,7 @@ All rows use the same 20 test trials and the paper's P95-trimmed metrics. The tw
 | Strapdown + ZUPT (shank IMUs; stance = analytical support foot) | 0.3442 | 0.3786 | 0.0680 | 0.9056 |  |
 | Strapdown + ZUPT (shank IMUs; stance = low-rate IMU detector) | 0.2479 | 0.2795 | 0.0680 | 0.7121 |  |
 | Strapdown + ZUPT (shank IMUs; stance from optical reference) | 0.4700 | 0.5104 | 0.0680 | 1.0864 |  |
-| TCN Lite (seed 2) | 0.0872 | 0.0976 | 0.0470 | 0.1457 |  |
-| Transformer (seed 2) | 0.1084 | 0.1200 | 0.0510 | 0.2034 |  |
+| TCN Lite (released) | 0.0978 | 0.1114 | 0.0477 | 0.1907 |  |
+| Transformer (released) | 0.0852 | 0.0948 | 0.0513 | 0.1297 |  |
 
 Agreement of the IMU support-foot heuristic with the optical support foot (after the 1 s rest): 78.0 ± 6.3 % of samples.
