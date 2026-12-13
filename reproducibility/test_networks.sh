@@ -21,7 +21,7 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 cd "$REPO"
-[ "$(cd DataSet 2>/dev/null && pwd)" = "$DATASET" ] || {
+[ "$(cd DataSet 2>/dev/null && pwd -P)" = "$DATASET" ] || {
   echo "The evaluation scripts read DataSet/ at the package root: link it there (ln -s \"$DATASET\" DataSet)." >&2; exit 1; }
 export GAIT_GT_MODE=3d GAIT_MAIN_TAG=leg MPLBACKEND=Agg
 OUT=runs/revision3d_leg

@@ -1,7 +1,7 @@
 ════════════════════════════════════════════════════════════════════════════════
   PIVOT-FOOT NEURAL CLASSIFIER (STATIC, INSTANT BY INSTANT)
 ════════════════════════════════════════════════════════════════════════════════
-  Dataset:       DataSet
+  Dataset:       /home/jpirmz/gtrefresh/DataSet
   Data split:    data_split.json
   Device:        cuda
   Epochs:        100
@@ -40,39 +40,44 @@
   APPROXIMATE MEMORY SIZE (Float32)                        │         2.91 KB (0.0028 MB)
 ════════════════════════════════════════════════════════════════════════════════
   Starting training...
-  Epoch   1/100 │ Train L: 0.7018 Acc: 53.70% │ Val L: 0.5951 Acc: 66.15% * │ 0.5s
-  Epoch   2/100 │ Train L: 0.5685 Acc: 71.07% │ Val L: 0.4962 Acc: 77.50% * │ 0.1s
-  Epoch   3/100 │ Train L: 0.5016 Acc: 76.99% │ Val L: 0.4383 Acc: 81.27% * │ 0.1s
-  Epoch   4/100 │ Train L: 0.4540 Acc: 79.34% │ Val L: 0.3970 Acc: 83.65% * │ 0.1s
-  Epoch   5/100 │ Train L: 0.4203 Acc: 80.92% │ Val L: 0.3694 Acc: 84.45% * │ 0.1s
-  Epoch   6/100 │ Train L: 0.3978 Acc: 81.91% │ Val L: 0.3513 Acc: 85.36% * │ 0.1s
-  Epoch   7/100 │ Train L: 0.3819 Acc: 82.61% │ Val L: 0.3399 Acc: 85.03% * │ 0.1s
-  Epoch   8/100 │ Train L: 0.3697 Acc: 83.36% │ Val L: 0.3318 Acc: 85.43% * │ 0.1s
-  Epoch   9/100 │ Train L: 0.3569 Acc: 84.00% │ Val L: 0.3246 Acc: 85.12% * │ 0.1s
-  Epoch  10/100 │ Train L: 0.3493 Acc: 84.35% │ Val L: 0.3221 Acc: 83.77% * │ 0.1s
-  Epoch  11/100 │ Train L: 0.3387 Acc: 84.98% │ Val L: 0.3196 Acc: 83.75% * │ 0.1s
-  Epoch  12/100 │ Train L: 0.3309 Acc: 85.63% │ Val L: 0.3170 Acc: 83.65% * │ 0.1s
-  Epoch  14/100 │ Train L: 0.3170 Acc: 86.67% │ Val L: 0.3160 Acc: 84.31% * │ 0.1s
-  Epoch  20/100 │ Train L: 0.2902 Acc: 88.01% │ Val L: 0.3183 Acc: 85.17%   │ 0.1s
-  Epoch  30/100 │ Train L: 0.2815 Acc: 88.70% │ Val L: 0.3240 Acc: 85.51%   │ 0.1s
-  Epoch  39/100 │ Train L: 0.2776 Acc: 88.93% │ Val L: 0.3235 Acc: 86.15%   │ 0.1s
-  Early stopping at epoch 39 (best epoch: 14)
+  Epoch   1/100 │ Train L: 0.6881 Acc: 55.22% │ Val L: 0.5645 Acc: 71.01% * │ 0.5s
+  Epoch   2/100 │ Train L: 0.5598 Acc: 71.47% │ Val L: 0.4702 Acc: 80.54% * │ 0.1s
+  Epoch   3/100 │ Train L: 0.4899 Acc: 77.18% │ Val L: 0.4046 Acc: 83.29% * │ 0.1s
+  Epoch   4/100 │ Train L: 0.4342 Acc: 79.87% │ Val L: 0.3580 Acc: 84.25% * │ 0.1s
+  Epoch   5/100 │ Train L: 0.3958 Acc: 81.31% │ Val L: 0.3257 Acc: 84.50% * │ 0.1s
+  Epoch   6/100 │ Train L: 0.3707 Acc: 82.35% │ Val L: 0.3071 Acc: 84.14% * │ 0.1s
+  Epoch   7/100 │ Train L: 0.3545 Acc: 82.75% │ Val L: 0.2962 Acc: 84.12% * │ 0.5s
+  Epoch   8/100 │ Train L: 0.3421 Acc: 83.31% │ Val L: 0.2900 Acc: 84.05% * │ 0.1s
+  Epoch   9/100 │ Train L: 0.3311 Acc: 83.95% │ Val L: 0.2855 Acc: 84.14% * │ 0.1s
+  Epoch  10/100 │ Train L: 0.3255 Acc: 84.04% │ Val L: 0.2831 Acc: 84.11% * │ 0.1s
+  Epoch  11/100 │ Train L: 0.3190 Acc: 84.15% │ Val L: 0.2813 Acc: 84.16% * │ 0.1s
+  Epoch  12/100 │ Train L: 0.3130 Acc: 84.27% │ Val L: 0.2789 Acc: 84.42% * │ 0.1s
+  Epoch  13/100 │ Train L: 0.3080 Acc: 84.81% │ Val L: 0.2787 Acc: 84.33% * │ 0.1s
+  Epoch  14/100 │ Train L: 0.3054 Acc: 84.99% │ Val L: 0.2782 Acc: 84.38% * │ 0.1s
+  Epoch  16/100 │ Train L: 0.3005 Acc: 85.33% │ Val L: 0.2774 Acc: 84.42% * │ 0.3s
+  Epoch  17/100 │ Train L: 0.2987 Acc: 85.32% │ Val L: 0.2774 Acc: 84.51% * │ 0.3s
+  Epoch  18/100 │ Train L: 0.2942 Acc: 85.53% │ Val L: 0.2764 Acc: 84.38% * │ 0.1s
+  Epoch  20/100 │ Train L: 0.2905 Acc: 85.65% │ Val L: 0.2769 Acc: 84.33%   │ 0.1s
+  Epoch  30/100 │ Train L: 0.2791 Acc: 86.40% │ Val L: 0.2772 Acc: 85.50%   │ 0.1s
+  Epoch  40/100 │ Train L: 0.2766 Acc: 86.52% │ Val L: 0.2778 Acc: 85.37%   │ 0.1s
+  Epoch  43/100 │ Train L: 0.2784 Acc: 86.44% │ Val L: 0.2772 Acc: 85.34%   │ 0.1s
+  Early stopping at epoch 43 (best epoch: 18)
   Training completed in 0.1 min
-  Best validation loss: 0.315985 (Acc: 84.31%) at epoch 14
+  Best validation loss: 0.276420 (Acc: 84.38%) at epoch 18
   Training curves saved to: nn-results/pivot_classifier/training_curves.png
   Evaluating the checkpoint on the test set...
 ════════════════════════════════════════════════════════════════════════════════
   TEST SET EVALUATION – PIVOT-FOOT CLASSIFIER
 ════════════════════════════════════════════════════════════════════════════════
-  • Accuracy:              80.26%
-  • Precision:             88.41%
-  • Recall (sensitivity):  73.06%
-  • F1-Score:             80.01%
-  • ROC area (ROC-AUC):    0.9170
+  • Accuracy:              83.35%
+  • Precision:             92.43%
+  • Recall (sensitivity):  74.42%
+  • F1-Score:             82.45%
+  • ROC area (ROC-AUC):    0.9448
   ──────────────────────────────────────────────────
   Confusion matrix:
-    TN:    4402 | FP:     559
-    FN:    1573 | TP:    4266
+    TN:    4778 | FP:     346
+    FN:    1452 | TP:    4224
 ════════════════════════════════════════════════════════════════════════════════
   Confusion matrix and ROC curve saved to: nn-results/pivot_classifier/evaluation_metrics.png
   Example time series saved to: nn-results/pivot_classifier/pivot_timeline_test.png

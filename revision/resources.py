@@ -3,7 +3,7 @@ Memory footprint and processor duty cycle for real-time operation (R1 MC11, R4).
 Streams one 25-sample window per new 100 Hz sample on one CPU thread.
 Usage: .venv/bin/python -m revision.resources
 """
-import json, os, resource, time
+import json, os, platform, resource, time
 import numpy as np
 import torch
 from revision.common import OUT, CKPTS, load_tcn, load_trans, run_analytical, test_files
@@ -18,7 +18,11 @@ def main():
     torch.set_num_threads(1)
     import revision.common as C
     C.DEVICE = torch.device("cpu")
-    out = {"cpu": open("/proc/cpuinfo").read().split("model name")[1].split("\n")[0].strip(": ")}
+    try:
+        cpu_name = open("/proc/cpuinfo").read().split("model name")[1].split("\n")[0].strip(": ")
+    except (OSError, IndexError):
+        cpu_name = platform.processor() or platform.machine()
+    out = {"cpu": cpu_name}
     base = rss_mb()
     md = ["# Memory and processor load (one CPU thread, batch 1)\n", f"CPU: {out['cpu']}\n",
           "| Model | parameters | weights (kB, fp32) | process RSS increase (MB) | median latency (ms) | P99 (ms) | duty cycle at 100 Hz, one core |", "|---|---|---|---|---|---|---|"]

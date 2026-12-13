@@ -1,7 +1,7 @@
 ════════════════════════════════════════════════════════════════════════════════
   STATIC RECONSTRUCTION (NO SEQUENCE)
 ════════════════════════════════════════════════════════════════════════════════
-  Dataset:       DataSet
+  Dataset:       /home/jpirmz/gtrefresh/DataSet
   Data split:    data_split.json
   Device:        cuda
   Epochs:        300
@@ -27,70 +27,91 @@
   TOTAL TRAINABLE PARAMETERS                                  │           9,074
 ════════════════════════════════════════════════════════════════════════════════
   Starting training...
-  Epoch   1/300 │ Train: 0.3475 │ Val: 0.0322 * │ LR: 1.0e-03 │ 1.3s
-  Epoch   2/300 │ Train: 0.0620 │ Val: 0.0200 * │ LR: 1.0e-03 │ 0.9s
-  Epoch   3/300 │ Train: 0.0365 │ Val: 0.0170 * │ LR: 1.0e-03 │ 0.9s
-  Epoch   4/300 │ Train: 0.0269 │ Val: 0.0161 * │ LR: 1.0e-03 │ 0.9s
-  Epoch   5/300 │ Train: 0.0223 │ Val: 0.0156 * │ LR: 1.0e-03 │ 0.8s
-  Epoch   6/300 │ Train: 0.0196 │ Val: 0.0151 * │ LR: 1.0e-03 │ 0.9s
-  Epoch   7/300 │ Train: 0.0179 │ Val: 0.0144 * │ LR: 1.0e-03 │ 0.8s
-  Epoch   8/300 │ Train: 0.0164 │ Val: 0.0129 * │ LR: 1.0e-03 │ 0.7s
-  Epoch   9/300 │ Train: 0.0146 │ Val: 0.0106 * │ LR: 1.0e-03 │ 0.6s
-  Epoch  10/300 │ Train: 0.0126 │ Val: 0.0084 * │ LR: 1.0e-03 │ 0.6s
-  Epoch  11/300 │ Train: 0.0109 │ Val: 0.0068 * │ LR: 1.0e-03 │ 0.6s
-  Epoch  12/300 │ Train: 0.0096 │ Val: 0.0058 * │ LR: 1.0e-03 │ 0.6s
-  Epoch  13/300 │ Train: 0.0085 │ Val: 0.0047 * │ LR: 1.0e-03 │ 0.6s
-  Epoch  14/300 │ Train: 0.0075 │ Val: 0.0040 * │ LR: 1.0e-03 │ 0.6s
-  Epoch  15/300 │ Train: 0.0067 │ Val: 0.0034 * │ LR: 1.0e-03 │ 0.6s
-  Epoch  16/300 │ Train: 0.0061 │ Val: 0.0030 * │ LR: 1.0e-03 │ 0.6s
-  Epoch  17/300 │ Train: 0.0056 │ Val: 0.0026 * │ LR: 1.0e-03 │ 0.6s
-  Epoch  18/300 │ Train: 0.0051 │ Val: 0.0024 * │ LR: 1.0e-03 │ 0.6s
-  Epoch  19/300 │ Train: 0.0047 │ Val: 0.0022 * │ LR: 1.0e-03 │ 0.6s
-  Epoch  20/300 │ Train: 0.0044 │ Val: 0.0021 * │ LR: 1.0e-03 │ 0.7s
-  Epoch  21/300 │ Train: 0.0042 │ Val: 0.0020 * │ LR: 1.0e-03 │ 0.8s
-  Epoch  22/300 │ Train: 0.0040 │ Val: 0.0019 * │ LR: 1.0e-03 │ 0.9s
-  Epoch  23/300 │ Train: 0.0038 │ Val: 0.0018 * │ LR: 1.0e-03 │ 0.9s
-  Epoch  24/300 │ Train: 0.0036 │ Val: 0.0018 * │ LR: 1.0e-03 │ 0.9s
-  Epoch  25/300 │ Train: 0.0035 │ Val: 0.0018 * │ LR: 1.0e-03 │ 0.8s
-  Epoch  26/300 │ Train: 0.0034 │ Val: 0.0017 * │ LR: 1.0e-03 │ 0.9s
-  Epoch  27/300 │ Train: 0.0033 │ Val: 0.0017 * │ LR: 1.0e-03 │ 0.9s
-  Epoch  28/300 │ Train: 0.0033 │ Val: 0.0016 * │ LR: 1.0e-03 │ 0.9s
-  Epoch  29/300 │ Train: 0.0031 │ Val: 0.0016 * │ LR: 1.0e-03 │ 0.9s
-  Epoch  30/300 │ Train: 0.0031 │ Val: 0.0016 * │ LR: 1.0e-03 │ 0.8s
-  Epoch  31/300 │ Train: 0.0030 │ Val: 0.0016 * │ LR: 1.0e-03 │ 0.7s
-  Epoch  32/300 │ Train: 0.0029 │ Val: 0.0016 * │ LR: 1.0e-03 │ 0.7s
-  Epoch  34/300 │ Train: 0.0029 │ Val: 0.0015 * │ LR: 1.0e-03 │ 0.7s
-  Epoch  40/300 │ Train: 0.0026 │ Val: 0.0015 * │ LR: 1.0e-03 │ 0.7s
-  Epoch  42/300 │ Train: 0.0026 │ Val: 0.0015 * │ LR: 1.0e-03 │ 0.8s
-  Epoch  44/300 │ Train: 0.0026 │ Val: 0.0015 * │ LR: 1.0e-03 │ 0.9s
-  Epoch  45/300 │ Train: 0.0025 │ Val: 0.0015 * │ LR: 1.0e-03 │ 0.9s
-  Epoch  47/300 │ Train: 0.0025 │ Val: 0.0014 * │ LR: 1.0e-03 │ 0.9s
-  Epoch  50/300 │ Train: 0.0024 │ Val: 0.0014   │ LR: 1.0e-03 │ 0.9s
-  Epoch  52/300 │ Train: 0.0024 │ Val: 0.0014 * │ LR: 1.0e-03 │ 0.7s
-  Epoch  54/300 │ Train: 0.0023 │ Val: 0.0014 * │ LR: 1.0e-03 │ 0.8s
-  Epoch  57/300 │ Train: 0.0023 │ Val: 0.0014 * │ LR: 1.0e-03 │ 0.7s
-  Epoch  58/300 │ Train: 0.0023 │ Val: 0.0013 * │ LR: 1.0e-03 │ 0.7s
-  Epoch  59/300 │ Train: 0.0022 │ Val: 0.0013 * │ LR: 1.0e-03 │ 0.7s
-  Epoch  60/300 │ Train: 0.0022 │ Val: 0.0013 * │ LR: 1.0e-03 │ 0.7s
-  Epoch  61/300 │ Train: 0.0022 │ Val: 0.0013 * │ LR: 1.0e-03 │ 0.8s
-  Epoch  62/300 │ Train: 0.0022 │ Val: 0.0013 * │ LR: 1.0e-03 │ 0.8s
-  Epoch  67/300 │ Train: 0.0022 │ Val: 0.0013 * │ LR: 1.0e-03 │ 0.9s
-  Epoch  70/300 │ Train: 0.0021 │ Val: 0.0014   │ LR: 1.0e-03 │ 0.9s
-  Epoch  78/300 │ Train: 0.0021 │ Val: 0.0013 * │ LR: 5.0e-04 │ 0.9s
-  Epoch  80/300 │ Train: 0.0021 │ Val: 0.0013   │ LR: 5.0e-04 │ 0.9s
-  Epoch  90/300 │ Train: 0.0020 │ Val: 0.0013   │ LR: 1.3e-04 │ 0.9s
-  Epoch  93/300 │ Train: 0.0020 │ Val: 0.0013 * │ LR: 1.3e-04 │ 0.9s
-  Epoch  96/300 │ Train: 0.0020 │ Val: 0.0013 * │ LR: 1.3e-04 │ 0.9s
-  Epoch  99/300 │ Train: 0.0020 │ Val: 0.0013 * │ LR: 1.3e-04 │ 0.9s
-  Epoch 100/300 │ Train: 0.0020 │ Val: 0.0013   │ LR: 1.3e-04 │ 0.9s
-  Epoch 109/300 │ Train: 0.0020 │ Val: 0.0012 * │ LR: 6.3e-05 │ 0.9s
-  Epoch 110/300 │ Train: 0.0020 │ Val: 0.0013   │ LR: 6.3e-05 │ 0.9s
-  Epoch 120/300 │ Train: 0.0020 │ Val: 0.0013   │ LR: 3.1e-05 │ 0.9s
-  Epoch 130/300 │ Train: 0.0020 │ Val: 0.0013   │ LR: 1.0e-03 │ 0.8s
-  Epoch 139/300 │ Train: 0.0020 │ Val: 0.0013   │ LR: 2.5e-04 │ 0.8s
-  Early stopping at epoch 139 (best epoch: 109)
-  Training completed in 1.9 min
-  Best validation loss: 0.001249 at epoch 109
+  Epoch   1/300 │ Train: 0.3472 │ Val: 0.0322 * │ LR: 1.0e-03 │ 1.2s
+  Epoch   2/300 │ Train: 0.0621 │ Val: 0.0200 * │ LR: 1.0e-03 │ 0.8s
+  Epoch   3/300 │ Train: 0.0368 │ Val: 0.0171 * │ LR: 1.0e-03 │ 0.8s
+  Epoch   4/300 │ Train: 0.0272 │ Val: 0.0162 * │ LR: 1.0e-03 │ 0.8s
+  Epoch   5/300 │ Train: 0.0225 │ Val: 0.0156 * │ LR: 1.0e-03 │ 0.8s
+  Epoch   6/300 │ Train: 0.0196 │ Val: 0.0150 * │ LR: 1.0e-03 │ 0.8s
+  Epoch   7/300 │ Train: 0.0178 │ Val: 0.0142 * │ LR: 1.0e-03 │ 0.8s
+  Epoch   8/300 │ Train: 0.0161 │ Val: 0.0125 * │ LR: 1.0e-03 │ 0.8s
+  Epoch   9/300 │ Train: 0.0141 │ Val: 0.0102 * │ LR: 1.0e-03 │ 0.7s
+  Epoch  10/300 │ Train: 0.0122 │ Val: 0.0079 * │ LR: 1.0e-03 │ 0.6s
+  Epoch  11/300 │ Train: 0.0105 │ Val: 0.0063 * │ LR: 1.0e-03 │ 0.6s
+  Epoch  12/300 │ Train: 0.0092 │ Val: 0.0053 * │ LR: 1.0e-03 │ 0.5s
+  Epoch  13/300 │ Train: 0.0082 │ Val: 0.0044 * │ LR: 1.0e-03 │ 0.5s
+  Epoch  14/300 │ Train: 0.0073 │ Val: 0.0038 * │ LR: 1.0e-03 │ 0.5s
+  Epoch  15/300 │ Train: 0.0065 │ Val: 0.0033 * │ LR: 1.0e-03 │ 0.5s
+  Epoch  16/300 │ Train: 0.0060 │ Val: 0.0029 * │ LR: 1.0e-03 │ 0.5s
+  Epoch  17/300 │ Train: 0.0055 │ Val: 0.0026 * │ LR: 1.0e-03 │ 0.5s
+  Epoch  18/300 │ Train: 0.0050 │ Val: 0.0024 * │ LR: 1.0e-03 │ 0.5s
+  Epoch  19/300 │ Train: 0.0047 │ Val: 0.0022 * │ LR: 1.0e-03 │ 0.5s
+  Epoch  20/300 │ Train: 0.0044 │ Val: 0.0020 * │ LR: 1.0e-03 │ 0.5s
+  Epoch  21/300 │ Train: 0.0041 │ Val: 0.0020 * │ LR: 1.0e-03 │ 0.5s
+  Epoch  22/300 │ Train: 0.0039 │ Val: 0.0019 * │ LR: 1.0e-03 │ 0.5s
+  Epoch  23/300 │ Train: 0.0037 │ Val: 0.0018 * │ LR: 1.0e-03 │ 0.5s
+  Epoch  24/300 │ Train: 0.0036 │ Val: 0.0018 * │ LR: 1.0e-03 │ 0.5s
+  Epoch  26/300 │ Train: 0.0034 │ Val: 0.0017 * │ LR: 1.0e-03 │ 0.7s
+  Epoch  27/300 │ Train: 0.0033 │ Val: 0.0016 * │ LR: 1.0e-03 │ 0.7s
+  Epoch  28/300 │ Train: 0.0032 │ Val: 0.0016 * │ LR: 1.0e-03 │ 0.8s
+  Epoch  29/300 │ Train: 0.0031 │ Val: 0.0016 * │ LR: 1.0e-03 │ 0.8s
+  Epoch  30/300 │ Train: 0.0030 │ Val: 0.0016 * │ LR: 1.0e-03 │ 0.8s
+  Epoch  31/300 │ Train: 0.0029 │ Val: 0.0016 * │ LR: 1.0e-03 │ 0.8s
+  Epoch  32/300 │ Train: 0.0029 │ Val: 0.0016 * │ LR: 1.0e-03 │ 0.8s
+  Epoch  33/300 │ Train: 0.0028 │ Val: 0.0015 * │ LR: 1.0e-03 │ 0.8s
+  Epoch  34/300 │ Train: 0.0028 │ Val: 0.0015 * │ LR: 1.0e-03 │ 0.8s
+  Epoch  38/300 │ Train: 0.0027 │ Val: 0.0015 * │ LR: 1.0e-03 │ 0.8s
+  Epoch  40/300 │ Train: 0.0026 │ Val: 0.0015   │ LR: 1.0e-03 │ 0.8s
+  Epoch  42/300 │ Train: 0.0025 │ Val: 0.0015 * │ LR: 1.0e-03 │ 0.8s
+  Epoch  44/300 │ Train: 0.0025 │ Val: 0.0014 * │ LR: 1.0e-03 │ 0.7s
+  Epoch  47/300 │ Train: 0.0024 │ Val: 0.0014 * │ LR: 1.0e-03 │ 0.7s
+  Epoch  50/300 │ Train: 0.0023 │ Val: 0.0014 * │ LR: 1.0e-03 │ 0.7s
+  Epoch  52/300 │ Train: 0.0023 │ Val: 0.0014 * │ LR: 1.0e-03 │ 0.7s
+  Epoch  53/300 │ Train: 0.0023 │ Val: 0.0014 * │ LR: 1.0e-03 │ 0.7s
+  Epoch  54/300 │ Train: 0.0023 │ Val: 0.0013 * │ LR: 1.0e-03 │ 0.7s
+  Epoch  58/300 │ Train: 0.0022 │ Val: 0.0013 * │ LR: 1.0e-03 │ 0.8s
+  Epoch  59/300 │ Train: 0.0022 │ Val: 0.0013 * │ LR: 1.0e-03 │ 0.8s
+  Epoch  60/300 │ Train: 0.0022 │ Val: 0.0013 * │ LR: 1.0e-03 │ 0.8s
+  Epoch  67/300 │ Train: 0.0021 │ Val: 0.0013 * │ LR: 5.0e-04 │ 0.8s
+  Epoch  68/300 │ Train: 0.0021 │ Val: 0.0013 * │ LR: 5.0e-04 │ 0.7s
+  Epoch  70/300 │ Train: 0.0021 │ Val: 0.0013   │ LR: 5.0e-04 │ 0.7s
+  Epoch  73/300 │ Train: 0.0021 │ Val: 0.0013 * │ LR: 5.0e-04 │ 0.7s
+  Epoch  74/300 │ Train: 0.0021 │ Val: 0.0013 * │ LR: 5.0e-04 │ 0.7s
+  Epoch  80/300 │ Train: 0.0021 │ Val: 0.0013   │ LR: 2.5e-04 │ 0.8s
+  Epoch  81/300 │ Train: 0.0021 │ Val: 0.0013 * │ LR: 2.5e-04 │ 0.8s
+  Epoch  84/300 │ Train: 0.0020 │ Val: 0.0013 * │ LR: 2.5e-04 │ 0.8s
+  Epoch  85/300 │ Train: 0.0020 │ Val: 0.0013 * │ LR: 2.5e-04 │ 0.8s
+  Epoch  90/300 │ Train: 0.0020 │ Val: 0.0013   │ LR: 2.5e-04 │ 0.8s
+  Epoch  93/300 │ Train: 0.0020 │ Val: 0.0012 * │ LR: 1.3e-04 │ 0.8s
+  Epoch 100/300 │ Train: 0.0020 │ Val: 0.0013   │ LR: 6.3e-05 │ 0.8s
+  Epoch 110/300 │ Train: 0.0020 │ Val: 0.0013   │ LR: 1.0e-03 │ 0.8s
+  Epoch 118/300 │ Train: 0.0020 │ Val: 0.0012 * │ LR: 1.0e-03 │ 0.8s
+  Epoch 120/300 │ Train: 0.0020 │ Val: 0.0012   │ LR: 1.0e-03 │ 0.8s
+  Epoch 121/300 │ Train: 0.0020 │ Val: 0.0012 * │ LR: 1.0e-03 │ 0.8s
+  Epoch 122/300 │ Train: 0.0020 │ Val: 0.0012 * │ LR: 1.0e-03 │ 0.8s
+  Epoch 127/300 │ Train: 0.0020 │ Val: 0.0012 * │ LR: 1.0e-03 │ 0.8s
+  Epoch 130/300 │ Train: 0.0019 │ Val: 0.0013   │ LR: 1.0e-03 │ 0.8s
+  Epoch 134/300 │ Train: 0.0019 │ Val: 0.0012 * │ LR: 5.0e-04 │ 0.8s
+  Epoch 140/300 │ Train: 0.0019 │ Val: 0.0013   │ LR: 2.5e-04 │ 0.8s
+  Epoch 141/300 │ Train: 0.0019 │ Val: 0.0012 * │ LR: 2.5e-04 │ 0.8s
+  Epoch 145/300 │ Train: 0.0019 │ Val: 0.0012 * │ LR: 2.5e-04 │ 0.8s
+  Epoch 150/300 │ Train: 0.0019 │ Val: 0.0013   │ LR: 2.5e-04 │ 0.8s
+  Epoch 153/300 │ Train: 0.0019 │ Val: 0.0012 * │ LR: 1.3e-04 │ 0.8s
+  Epoch 160/300 │ Train: 0.0019 │ Val: 0.0012   │ LR: 6.3e-05 │ 0.8s
+  Epoch 161/300 │ Train: 0.0019 │ Val: 0.0012 * │ LR: 6.3e-05 │ 0.8s
+  Epoch 165/300 │ Train: 0.0019 │ Val: 0.0012 * │ LR: 6.3e-05 │ 0.7s
+  Epoch 170/300 │ Train: 0.0019 │ Val: 0.0012   │ LR: 6.3e-05 │ 0.7s
+  Epoch 172/300 │ Train: 0.0019 │ Val: 0.0012 * │ LR: 3.1e-05 │ 0.7s
+  Epoch 180/300 │ Train: 0.0019 │ Val: 0.0012   │ LR: 1.6e-05 │ 0.7s
+  Epoch 190/300 │ Train: 0.0019 │ Val: 0.0012   │ LR: 1.0e-03 │ 0.6s
+  Epoch 194/300 │ Train: 0.0019 │ Val: 0.0012 * │ LR: 1.0e-03 │ 0.5s
+  Epoch 200/300 │ Train: 0.0019 │ Val: 0.0012   │ LR: 5.0e-04 │ 0.5s
+  Epoch 210/300 │ Train: 0.0019 │ Val: 0.0012   │ LR: 1.0e-03 │ 0.5s
+  Epoch 220/300 │ Train: 0.0019 │ Val: 0.0012   │ LR: 1.0e-03 │ 0.5s
+  Epoch 224/300 │ Train: 0.0019 │ Val: 0.0012   │ LR: 5.0e-04 │ 0.5s
+  Early stopping at epoch 224 (best epoch: 194)
+  Training completed in 2.6 min
+  Best validation loss: 0.001193 at epoch 194
   Training curves saved to: nn-results/static_pivot/training_curves.png
   Evaluating on the test set and comparing with the analytical method...
 ════════════════════════════════════════════════════════════════════════════════
@@ -100,42 +121,42 @@
   ──────────────────────────────────────────────────────────────────────
      Joint            Neural network (NN)   Analytical pipeline        Winner
      ──────────────  ────────────────────  ────────────────────  ────────────
-     General                     0.0612 m              0.0968 m            NN
-     General (P95)               0.0574 m                  --              --
-     hip_r                       0.0779 m              0.1191 m            NN
-     hip_l                       0.0812 m              0.1125 m            NN
-     knee_r                      0.0621 m              0.0910 m            NN
-     knee_l                      0.0632 m              0.0978 m            NN
-     ankle_r                     0.0416 m              0.0771 m            NN
-     ankle_l                     0.0414 m              0.0831 m            NN
+     General                     0.0610 m              0.0943 m            NN
+     General (P95)               0.0578 m                  --              --
+     hip_r                       0.0769 m              0.1151 m            NN
+     hip_l                       0.0795 m              0.1090 m            NN
+     knee_r                      0.0635 m              0.0899 m            NN
+     knee_l                      0.0627 m              0.0943 m            NN
+     ankle_r                     0.0426 m              0.0777 m            NN
+     ankle_l                     0.0410 m              0.0800 m            NN
   2) MAE (Mean Absolute Error per joint)
   ──────────────────────────────────────────────────────────────────────
      Joint            Neural network (NN)   Analytical pipeline        Winner
      ──────────────  ────────────────────  ────────────────────  ────────────
-     General                     0.0301 m              0.0460 m            NN
-     General (P95)               0.0282 m                  --              --
-     hip_r                       0.0388 m              0.0588 m            NN
-     hip_l                       0.0402 m              0.0559 m            NN
-     knee_r                      0.0308 m              0.0425 m            NN
-     knee_l                      0.0307 m              0.0467 m            NN
-     ankle_r                     0.0200 m              0.0340 m            NN
-     ankle_l                     0.0202 m              0.0380 m            NN
+     General                     0.0301 m              0.0449 m            NN
+     General (P95)               0.0285 m                  --              --
+     hip_r                       0.0381 m              0.0567 m            NN
+     hip_l                       0.0395 m              0.0542 m            NN
+     knee_r                      0.0317 m              0.0423 m            NN
+     knee_l                      0.0307 m              0.0450 m            NN
+     ankle_r                     0.0208 m              0.0346 m            NN
+     ankle_l                     0.0200 m              0.0363 m            NN
   3) RMSE per joint
   ──────────────────────────────────────────────────────────────────────
      Joint            Neural network (NN)   Analytical pipeline        Winner
      ──────────────  ────────────────────  ────────────────────  ────────────
-     General                     0.0440 m              0.0644 m            NN
-     General (P95)               0.0400 m                  --              --
-     hip_r                       0.0513 m              0.0738 m            NN
-     hip_l                       0.0537 m              0.0705 m            NN
-     knee_r                      0.0432 m              0.0605 m            NN
-     knee_l                      0.0455 m              0.0651 m            NN
-     ankle_r                     0.0368 m              0.0562 m            NN
-     ankle_l                     0.0335 m              0.0606 m            NN
+     General                     0.0431 m              0.0626 m            NN
+     General (P95)               0.0399 m                  --              --
+     hip_r                       0.0497 m              0.0709 m            NN
+     hip_l                       0.0518 m              0.0680 m            NN
+     knee_r                      0.0432 m              0.0595 m            NN
+     knee_l                      0.0444 m              0.0621 m            NN
+     ankle_r                     0.0368 m              0.0567 m            NN
+     ankle_l                     0.0327 m              0.0583 m            NN
   Global relative improvements (NN vs analytical):
-     • MPJPE: +36.73%
-     • MAE:   +34.54%
-     • RMSE:  +31.75%
+     • MPJPE: +35.30%
+     • MAE:   +32.83%
+     • RMSE:  +31.11%
 ════════════════════════════════════════════════════════════════════════════════
   Final metrics saved to: nn-results/static_pivot/final_metrics.json
   Generating animation (400 frames)...

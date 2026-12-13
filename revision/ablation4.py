@@ -78,8 +78,13 @@ def main():
     for net in ("tcn", "trans"):
         main_vals = [C.best_val(C.run_dir(net, s), net) for s in C.MAIN_SEEDS]
         med = float(np.median([v for v in main_vals if v is not None]))
-        base = {s: sc[f"{net}__main__s{s}"] for s in SEEDS}
-        md += [f"## {net}\n", f"Main runs (seeds 42, 1, 2): MPJPE {100 * np.mean([b['MPJPE'] for b in base.values()]):.2f}, "
+        base = {
+            s: sc[f"{net}__main__s{s}"]
+            for s in SEEDS
+            if f"{net}__main__s{s}" in sc
+            and (sc[f"{net}__main__s{s}"]["best_val"] is None or sc[f"{net}__main__s{s}"]["best_val"] <= 3 * med)
+        }
+        md += [f"## {net}\n", f"Main runs (seeds {list(base)}): MPJPE {100 * np.mean([b['MPJPE'] for b in base.values()]):.2f}, "
                f"Rel. {100 * np.mean([b['RelMPJPE'] for b in base.values()]):.2f}\n",
                "| variant | n | diverged | MPJPE | Δ MPJPE | p | Rel. MPJPE | Δ Rel. | p | ATE | endpoint |",
                "|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -94,7 +99,7 @@ def main():
             ok, div = [], []
             for s in SEEDS:
                 r = sc.get(f"{net}__{v}__s{s}")
-                if r is None:
+                if r is None or s not in base:
                     continue
                 (div if r["best_val"] is not None and r["best_val"] > 3 * med else ok).append((s, r))
             row = {"n": len(ok), "diverged": [s for s, _ in div]}

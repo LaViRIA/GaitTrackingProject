@@ -10,7 +10,7 @@ if [ ! -d "$DATASET" ]; then
     echo "or set DATASET to the folder that holds one sub-folder per subject, e.g.  DATASET=/data/DataSet $0 ..." >&2
     exit 1
 fi
-DATASET="$(cd "$DATASET" && pwd)"
+DATASET="$(cd "$DATASET" && pwd -P)"
 export DATASET PYTHON
 [ -x "$PYTHON" ] || { echo "Python not found at $PYTHON (run reproducibility/setup_env.sh or set PYTHON)" >&2; exit 1; }
 
@@ -21,6 +21,7 @@ snapshot_repo() {
     rm -rf "$dest"; mkdir -p "$dest"
     tar -C "$REPO" -cf - \
         --exclude=./.git --exclude=./.venv --exclude=./runs --exclude=./DataSet --exclude='__pycache__' \
+        --exclude=./DataSet_GaitFromIMU.zip --exclude=./DataSet_Final --exclude=./reference_results \
         --exclude=./v2_manuscript --exclude=./Results --exclude=./released_runs . | tar -C "$dest" -xf -
 }
 

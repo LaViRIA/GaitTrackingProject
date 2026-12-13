@@ -1,5 +1,3 @@
-.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:1264: UserWarning: Can't initialize NVML
-  raw_cnt = _raw_device_count_nvml()
 ════════════════════════════════════════════════════════════════════════════════
   RECONSTRUCTION AND COMPARISON WITH 3D GLOBAL DISPLACEMENT
   (PivotNet + PoseNet + step accumulation vs analytical vs real ArUco)
@@ -29,17 +27,17 @@
   ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
      Joint               Static(P+P)  Oracle(GT Piv)         TCN Lite         TTL Lite      Transformer    Analytical      Winner
      ──────────────  ───────────────  ───────────────  ───────────────  ───────────────  ───────────────  ────────────  ──────────
-     hip_r                  0.0189 m         0.0189 m        0.0184 m         0.0195 m         0.0184 m      0.0282 m       Trans
-     hip_l                  0.0189 m         0.0189 m        0.0184 m         0.0197 m         0.0183 m      0.0282 m       Trans
-     knee_r                 0.0654 m         0.0657 m        0.0577 m         0.0573 m         0.0626 m      0.0722 m         TTL
-     knee_l                 0.0658 m         0.0660 m        0.0583 m         0.0583 m         0.0619 m      0.0812 m         TTL
-     ankle_r                0.0785 m         0.0790 m        0.0667 m         0.0652 m         0.0739 m      0.0969 m         TTL
-     ankle_l                0.0776 m         0.0770 m        0.0645 m         0.0634 m         0.0729 m      0.1014 m         TTL
+     hip_r                  0.0185 m         0.0185 m        0.0184 m         0.0195 m         0.0184 m      0.0282 m       Trans
+     hip_l                  0.0185 m         0.0185 m        0.0184 m         0.0197 m         0.0183 m      0.0282 m       Trans
+     knee_r                 0.0665 m         0.0665 m        0.0577 m         0.0573 m         0.0626 m      0.0722 m         TTL
+     knee_l                 0.0668 m         0.0670 m        0.0583 m         0.0583 m         0.0619 m      0.0812 m         TTL
+     ankle_r                0.0785 m         0.0787 m        0.0667 m         0.0652 m         0.0739 m      0.0969 m         TTL
+     ankle_l                0.0779 m         0.0784 m        0.0645 m         0.0634 m         0.0729 m      0.1014 m         TTL
      ──────────────  ───────────────  ───────────────  ───────────────  ───────────────  ───────────────  ────────────  ──────────
-     GENERAL                0.0542 m         0.0542 m         0.0473 m         0.0472 m         0.0513 m      0.0680 m         TTL
+     GENERAL                0.0544 m         0.0546 m         0.0473 m         0.0472 m         0.0513 m      0.0680 m         TTL
 
   RELATIVE IMPROVEMENTS VS ANALYTICAL — RELATIVE SPACE:
-     [Static (P+P)] Relative MPJPE reduction: +20.28%
+     [Static (P+P)] Relative MPJPE reduction: +19.91%
      [TCN Lite] Relative MPJPE reduction: +30.38%
      [TTL Lite] Relative MPJPE reduction: +30.52%
      [Transformer] Relative MPJPE reduction: +24.52%
@@ -47,59 +45,59 @@
 ═════════════════════════════════════════════════════════════════════════════════════
   RESULTS WITH 3D GLOBAL DISPLACEMENT (Test Set (95th percentile))
 ═════════════════════════════════════════════════════════════════════════════════════
-  • PivotNet classification accuracy: 88.31%
+  • PivotNet classification accuracy: 92.49%
   ────────────────────────────────────────────────────────────────────────────────
 
   1) MPJPE (95th percentile), global frame
   ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
      Joint               Static(P+P)  Oracle(GT Piv)         TCN Lite         TTL Lite      Transformer    Analytical      Winner
      ──────────────  ───────────────  ───────────────  ───────────────  ───────────────  ───────────────  ────────────  ──────────
-     hip_r                  0.3655 m         0.3652 m        0.0876 m         0.0942 m         0.0738 m      0.1233 m       Trans
-     hip_l                  0.3635 m         0.3639 m        0.0846 m         0.0911 m         0.0706 m      0.1153 m       Trans
-     knee_r                 0.3467 m         0.3487 m        0.1093 m         0.1118 m         0.0878 m      0.1200 m       Trans
-     knee_l                 0.3499 m         0.3493 m        0.1073 m         0.1099 m         0.0894 m      0.1195 m       Trans
-     ankle_r                0.3328 m         0.3354 m        0.1125 m         0.1113 m         0.0940 m      0.1159 m       Trans
-     ankle_l                0.3322 m         0.3332 m        0.1101 m         0.1098 m         0.0954 m      0.1153 m       Trans
+     hip_r                  0.3144 m         0.3277 m        0.0876 m         0.0942 m         0.0739 m      0.1233 m       Trans
+     hip_l                  0.3130 m         0.3239 m        0.0846 m         0.0911 m         0.0706 m      0.1153 m       Trans
+     knee_r                 0.2950 m         0.3144 m        0.1093 m         0.1118 m         0.0878 m      0.1200 m       Trans
+     knee_l                 0.2962 m         0.3142 m        0.1073 m         0.1099 m         0.0894 m      0.1195 m       Trans
+     ankle_r                0.2845 m         0.3039 m        0.1125 m         0.1113 m         0.0940 m      0.1159 m       Trans
+     ankle_l                0.2807 m         0.3001 m        0.1101 m         0.1098 m         0.0954 m      0.1153 m       Trans
      ──────────────  ───────────────  ───────────────  ───────────────  ───────────────  ───────────────  ────────────  ──────────
-     GENERAL                0.3485 m         0.3493 m         0.1019 m         0.1047 m         0.0852 m      0.1182 m       Trans
+     GENERAL                0.2973 m         0.3140 m         0.1019 m         0.1047 m         0.0852 m      0.1182 m       Trans
 
   2) MAE (95th percentile), global frame
   ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
      Joint               Static(P+P)  Oracle(GT Piv)         TCN Lite         TTL Lite      Transformer    Analytical      Winner
      ──────────────  ───────────────  ───────────────  ───────────────  ───────────────  ───────────────  ────────────  ──────────
-     hip_r                  0.1423 m         0.1409 m        0.0381 m         0.0410 m         0.0329 m      0.0543 m       Trans
-     hip_l                  0.1402 m         0.1392 m        0.0371 m         0.0385 m         0.0315 m      0.0515 m       Trans
-     knee_r                 0.1337 m         0.1308 m        0.0483 m         0.0469 m         0.0391 m      0.0532 m       Trans
-     knee_l                 0.1331 m         0.1309 m        0.0467 m         0.0466 m         0.0385 m      0.0514 m       Trans
-     ankle_r                0.1241 m         0.1226 m        0.0488 m         0.0468 m         0.0424 m      0.0515 m       Trans
-     ankle_l                0.1228 m         0.1215 m        0.0482 m         0.0473 m         0.0427 m      0.0506 m       Trans
+     hip_r                  0.1169 m         0.1308 m        0.0381 m         0.0410 m         0.0329 m      0.0543 m       Trans
+     hip_l                  0.1147 m         0.1285 m        0.0371 m         0.0385 m         0.0315 m      0.0515 m       Trans
+     knee_r                 0.1065 m         0.1263 m        0.0483 m         0.0469 m         0.0391 m      0.0532 m       Trans
+     knee_l                 0.1043 m         0.1255 m        0.0467 m         0.0466 m         0.0385 m      0.0514 m       Trans
+     ankle_r                0.0982 m         0.1178 m        0.0488 m         0.0468 m         0.0424 m      0.0515 m       Trans
+     ankle_l                0.0956 m         0.1147 m        0.0482 m         0.0473 m         0.0427 m      0.0506 m       Trans
      ──────────────  ───────────────  ───────────────  ───────────────  ───────────────  ───────────────  ────────────  ──────────
-     GENERAL                0.1327 m         0.1310 m         0.0445 m         0.0445 m         0.0379 m      0.0521 m       Trans
+     GENERAL                0.1060 m         0.1239 m         0.0445 m         0.0445 m         0.0379 m      0.0521 m       Trans
 
   3) RMSE (95th percentile), global frame
   ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
      Joint               Static(P+P)  Oracle(GT Piv)         TCN Lite         TTL Lite      Transformer    Analytical      Winner
      ──────────────  ───────────────  ───────────────  ───────────────  ───────────────  ───────────────  ────────────  ──────────
-     hip_r                  0.2065 m         0.2023 m        0.0518 m         0.0553 m         0.0425 m      0.0702 m       Trans
-     hip_l                  0.2046 m         0.2015 m        0.0497 m         0.0546 m         0.0410 m      0.0650 m       Trans
-     knee_r                 0.1983 m         0.1939 m        0.0614 m         0.0619 m         0.0482 m      0.0684 m       Trans
-     knee_l                 0.2000 m         0.1950 m        0.0600 m         0.0627 m         0.0481 m      0.0670 m       Trans
-     ankle_r                0.1910 m         0.1882 m        0.0624 m         0.0615 m         0.0532 m      0.0658 m       Trans
-     ankle_l                0.1919 m         0.1877 m        0.0628 m         0.0632 m         0.0542 m      0.0652 m       Trans
+     hip_r                  0.1729 m         0.1836 m        0.0518 m         0.0553 m         0.0425 m      0.0702 m       Trans
+     hip_l                  0.1718 m         0.1809 m        0.0497 m         0.0546 m         0.0410 m      0.0650 m       Trans
+     knee_r                 0.1640 m         0.1796 m        0.0614 m         0.0619 m         0.0482 m      0.0684 m       Trans
+     knee_l                 0.1661 m         0.1820 m        0.0600 m         0.0627 m         0.0481 m      0.0670 m       Trans
+     ankle_r                0.1584 m         0.1739 m        0.0624 m         0.0615 m         0.0532 m      0.0658 m       Trans
+     ankle_l                0.1585 m         0.1734 m        0.0628 m         0.0632 m         0.0542 m      0.0652 m       Trans
      ──────────────  ───────────────  ───────────────  ───────────────  ───────────────  ───────────────  ────────────  ──────────
-     GENERAL                0.1987 m         0.1947 m         0.0580 m         0.0599 m         0.0478 m      0.0670 m       Trans
+     GENERAL                0.1653 m         0.1789 m         0.0580 m         0.0599 m         0.0478 m      0.0670 m       Trans
 
   RELATIVE IMPROVEMENTS VS THE ANALYTICAL METHOD (positive values mean improvement):
      [Static network (P+P)]
-       • MPJPE error reduction: -194.80%
-       • MAE error reduction:   -154.74%
+       • MPJPE error reduction: -151.52%
+       • MAE error reduction:   -103.55%
 
      [TCN Lite]
        • MPJPE error reduction: +13.79%
-       • MAE error reduction:   +14.49%
+       • MAE error reduction:   +14.48%
 
      [TTL Lite]
-       • MPJPE error reduction: +11.43%
+       • MPJPE error reduction: +11.44%
        • MAE error reduction:   +14.53%
 
      [Transformer]

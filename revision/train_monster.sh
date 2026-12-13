@@ -17,6 +17,8 @@ if [ -z "${_TM_COPY:-}" ]; then
   tmp="$(mktemp /tmp/train_monster.XXXXXX.sh)"
   cp "${BASH_SOURCE[0]}" "$tmp"
   _TM_COPY=1 REPO="$REPO" exec bash "$tmp" "$@"
+else
+  trap 'rm -f "$0"' EXIT
 fi
 JOBS="$1"; NETS="$2"; AUGS="$3"; SEEDS="$4"; shift 4
 EXTRA="$*"
@@ -43,7 +45,8 @@ run_one() {
     date +%FT%T > DONE
     echo "[$(date +%T)] done  $name"
   else
-    echo "[$(date +%T)] FAIL  $name (see $d/train.out)"
+    echo "[$(date +%T)] FAIL  $name (see $d/train.out)" >&2
+    return 1
   fi
 }
 export -f run_one

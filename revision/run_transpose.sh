@@ -35,7 +35,8 @@ run_one() {
        --dataset "$DATASET" > nn-results/train_logs/transpose.log 2>&1; then
     date +%FT%T > DONE; echo "[$(date +%T)] done  $name"
   else
-    echo "[$(date +%T)] FAIL  $name (see $d/nn-results/train_logs/transpose.log)"
+    echo "[$(date +%T)] FAIL  $name (see $d/nn-results/train_logs/transpose.log)" >&2
+    return 1
   fi
 }
 export -f run_one

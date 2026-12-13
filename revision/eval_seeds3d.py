@@ -90,9 +90,14 @@ def main():
     slots, report = assemble(a.only)
     print(json.dumps(report, default=str))
     todo = [d for d, done in slots if not done]
+    failed = []
     with ThreadPoolExecutor(a.jobs) as ex:
         for name, rc in ex.map(evaluate, todo):
             print(name, "OK" if rc == 0 else f"FAILED ({rc})", flush=True)
+            if rc != 0:
+                failed.append(f"{name} (rc={rc})")
+    if failed:
+        raise SystemExit(f"Evaluation failed for: {', '.join(failed)}")
 
 
 if __name__ == "__main__":

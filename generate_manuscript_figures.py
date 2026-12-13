@@ -6,20 +6,20 @@ section of the manuscript (MDPI Sensors / IEEE style).
 Caches evaluated trial data in 'v2_manuscript/figures/eval_cache.pkl' for
 instant regeneration of plots.
 
-Figures produced in v2_manuscript/figures/:
-  1. fig2_temporal_error_comparison_en.png / .pdf
-     Unified 3-panel figure: Best, Representative (Median), and Worst case error curves.
-  2. fig3_statistical_error_distribution_en.png / .pdf
-     (a) Boxplots of MPJPE across joints (Analytical vs TCN Lite across all 20 test captures).
-     (b) Empirical Cumulative Distribution Function (ECDF) of global 3D position error.
-  3. fig4_trajectory_and_drift_analysis_en.png / .pdf
-     (a) Ground-plane (X-Z) pelvic trajectory for representative capture.
-     (b) Cumulative drift (ATE) as a function of walked distance.
-  4. fig5_biomechanical_agreement_en.png / .pdf
-     (a) Knee flexion-extension range of motion across gait cycle.
-     (b) Bland-Altman agreement plot across X axis for TCN Lite vs Ground Truth.
-  5. fig6_3d_joint_trajectories_en.png / .pdf
-     3D joint trajectories (ArUco GT vs TCN Lite) and intermediate gait pose reconstruction.
+Figures produced in v2_manuscript/figures/ (filenames vs. manuscript figure numbers):
+  - Figure 2: fig6_3d_joint_trajectories_en.png / .pdf
+      3D joint trajectories (ArUco GT vs TCN Lite) and pose snapshot at t = 2.25 s.
+  - Figure 3: fig2_temporal_error_comparison_en.png / .pdf
+      Unified 3-panel figure: Best, Median, and Worst held-out trials (by analytical MPJPE).
+  - Figure 4: fig3_statistical_error_distribution_en.png / .pdf
+      (a) Per-trial MPJPE boxplots across joints (Analytical vs TCN Lite, 20 test trials).
+      (b) Empirical Cumulative Distribution Function (ECDF) of global 3D position error.
+  - Figure 5: fig4_trajectory_and_drift_analysis_en.png / .pdf
+      (a) Side (X-Z) and (b) top (X-Y) pelvic trajectory views for the median trial.
+      (c) Pelvis absolute trajectory error (ATE) vs. walked distance.
+  - Figure 6: fig5_biomechanical_agreement_en.png / .pdf
+      (a) Right knee flexion waveform over the first 2 s of the median trial.
+      (b) Bland-Altman agreement plot along the forward (X) axis (TCN Lite vs Ground Truth).
 """
 
 import os
@@ -39,9 +39,10 @@ from matplotlib.legend_handler import HandlerTuple
 from matplotlib.lines import Line2D
 import torch
 
-# Ensure writable matplotlib config directory
-os.environ["MPLCONFIGDIR"] = "/tmp/matplotlib_paper"
-Path("/tmp/matplotlib_paper").mkdir(parents=True, exist_ok=True)
+# Ensure writable, user-scoped matplotlib config directory
+_mpl_dir = f"/tmp/matplotlib_paper_{os.getuid()}"
+os.environ["MPLCONFIGDIR"] = _mpl_dir
+Path(_mpl_dir).mkdir(parents=True, exist_ok=True)
 
 # Publication styling: Clean, modern, font sizes matching MDPI Sensors template
 plt.style.use(
@@ -426,7 +427,7 @@ def plot_fig2_temporal_error(trials_data):
             pad=4,
         )
 
-        delta = (tr["mean_tcn"] - tr["mean_ana"]) / tr["mean_ana"] * 100
+        delta = (tr["mean_ana"] - tr["mean_tcn"]) / tr["mean_ana"] * 100
         stat_text = (
             f"Analytical: {tr['mean_ana']*100:.1f} cm\n"
             f"TCN Lite: {tr['mean_tcn']*100:.1f} cm\n"
@@ -558,7 +559,7 @@ def plot_fig3_statistical_distribution(
     ax_box.set_xticklabels([n.replace(" ", "\n") for n in joint_names], fontsize=8)
     ax_box.set_ylabel(ylabel_box, fontsize=9)
     ax_box.set_title(title_box, pad=6, fontsize=9.5, loc="left")
-    ax_box.set_ylim(0, 0.32)
+    ax_box.set_ylim(0, 0.37)
     ax_box.tick_params(axis="y", labelsize=8.5)
 
     ax_box.plot([], [], color=COLOR_ANA, linewidth=6, label=lbl_ana_box)
@@ -606,21 +607,24 @@ def plot_fig3_statistical_distribution(
     ax_ecdf.axvline(p95_ana, color=COLOR_ANA, linestyle=":", linewidth=1.2, alpha=0.7)
 
     ax_ecdf.text(
-        p95_tcn - 0.005,
-        0.40,
+        p95_tcn + 0.008,
+        0.73,
         p95_tcn_text,
-        ha="right",
+        ha="left",
         color=COLOR_TCN,
         fontsize=8,
         fontweight="bold",
+        bbox=dict(boxstyle="round,pad=0.15", facecolor="white", edgecolor="none", alpha=0.8),
     )
     ax_ecdf.text(
-        p95_ana + 0.005,
-        0.62,
+        p95_ana - 0.008,
+        0.58,
         p95_ana_text,
+        ha="right",
         color=COLOR_ANA,
         fontsize=8,
         fontweight="bold",
+        bbox=dict(boxstyle="round,pad=0.15", facecolor="white", edgecolor="none", alpha=0.8),
     )
 
     ax_ecdf.set_xlim(0, 0.45)
@@ -782,7 +786,7 @@ def plot_fig5_biomechanical_and_bland_altman(trials_data):
     lbl_ana = "Analytical pipeline"
 
     title_ba = "(b) Bland–Altman, forward axis $X$"
-    xlabel_ba = "Mean position $(M_1 + M_2)/2$ (m)"
+    xlabel_ba = "Mean position $(M_{\\text{TCN}} + M_{\\text{GT}})/2$ (m)"
     ylabel_ba = "Difference $(M_{\\text{TCN}} - M_{\\text{GT}})$ (m)"
     bias_lbl = "Bias"
 

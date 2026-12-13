@@ -37,7 +37,8 @@ train_one() {
       > nn-results/train_logs/tcn.log 2>&1; then
     date +%FT%T > DONE; stamp "done  fc$fc s$seed"
   else
-    stamp "FAIL  fc$fc s$seed (see $d/nn-results/train_logs/tcn.log)"
+    stamp "FAIL  fc$fc s$seed (see $d/nn-results/train_logs/tcn.log)" >&2
+    return 1
   fi
 }
 

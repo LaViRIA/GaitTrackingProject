@@ -18,10 +18,13 @@ if [ -d DataSet ]; then
 fi
 if [ ! -f "$ZIP" ]; then
   echo "Downloading $ZIP from OSF ..."
-  curl -fL -o "$ZIP" https://osf.io/download/t94gb/ || {
+  curl -fL -o "$ZIP.part" https://osf.io/download/t94gb/ || {
+    rm -f "$ZIP.part"
     echo "Download failed: get $ZIP by hand from https://osf.io/xkduy and put it in $(pwd)/" >&2; exit 1; }
+  mv "$ZIP.part" "$ZIP"
 fi
-echo "$ZIP_SHA  $ZIP" | sha256sum -c - || { echo "Checksum mismatch: $ZIP is not the file of the paper." >&2; exit 1; }
+echo "$ZIP_SHA  $ZIP" | sha256sum -c - || {
+  echo "Checksum mismatch: $ZIP is not the file of the paper (delete $ZIP and re-run to download again)." >&2; exit 1; }
 unzip -q -o "$ZIP" 'DataSet_Final/*'
 mv DataSet_Final/DataSet ./DataSet
 [ "$(tree_sha)" = "$TREE_SHA" ] || { echo "Unpacked DataSet/ does not match the paper's copy." >&2; exit 1; }

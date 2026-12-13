@@ -203,8 +203,8 @@ def prepare_static_capture(mcd_path: str, aruco_path: str) -> dict | None:
         z_r = joints_at_mcd["ankle_r"][:, 2]
         z_l = joints_at_mcd["ankle_l"][:, 2]
 
-        # Compute the approximate velocity of each ankle
-        dt = np.gradient(valid_mcd_time)
+        # Compute the approximate velocity of each ankle (mcd_time is in ms -> convert to s)
+        dt = np.gradient(valid_mcd_time) / 1000.0
         dt[dt == 0] = 1e-6  # Avoid division by zero
 
         v_r = np.linalg.norm(

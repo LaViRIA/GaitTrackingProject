@@ -43,7 +43,7 @@ What each file of the package does. The [README](../README.md) explains how to r
 | `evaluate_full_neural_vs_analytical.py` | Evaluation of every method on the test trials, called once per seed slot | Table 4 |
 | `revision/eval_seeds3d.py`, `reproducibility/aggregate_seeds.py` | The five seed slots, and their aggregation | Table 4 |
 | `revision/tune3d.py`, `tune3d_gain.py`, `sensitivity.py` | Hyperparameter selection of the analytical pipeline on the training subjects, and its sensitivity | Tables 3 and S1 |
-| `revision/analysis_main.py` | Per-subject errors, bootstrap intervals, tests, drift per metre, gait parameters, per-trial endpoints | Tables 5 and 7; Sections 4.1, 4.3, 4.4, 5 |
+| `revision/analysis_main.py` | Per-subject errors, bootstrap intervals, tests, drift per metre, gait parameters, per-trial endpoints | Tables 5 and 7; Sections 4.1, 4.3--4.5, 5 |
 | `revision/baselines.py` | Strapdown and ZUPT baselines; ablation of the analytical pipeline | Table 8 |
 | `revision/ablation4.py` | Ablations of TCN Lite and the Transformer | Table S2 |
 | `revision/pilot3d.py` | Augmentation pilot | Supplementary Section S2 |

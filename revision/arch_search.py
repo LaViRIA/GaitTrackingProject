@@ -43,7 +43,14 @@ def score(fids, seeds, split):
     todo, runs = {}, []
     for fid in fids:
         net = NET[fid.split(":", 1)[0]]
-        for s in seeds:
+        # For the paper ("base") architectures on the test split, use the Table 4
+        # seed selection (substituting spare seeds for any diverged main seed).
+        if split == "test_subjects" and is_base(fid) and list(seeds) == list(C.MAIN_SEEDS):
+            keep, _, missing = C.main_runs(net)
+            fid_seeds = [s for s, _ in keep] if not missing else seeds
+        else:
+            fid_seeds = seeds
+        for s in fid_seeds:
             d = run_dir(fid, s)
             ck = d / C.NET_CKPT[net]
             if not ((d / "DONE").exists() and ck.exists()):

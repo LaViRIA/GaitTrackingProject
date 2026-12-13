@@ -27,8 +27,6 @@ Y depth away from the camera, Z up). Here the six joint centres are built in 3D:
     phase, FILTER_HZ) on a uniform 30.3 Hz grid; X and Z are interpolated exactly
     as in the manuscript's reference, so that collapsing Y to the fixed planes
     reproduces it.
-
-Usage (self-check): .venv/bin/python -m revision.gt3d
 """
 import numpy as np
 from scipy.interpolate import interp1d

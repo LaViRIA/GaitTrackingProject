@@ -141,12 +141,12 @@ mv DataSet_Final/DataSet ./DataSet     # the zip stores the subjects under DataS
 
 **Reference outputs.** Our own outputs are in `reference_results/`, under the same file names as in `runs/`:
 
-- `reference_results/revision3d_leg/`: every table, as Markdown and JSON. `arch_test_summary.md` is our hand-written summary of the architecture search.
+- `reference_results/revision3d_leg/`: every table, as Markdown and JSON, plus `eval_slots/` (the seed-slot `eval.log` files and `slots.json`, corresponding to `runs/3d_eval_leg/`). `arch_test_summary.md` is our hand-written summary of the architecture search.
 - `reference_results/revision3d/pilot3d.json`: the augmentation pilot.
 - `reference_results/figures3d/figs.log`: the values that the figure script prints (gait metrics of Section 4.5, the Section 4.4 values of the median trial).
 - `reference_results/timing/`: the latency measurements of Table 2 and Supplementary Section S7, on the two computers named there, with their hardware in `environment.txt`.
 
-Most reference files were computed with the networks on a GPU. Two were computed on a CPU (an Intel Core i7-13620H laptop): `transpose_val*.md`, which also include the full-width TransPose runs of option B, and `timing_transpose.txt`, the CPU timing of Supplementary Section S7.
+Most reference files were computed with the networks on a GPU. Three were computed on a CPU (an Intel Core i7-13620H laptop): `transpose_val*.md`, which also include the full-width TransPose runs of option B; `timing_transpose.txt`, the CPU inference comparison of Section 4.2; and `resources.md`, the memory and processor load measurements of Supplementary Section S7.
 
 **Deterministic parts.** Given the same networks, the evaluation and the analyses are deterministic, apart from timing. Timing depends on the machine, so compare its ratios rather than its absolute values.
 
@@ -172,7 +172,7 @@ The settings of each training (window, strides, batch size, learning rate, epoch
 
 **Seeds and divergence.** Five seeds are trained per network: 42, 1, 2, 3 and 4. A run whose best validation loss exceeds 3 times the median of its network is treated as diverged, and is replaced by a spare seed (5, 6, 7), as stated in the paper. `runs/3d_eval_leg/slots.json` records the diverged main seeds and, under `spares`, the best validation loss of each spare seed and whether it diverged (for the Transformer, seed 3 and spare seed 7).
 
-**Released models.** The per-trial analyses, Tables 5, 7 and 8, the robustness tests of Table S4, the heading and observed-frame analyses and Figures 2–6 use one run per network: the run with the lowest validation loss among its five main seeds (TCN Lite 42, Transformer 5, TTL Lite 2, static network 4, pivot classifier 42; `revision/common.released_seed`). No test data enters this choice. Differences between networks are tested with Welch's t-test over runs (`aggregate3d.txt`); the ablations of the same network with a t-test paired by seed. The augmentation pilot is decided on the validation subjects; its test scores are reported in `pilot3d.json` under `test_subjects`.
+**Released models.** The per-trial analyses, Tables 5, 7 and 8, the robustness tests of Table S4, the heading and observed-frame analyses and Figures 2–6 use one run per network: the run with the lowest validation loss among its five main seeds (TCN Lite 42, Transformer 5, TTL Lite 2, static network 42, pivot classifier 2; `revision/common.released_seed`). No test data enters this choice. Differences between networks are tested with Welch's t-test over runs (`aggregate3d.txt`); the ablations of the same network with a t-test paired by seed. The augmentation pilot is decided on the validation subjects; its test scores are reported in `pilot3d.json` under `test_subjects`.
 
 ## Released networks
 
@@ -184,7 +184,7 @@ The settings of each training (window, strides, batch size, learning rate, epoch
 - the five runs of the selected TransPose-style network (Table 6);
 - the six runs of the augmentation pilot.
 
-Each run keeps its checkpoint, its training log (reduced to one line per epoch) and the command that trained it. `reproducibility/restore_3d_runs.sh` copies them to `runs/3d/`.
+Each run keeps its checkpoint, its training log (reduced to one line per epoch; stored under `nn-results/train_logs/transpose.log` for the TransPose-style runs), and the command that trained it. `reproducibility/restore_3d_runs.sh` copies them to `runs/3d/`.
 
 **Not released, because of their size:** the 240 trainings of the architecture search (about 220 MB), the full-width TransPose variant (16 MB per run) and the 10 trainings of the input-cutoff check. Their scores are in `reference_results/revision3d_leg/`. In option A, the TransPose files therefore contain the quarter-width rows only, and the cutoff check is not rerun. Option B retrains the TransPose variants and the cutoff check, and option C also the architecture search.
 

@@ -14,7 +14,7 @@
 #             resources.md
 #   timing    Table 2 (runs/timing/) and Section 4.2 (TransPose-style vs TCN Lite, runs/revision3d_leg/timing_transpose.txt);
 #             absolute times depend on the CPU, compare the ratios
-#   figures   Figures 2-6 (seed-2 networks) and Figure S1  -> runs/figures3d/v2_manuscript/figures/; the values
+#   figures   Figures 2-6 (released networks) and Figure S1 -> runs/figures3d/v2_manuscript/figures/; the values
 #             of Sections 4.4 and 4.5 that the figure script prints -> runs/figures3d/figs.log
 #   index     runs/revision3d_leg/INDEX.md: every table and figure, its file here and its reference file
 # Outputs go to runs/revision3d_leg/ unless stated; reference outputs are in reference_results/ (same file names).
@@ -25,14 +25,14 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 cd "$REPO"
-[ "$(cd DataSet 2>/dev/null && pwd)" = "$DATASET" ] || {
+[ "$(cd DataSet 2>/dev/null && pwd -P)" = "$DATASET" ] || {
   echo "The analysis scripts read DataSet/ at the package root: link it there (ln -s \"$DATASET\" DataSet)." >&2; exit 1; }
 export GAIT_GT_MODE=3d GAIT_MAIN_TAG=leg MPLBACKEND=Agg
 OUT=runs/revision3d_leg; mkdir -p "$OUT"
 STEPS="${*:-tune reference analyses timing figures index}"
 py() { stamp "  $*"; "$PYTHON" -m "$@"; }
-for f in tcn ttl trans; do
-  [ -f "runs/3d/${f}_aug15_leg_s2/DONE" ] || { echo "Networks missing in runs/3d/: run reproducibility/restore_3d_runs.sh" \
+for pat in 'tcn_aug15_leg_s*' 'ttl_aug15_leg_s*' 'trans_aug15_leg_s*' 'static_aug0_s*' 'pivot_aug0_s*'; do
+  [ "$(count_done "$pat")" -ge 1 ] || { echo "Networks missing in runs/3d/ ($pat): run reproducibility/restore_3d_runs.sh" \
     "or reproducibility/train_networks.sh first." >&2; exit 1; }
 done
 [ "${KEEP:-0}" = 1 ] || rm -f "$OUT"/*.pkl

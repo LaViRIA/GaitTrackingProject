@@ -39,8 +39,8 @@ ITEMS = [  # (paper item, produced by, output, reference)
     ("Figure 2 (3D joint trajectories)", "tables_figures.sh figures", f"{F}/fig6_3d_joint_trajectories_en.png", "Figure 2 of the paper"),
     ("Figure 3 (temporal error)", "tables_figures.sh figures", f"{F}/fig2_temporal_error_comparison_en.png", "Figure 3 of the paper"),
     ("Figure 4 (error distribution)", "tables_figures.sh figures", f"{F}/fig3_statistical_error_distribution_en.png", "Figure 4 of the paper"),
-    ("Figure 6 (Bland-Altman, gait parameters)", "tables_figures.sh figures", f"{F}/fig5_biomechanical_agreement_en.png", "Figure 6 of the paper"),
     ("Figure 5 (trajectory and drift)", "tables_figures.sh figures", f"{F}/fig4_trajectory_and_drift_analysis_en.png", "Figure 5 of the paper"),
+    ("Figure 6 (Bland-Altman, gait parameters)", "tables_figures.sh figures", f"{F}/fig5_biomechanical_agreement_en.png", "Figure 6 of the paper"),
     ("Sections 4.4 and 4.5 (gait metrics, Figure 5 and 6 values)", "tables_figures.sh figures",
      "runs/figures3d/figs.log", "reference_results/figures3d/figs.log"),
     ("Figure S1 (architecture search)", "tables_figures.sh figures", f"{F}/fig8_architecture_search_2x2.png",
@@ -55,7 +55,9 @@ def main():
     for item, script, out, ref in ITEMS:
         if ref is None:
             ref = out.replace(R3 + "/", "reference_results/revision3d_leg/")
-        if (ROOT / out).exists():
+        p = ROOT / out
+        exists = (p.is_dir() and any(p.iterdir())) if out.endswith("/") else p.exists()
+        if exists:
             ok = "present"
         elif "arch_search" in script or "cutoff_check" in script:  # not rerun by option A
             ok = "not rerun (use the reference)"

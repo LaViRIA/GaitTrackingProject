@@ -4,11 +4,11 @@ One CPU thread, batch size 1, one 25-sample window of the 28 network inputs, for
 (no normalisation or data transfer), 200 warm-up calls and the median of 3000 timed calls. The
 TransPose-style network is the selected quarter-width variant (S1 64, S2 16, B1 16, B2 64); its
 time does not depend on the weights, so it is built untrained.
-The paper reports 0.33 ms (TCN Lite) and 1.23 ms (TransPose-style), a ratio of 3.7, on an Intel
+The paper reports 0.33 ms (TCN Lite) and 1.23 ms (TransPose-style), a ratio of 3.8, on an Intel
 Core i7-13620H. Compare the ratio, not the absolute times, on other hardware.
 
 Usage: GAIT_GT_MODE=3d GAIT_MAIN_TAG=leg .venv/bin/python -m revision.timing_transpose
-Needs the TCN Lite run runs/3d/tcn_aug15_leg_s2 (reproducibility/restore_3d_runs.sh).
+Needs the released TCN Lite run under runs/3d/ (reproducibility/restore_3d_runs.sh).
 """
 import platform
 import time
@@ -36,7 +36,7 @@ def median_ms(model, x):
 
 def main():
     torch.set_num_threads(1)
-    tcn = C.LOADERS["tcn"](str(C.run_dir("tcn", 2) / C.NET_CKPT["tcn"]))[0].cpu().eval()
+    tcn = C.LOADERS["tcn"](str(C.run_dir("tcn", C.released_seed("tcn")) / C.NET_CKPT["tcn"]))[0].cpu().eval()
     # imported only now: models.nn_transpose replaces the TCN Lite class of models.nn_tcn_lite on import
     import models.nn_transpose as TP
     tps = TP.TransPoseLeg(input_dim=28, **TPS_ARCH).eval()

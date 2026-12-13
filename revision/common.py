@@ -33,7 +33,7 @@ from scipy.spatial.transform import Rotation as R
 ROOT = Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
 sys.path.insert(0, str(ROOT))
-os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib_revision")
+os.environ.setdefault("MPLCONFIGDIR", f"/tmp/matplotlib_revision_{os.getuid()}")
 
 import torch  # noqa: E402
 
