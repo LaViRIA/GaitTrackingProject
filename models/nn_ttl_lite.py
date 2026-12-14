@@ -69,8 +69,8 @@ CHECKPOINT_PATH = CHECKPOINT_DIR / CHECKPOINT_NAME
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 # ── Data ──────────────────────────────────────────────────────────────
-WINDOW_SIZE = 150  # samples per window (1.5s at 100Hz)
-WINDOW_STRIDE = 25  # shift between windows (0.25s overlap for a dense dataset)
+WINDOW_SIZE = 150  # default CLI window length (1.5s at 100Hz; paper uses 25 via --window-size)
+WINDOW_STRIDE = 25  # default CLI stride (paper uses 3 via --window-stride)
 CUTOFF_FREQ = 7  # Hz, low-pass filter of the MCD
 FILTER_ORDER = 6  # Butterworth filter order
 
@@ -3040,6 +3040,7 @@ def main():
         )
     )
 
+    history = None
     if args.eval_only:
         if not checkpoint_path.exists():
             print(f"  [ERROR] No checkpoint found at {checkpoint_path}")

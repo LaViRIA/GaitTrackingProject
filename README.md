@@ -52,7 +52,7 @@ The trainings are not bit-reproducible across machines, because of non-determini
 | Ablations | `reproducibility/ablations.sh` | The networks of Table S2 | GPU |
 | Input-cutoff check | `reproducibility/cutoff_check.sh [train] [score]` | Supplementary Section S2, "Input cutoff of the networks" (validation subjects) | GPU, then CPU |
 | Testing | `reproducibility/test_networks.sh [main] [ablations] [transpose] [pilot]` | Tables 4, 6 and S2; Section 4.2; Supplementary Section S2 | CPU |
-| Tables and figures | `reproducibility/tables_figures.sh [tune] [reference] [analyses] [timing] [figures] [index]` | Tables 2, 3, 5, 7 and 8, S1, S4 and S5; Figures 2–6 and S1; Sections 3.2, 4.2 and 5; Supplementary Sections S6 and S7 | CPU |
+| Tables and figures | `reproducibility/tables_figures.sh [tune] [reference] [analyses] [timing] [figures] [index]` | Tables 2, 3, 5, 7 and 8, S1, S4, S5 and S6; Figures 2–6 and S1; Sections 3.2, 4.2 and 5; Supplementary Sections S6 and S7 | CPU |
 
 Run without arguments, a script does all of its steps. The header of each script describes its steps, outputs and durations. Typical orders are:
 
@@ -218,7 +218,7 @@ The commands below are for running a single analysis by hand. Prefix the Python 
 | Paper | Command | Output |
 |---|---|---|
 | Table 2 (latency) | `reproducibility/timing.sh` | `runs/timing/` |
-| Section 3.2 and Supplementary Section S6 (detection rates, marker distances, synchronization check, durations); Section 4.6 (accelerometer saturation) | `revision.reference_dataset` | `reference_dataset.md` |
+| Section 3.2, Supplementary Section S6 and Table S6 (detection rates, marker distances, synchronization check, durations, anthropometry); Section 4.6 (accelerometer saturation) | `revision.reference_dataset` | `reference_dataset.md` |
 | Section 3.2 and Supplementary Section S6 (3D segment lengths, joint-centre insets); Section 4.8, Table S5 | `revision.eval3d` | `eval3d.md` |
 | Section 3.2 (scoring only observed frames) | `revision.observed` | `observed.md` |
 | Supplementary Section S2 (augmentation pilot) | `GAIT_MAIN_TAG=""` + `revision.pilot3d` | `runs/revision3d/pilot3d.json` |

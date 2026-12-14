@@ -52,7 +52,7 @@ What each file of the package does. The [README](../README.md) explains how to r
 | `revision/eval_transpose.py`, `timing_transpose.py` | TransPose-style network: accuracy and inference time | Table 6, Section 4.2 |
 | `revision/robustness.py` | Simulated misplacement, causal filter, tape-measured lengths | Section 4.8, Table S4 |
 | `revision/eval3d.py` | Reference quality, heading-aligned and per-axis errors, joint-centre insets | Section 4.8, Table S5, Supplementary Section S6 |
-| `revision/reference_dataset.py`, `observed.py` | Dataset statistics, marker detection, synchronization check, accelerometer saturation; scoring of observed frames only | Sections 3.2 and 4.6, Supplementary Section S6 |
+| `revision/reference_dataset.py`, `observed.py` | Dataset statistics, anthropometry, marker detection, synchronization check, accelerometer saturation; scoring of observed frames only | Sections 3.2 and 4.6, Supplementary Section S6, Table S6 |
 | `revision/subject21.py` | Features of the test subjects against the training subjects | Section 5 |
 | `revision/resources.py`, `benchmark_timing.py` | Memory and processor load; latency | Table 2, Supplementary Section S7 |
 | `generate_manuscript_figures.py` | Figures 2–6, and the values of Sections 4.4 and 4.5 that it prints | Figures 2–6 |

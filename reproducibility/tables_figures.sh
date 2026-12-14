@@ -8,7 +8,7 @@
 #   reference Sections 3.2 and S6 (3D segment lengths, joint-centre insets), Table S5, Section 4.8  eval3d.md
 #             and the scoring of observed frames only                                      observed.md
 #             and the dataset statistics (detection rates, synchronization check, durations,
-#             accelerometer saturation of Section 4.6)                                  reference_dataset.md
+#             Table S6 anthropometry, accelerometer saturation of Section 4.6)          reference_dataset.md
 #   analyses  Table S1 sensitivity.md; Table 5, Table 7 and Sections 4.1, 4.3, 4.4 analysis_main.md;
 #             Table 8 baselines.md; Table S4 robustness.md; Section 5 subject21.md and
 #             resources.md

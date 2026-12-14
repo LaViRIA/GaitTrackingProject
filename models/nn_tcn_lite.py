@@ -2975,15 +2975,14 @@ def main():
     print_model_summary(model)
 
     # ── 6. Train or load the checkpoint ──────────────────────────────
-    checkpoint_path = (
-        Path(args.checkpoint)
-        if args.checkpoint
-        else (
-            CHECKPOINT_DIR / f"best_tcn_lite_{args.checkpoint_tag}.pt"
-            if args.checkpoint_tag
-            else CHECKPOINT_PATH
-        )
+    ckpt_stem = Path(CHECKPOINT_NAME).stem
+    ckpt_suffix = Path(CHECKPOINT_NAME).suffix
+    tagged_ckpt_path = (
+        CHECKPOINT_DIR / f"{ckpt_stem}_{args.checkpoint_tag}{ckpt_suffix}"
+        if args.checkpoint_tag
+        else CHECKPOINT_PATH
     )
+    checkpoint_path = Path(args.checkpoint) if args.checkpoint else tagged_ckpt_path
 
     history = None
     if args.eval_only:

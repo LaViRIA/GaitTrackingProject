@@ -66,7 +66,7 @@ def main(out, src=None):
     grid[1, 0].yaxis.set_tick_params(labelleft=True)
     grid[0, 0].set_ylim(YMIN, YMAX)
     from matplotlib.lines import Line2D
-    h = [Line2D([], [], marker="o", ls="", color=ORANGE, ms=7, label="main text (Sec. 3.5)"),
+    h = [Line2D([], [], marker="o", ls="", color=ORANGE, ms=7, label="main text (Sec. 3.6)"),
          Line2D([], [], marker="o", ls="", color=BLUE, ms=7, label="selected (5 seeds)"),
          Line2D([], [], marker="o", ls="", color=MUTED, ms=4.5, label="other candidates"),
          Line2D([], [], marker="o", ls="", color=MUTED, mfc="white", ms=4.5,

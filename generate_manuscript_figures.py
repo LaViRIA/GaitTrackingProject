@@ -615,26 +615,26 @@ def plot_fig3_statistical_distribution(
     ax_ecdf.annotate(
         p95_ana_text,
         xy=(p95_ana, 0.95),
-        xytext=(0.015, 0.85),
+        xytext=(0.012, 0.90),
         ha="left",
         va="center",
         color=COLOR_ANA,
-        fontsize=7.5,
+        fontsize=7.2,
         fontweight="bold",
-        arrowprops=dict(arrowstyle="->", color=COLOR_ANA, lw=0.9, connectionstyle="arc3,rad=-0.10"),
-        bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="#cccccc", alpha=0.92),
+        arrowprops=dict(arrowstyle="->", color=COLOR_ANA, lw=0.9, connectionstyle="arc3,rad=-0.08"),
+        bbox=dict(boxstyle="round,pad=0.14", facecolor="white", edgecolor="#cccccc", alpha=0.92),
     )
     ax_ecdf.annotate(
         p95_tcn_text,
         xy=(p95_tcn, 0.95),
-        xytext=(0.305, 0.82),
+        xytext=(0.305, 0.87),
         ha="left",
         va="center",
         color=COLOR_TCN,
-        fontsize=7.5,
+        fontsize=7.2,
         fontweight="bold",
         arrowprops=dict(arrowstyle="->", color=COLOR_TCN, lw=0.9, connectionstyle="arc3,rad=-0.08"),
-        bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="#cccccc", alpha=0.92),
+        bbox=dict(boxstyle="round,pad=0.14", facecolor="white", edgecolor="#cccccc", alpha=0.92),
     )
 
     ax_ecdf.set_xlim(0, 0.45)
@@ -756,7 +756,7 @@ def plot_fig4_trajectory_and_drift(trials_data):
     ax_drift.annotate(
         f"{end_prefix}: {drift_ana[-1]*100:.1f} cm",
         xy=(final_dist, drift_ana[-1]),
-        xytext=(final_dist - 0.04, drift_ana[-1] + 0.068),
+        xytext=(final_dist + 0.04, drift_ana[-1] + 0.068),
         ha="right",
         va="bottom",
         arrowprops=dict(arrowstyle="->", color=COLOR_ANA, lw=1.0),
@@ -1069,7 +1069,7 @@ def plot_fig6_3d_joint_trajectories(trials_data, frame=None, out_dir=None):
     ax.set_ylabel(ylabel, fontsize=9, labelpad=4)
     ax.set_zlabel(zlabel, fontsize=9, labelpad=2)
     ax.tick_params(labelsize=8, pad=1)
-    fig.suptitle(title, fontsize=10, fontweight="bold", x=0.47, y=0.975)
+    fig.suptitle(title, fontsize=10, fontweight="bold", x=0.50, y=0.975)
 
     # ---------------- Bottom Legends ----------------
     # Left block: line style / marker = data source. Right block: color = joint.
@@ -1105,7 +1105,7 @@ def plot_fig6_3d_joint_trajectories(trials_data, frame=None, out_dir=None):
         handles=source_elements,
         labels=source_labels,
         handler_map={tuple: HandlerTuple(ndivide=None, pad=0.4)},
-        handlelength=2.8,
+        handlelength=3.2,
         title=title_source,
         bbox_to_anchor=(0.50, 0.255),
         ncol=2,
@@ -1136,16 +1136,16 @@ def plot_fig6_3d_joint_trajectories(trials_data, frame=None, out_dir=None):
 def compute_biomechanical_metrics(trials_data):
     """
     Computes and prints the biomechanical metrics reported in Section 4.5
-    (Biomechanical Metrics and Clinical Concordance) directly from the
-    evaluated test-set trials. All values are reproducible from the same
-    global-frame joint positions used to generate Figure 6, so the numbers
-    printed here match the manuscript exactly.
+    (Gait Parameters and Knee Kinematics) directly from the evaluated
+    test-set trials. All values are reproducible from the same global-frame
+    joint positions used to generate Figure 6, so the numbers printed here
+    match the manuscript.
 
     Metrics computed:
       - Right-knee flexion peak (swing-phase) for GT / TCN Lite / Analytical.
       - Pearson correlation r of the knee-angle waveform (TCN Lite vs GT).
       - Stride length (m) from heel-strike detection, GT and TCN Lite.
-      - Cadence (steps/min) from combined heel strikes of both feet.
+      - Cadence (steps/min) from knee-angle autocorrelation (matching Table 7).
       - Pelvic translational velocity (m/s), GT / TCN Lite / Analytical.
       - Bland-Altman bias and 95% Limits of Agreement on the forward axis (X).
     """
