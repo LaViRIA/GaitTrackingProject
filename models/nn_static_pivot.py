@@ -2,8 +2,8 @@
 Neural network: static reconstruction relative to the pivot (Static Pivot)
 ========================================================================
 Architecture:
-  - Deep feed-forward neural network (MLP) with dense residual blocks (Linear + BatchNorm + LeakyReLU + Dropout).
-  - Input: instantaneous vector (24 IMU values: accelerometers and gyroscopes of 4 sensors) + 3 normalized anthropometric measurements.
+  - Feed-forward neural network (MLP) with Linear + BatchNorm + ReLU + Dropout layers.
+  - Input: instantaneous vector (24 IMU values: accelerometers and gyroscopes of 4 sensors) + 4 anthropometric/direction features + 1 support-foot indicator (29 inputs total).
   - Output: 18-dimensional 3D pose tensor (6 joints x 3 coordinates) referenced to the current pivot foot.
   - Loss function: pose MSE + static_bone_length_loss (strict bone-length consistency).
 
@@ -84,9 +84,9 @@ OUTPUT_DIM = N_JOINTS * N_COORDS  # 18
 
 IMU_NAMES = ["RF", "LF", "RT", "LT"]
 SENSOR_CHANNELS = len(IMU_NAMES) * 6  # 24
-ANTHROPOMETRIC_DIM = 4  # femur, tibia, direction
+ANTHROPOMETRIC_DIM = 4  # femur, tibia, hip_width, direction
 PIVOT_FLAG_DIM = 1  # 1 if the right foot is the pivot, 0 if it is the left one
-INPUT_DIM = SENSOR_CHANNELS + ANTHROPOMETRIC_DIM + PIVOT_FLAG_DIM  # 28
+INPUT_DIM = SENSOR_CHANNELS + ANTHROPOMETRIC_DIM + PIVOT_FLAG_DIM  # 29
 
 # ── Model architecture (MLP) ─────────────────────────────────────────
 HIDDEN_LAYERS = [64, 64, 32]

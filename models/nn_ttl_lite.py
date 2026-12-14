@@ -155,7 +155,9 @@ def discover_captures(dataset_path: Path) -> list[tuple[str, str, str]]:
     return captures
 
 
-def prepare_capture(mcd_path: str, aruco_path: str, crop: bool = True) -> dict | None:
+def prepare_capture(
+    mcd_path: str, aruco_path: str, crop: bool = True, window_size: int = WINDOW_SIZE
+) -> dict | None:
     """
     Process an MCD/ArUco file pair and return aligned sensor data
     and ground-truth positions.
@@ -175,7 +177,7 @@ def prepare_capture(mcd_path: str, aruco_path: str, crop: bool = True) -> dict |
             - 'gt_mask': np.ndarray [N] (bool, True where the GT is valid)
             - 'femur_length': float
             - 'tibia_length': float
-            - 'direction': str ('L' o 'R')
+            - 'direction': str ('L' or 'R')
         None if there is an error or insufficient data.
     """
     try:
@@ -242,7 +244,7 @@ def prepare_capture(mcd_path: str, aruco_path: str, crop: bool = True) -> dict |
         valid_time_mask = (mcd_time >= t_min_all) & (mcd_time <= t_max_all)
         n_valid = int(np.sum(valid_time_mask))
 
-        if n_valid < WINDOW_SIZE:
+        if n_valid < window_size:
             return None
 
         valid_mcd_time = mcd_time[valid_time_mask]
@@ -407,7 +409,7 @@ class GaitDataset(Dataset):
         x: Tensor [window_size, INPUT_DIM]  (sensors + anthropometry)
         y_pose: Tensor [window_size, OUTPUT_DIM] (GT relative positions)
         y_disp: Tensor [window_size, 3] (GT per-frame hip displacement)
-        anthro: Tensor [3] (femur_len, tibia_len, direction)
+        anthro: Tensor [4] (femur_len, tibia_len, hip_width, direction)
     """
 
     # Typical value to normalize bone lengths (~range [0.6, 1.2])
@@ -519,7 +521,7 @@ class GaitDataset(Dataset):
                 gt_disp = interp1d(x_old, gt_disp_crop, axis=0, kind="linear")(
                     x_new
                 ).astype(np.float32)
-                # Scale the displacement by the speed change (fewer original frames = higher speed)
+                # Scale the displacement by the time-warp factor (stretching fewer frames slows motion)
                 gt_disp = gt_disp * (crop_len / seq_len)
 
             # 2. Amplitude scaling
@@ -1335,7 +1337,7 @@ def compute_mpjpe(
     predictions: np.ndarray, targets: np.ndarray, percentile: float = 100.0
 ) -> dict[str, float]:
     """
-    Mean Per Joint Position Error (MPJPE) en metros.
+    Mean Per Joint Position Error (MPJPE) in metres.
 
     Args:
         predictions: [N, 18] predicted positions (relative or global)
@@ -2670,6 +2672,65 @@ def create_3d_animation(
 # ═══════════════════════════════════════════════════════════════════════
 
 
+def plot_displacement_analysis(eval_metrics: dict, save_dir: Path):
+    """Plot the error analysis of the autonomous pelvic displacement."""
+    if "displacement" not in eval_metrics or len(eval_metrics["all_hip_preds"]) == 0:
+        return
+
+    disp = eval_metrics["displacement"]
+    all_hip_p = eval_metrics["all_hip_preds"]
+    all_hip_g = eval_metrics["all_hip_gts"]
+
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+
+    # Example: first capture of the test set
+    hip_p_cap = all_hip_p[0]
+    hip_g_cap = all_hip_g[0]
+    time_axis = np.arange(len(hip_p_cap)) * 0.01  # 100 Hz
+
+    # Subplot 1: X axis (forward progression)
+    axes[0].plot(
+        time_axis, hip_g_cap[:, 0], "k-", linewidth=2, label="ArUco Ground Truth"
+    )
+    axes[0].plot(
+        time_axis, hip_p_cap[:, 0], "r--", linewidth=2, label="Neural network (autonomous)"
+    )
+    axes[0].set_xlabel("Time (s)")
+    axes[0].set_ylabel("X position (m)")
+    axes[0].set_title(
+        f"Forward displacement (X axis) — ATE: {disp['ate_x']*100:.2f} cm",
+        fontweight="bold",
+    )
+    axes[0].legend()
+    axes[0].grid(True, alpha=0.3)
+
+    # Subplot 2: Z axis (vertical oscillation)
+    axes[1].plot(
+        time_axis, hip_g_cap[:, 2], "k-", linewidth=2, label="ArUco Ground Truth"
+    )
+    axes[1].plot(
+        time_axis, hip_p_cap[:, 2], "b--", linewidth=2, label="Neural network (autonomous)"
+    )
+    axes[1].set_xlabel("Time (s)")
+    axes[1].set_ylabel("Z position (m)")
+    axes[1].set_title(
+        f"Vertical oscillation (Z axis) — ATE: {disp['ate_z']*100:.2f} cm",
+        fontweight="bold",
+    )
+    axes[1].legend()
+    axes[1].grid(True, alpha=0.3)
+
+    plt.suptitle(
+        f"Pelvic displacement analysis — global ATE: {disp['ate_mean']*100:.2f} cm │ final EPE drift: {disp['epe_mean']*100:.2f} cm",
+        fontsize=13,
+        fontweight="bold",
+    )
+    plt.tight_layout()
+    fig.savefig(save_dir / "displacement_analysis.png", dpi=200, bbox_inches="tight")
+    plt.close(fig)
+    print(f"  Saved: {save_dir / 'displacement_analysis.png'}")
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Gait reconstruction with neural networks"
@@ -2725,7 +2786,7 @@ def main():
         "--patience",
         type=int,
         default=PATIENCE,
-        help="Training patience (default: 10)",
+        help=f"Training patience (default: {PATIENCE})",
     )
     parser.add_argument(
         "--checkpoint",
@@ -2809,7 +2870,7 @@ def main():
     bar_len = 30
 
     for idx, (mcd_path, aruco_path, subject_id) in enumerate(captures_info, start=1):
-        cap = prepare_capture(mcd_path, aruco_path)
+        cap = prepare_capture(mcd_path, aruco_path, window_size=args.window_size)
         if cap is not None:
             if subject_id not in subjects_data:
                 subjects_data[subject_id] = []
@@ -3070,67 +3131,10 @@ def main():
         window_size=args.window_size,
     )
 
-
-def plot_displacement_analysis(eval_metrics: dict, save_dir: Path):
-    """Plot the error analysis of the autonomous pelvic displacement."""
-    if "displacement" not in eval_metrics or len(eval_metrics["all_hip_preds"]) == 0:
-        return
-
-    disp = eval_metrics["displacement"]
-    all_hip_p = eval_metrics["all_hip_preds"]
-    all_hip_g = eval_metrics["all_hip_gts"]
-
-    fig, axes = plt.subplots(1, 2, figsize=(14, 5))
-
-    # Example: first capture of the test set
-    hip_p_cap = all_hip_p[0]
-    hip_g_cap = all_hip_g[0]
-    time_axis = np.arange(len(hip_p_cap)) * 0.01  # 100 Hz
-
-    # Subplot 1: X axis (forward progression)
-    axes[0].plot(
-        time_axis, hip_g_cap[:, 0], "k-", linewidth=2, label="ArUco Ground Truth"
-    )
-    axes[0].plot(
-        time_axis, hip_p_cap[:, 0], "r--", linewidth=2, label="Neural network (autonomous)"
-    )
-    axes[0].set_xlabel("Time (s)")
-    axes[0].set_ylabel("X position (m)")
-    axes[0].set_title(
-        f"Forward displacement (X axis) — ATE: {disp['ate_x']*100:.2f} cm",
-        fontweight="bold",
-    )
-    axes[0].legend()
-    axes[0].grid(True, alpha=0.3)
-
-    # Subplot 2: Z axis (vertical oscillation)
-    axes[1].plot(
-        time_axis, hip_g_cap[:, 2], "k-", linewidth=2, label="ArUco Ground Truth"
-    )
-    axes[1].plot(
-        time_axis, hip_p_cap[:, 2], "b--", linewidth=2, label="Neural network (autonomous)"
-    )
-    axes[1].set_xlabel("Time (s)")
-    axes[1].set_ylabel("Z position (m)")
-    axes[1].set_title(
-        f"Vertical oscillation (Z axis) — ATE: {disp['ate_z']*100:.2f} cm",
-        fontweight="bold",
-    )
-    axes[1].legend()
-    axes[1].grid(True, alpha=0.3)
-
-    plt.suptitle(
-        f"Pelvic displacement analysis — global ATE: {disp['ate_mean']*100:.2f} cm │ final EPE drift: {disp['epe_mean']*100:.2f} cm",
-        fontsize=13,
-        fontweight="bold",
-    )
-    plt.tight_layout()
-    fig.savefig(save_dir / "displacement_analysis.png", dpi=200, bbox_inches="tight")
-    plt.close(fig)
-    print(f"  Saved: {save_dir / 'displacement_analysis.png'}")
-
     # ── 9. Evaluation plots ──────────────────────────────────────────
     print("\n  Generating evaluation plots...")
+    if not args.eval_only and history:
+        plot_training_curves(history, RESULTS_DIR)
     if eval_metrics:
         plot_mpjpe_comparison(eval_metrics, RESULTS_DIR)
         plot_bland_altman_nn(eval_metrics, RESULTS_DIR)

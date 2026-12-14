@@ -19,7 +19,7 @@ def main():
     import revision.common as C
     C.DEVICE = torch.device("cpu")
     try:
-        cpu_name = open("/proc/cpuinfo").read().split("model name")[1].split("\n")[0].strip(": ")
+        cpu_name = open("/proc/cpuinfo").read().split("model name")[1].split("\n")[0].strip(": \t")
     except (OSError, IndexError):
         cpu_name = platform.processor() or platform.machine()
     out = {"cpu": cpu_name}

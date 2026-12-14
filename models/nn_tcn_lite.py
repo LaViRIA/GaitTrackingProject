@@ -3,11 +3,11 @@ Neural network: TCN Lite (Temporal Convolutional Network)
 =======================================================
 Architecture:
   - Non-causal Temporal Convolutional Network (TCN) with dilated 1D convolutions (symmetric padding).
-  - Residual blocks with Dilated Conv1D + BatchNorm + ReLU + Dropout.
+  - Residual blocks with Dilated Conv1D + BatchNorm + GELU + Dropout.
   - Multi-task head:
       1. Relative pose branch: [batch, seq, 18] (6 joints x 3 coords).
       2. Hip displacement branch: [batch, seq, 3] (dx, dy, dz frame to frame).
-  - Composite loss function (deep_multitask_loss) with 8 terms (pose, disp, speed, traj, height, bone, smooth).
+  - Composite loss function (deep_multitask_loss) with 8 terms (pose, disp, speed, traj, bias, height, bone, smooth).
 
 Purpose:
   - Complete, continuous 3D kinematic reconstruction of the lower limbs from time sequences
@@ -73,15 +73,15 @@ DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 from models.targets3d import GT_MODE, ROT_AUG_DEG, apply_gt3d, rotate_sensors, config_tags, add_leg_scale, apply_leg_scale, arch_overrides
 
 # ── Data ──────────────────────────────────────────────────────────────
-WINDOW_SIZE = 50  # samples per window (1.5s at 100Hz)
-WINDOW_STRIDE = 3  # shift between windows (0.25s overlap for a dense dataset)
+WINDOW_SIZE = 50  # default CLI window length (0.50 s at 100 Hz; paper uses 25 via --window-size)
+WINDOW_STRIDE = 3  # default CLI stride (paper uses 2 via --window-stride)
 CUTOFF_FREQ = 7  # Hz, low-pass filter of the MCD
 FILTER_ORDER = 6  # Butterworth filter order
 
 # ── Model (TCN Lite) ──────────────────────────────────────────────────
 TCN_CHANNELS = [8, 16, 32, 32]  # channels per TCN block
 TCN_KERNEL_SIZES = [7, 7, 5, 5]  # kernel size per block
-TCN_DILATIONS = [1, 2, 4, 8]  # dilation per block (total RF ≈ 150)
+TCN_DILATIONS = [1, 2, 4, 8]  # dilation per block (nominal RF = 67 samples)
 HEAD_HIDDEN_DIM = 48  # neurons in the hidden layer of the multi-task heads
 DROPOUT = 0.2  # higher dropout for a small dataset
 
@@ -162,7 +162,9 @@ def discover_captures(dataset_path: Path) -> list[tuple[str, str, str]]:
     return captures
 
 
-def prepare_capture(mcd_path: str, aruco_path: str, crop: bool = True) -> dict | None:
+def prepare_capture(
+    mcd_path: str, aruco_path: str, crop: bool = True, window_size: int = WINDOW_SIZE
+) -> dict | None:
     """
     Process an MCD/ArUco file pair and return aligned sensor data
     and ground-truth positions.
@@ -182,7 +184,7 @@ def prepare_capture(mcd_path: str, aruco_path: str, crop: bool = True) -> dict |
             - 'gt_mask': np.ndarray [N] (bool, True where the GT is valid)
             - 'femur_length': float
             - 'tibia_length': float
-            - 'direction': str ('L' o 'R')
+            - 'direction': str ('L' or 'R')
         None if there is an error or insufficient data.
     """
     try:
@@ -249,7 +251,7 @@ def prepare_capture(mcd_path: str, aruco_path: str, crop: bool = True) -> dict |
         valid_time_mask = (mcd_time >= t_min_all) & (mcd_time <= t_max_all)
         n_valid = int(np.sum(valid_time_mask))
 
-        if n_valid < WINDOW_SIZE:
+        if n_valid < window_size:
             return None
 
         valid_mcd_time = mcd_time[valid_time_mask]
@@ -414,7 +416,7 @@ class GaitDataset(Dataset):
         x: Tensor [window_size, INPUT_DIM]  (sensors + anthropometry)
         y_pose: Tensor [window_size, OUTPUT_DIM] (GT relative positions)
         y_disp: Tensor [window_size, 3] (GT per-frame hip displacement)
-        anthro: Tensor [3] (femur_len, tibia_len, direction)
+        anthro: Tensor [4] (femur_len, tibia_len, hip_width, direction)
     """
 
     # Typical value to normalize bone lengths (~range [0.6, 1.2])
@@ -526,7 +528,7 @@ class GaitDataset(Dataset):
                 gt_disp = interp1d(x_old, gt_disp_crop, axis=0, kind="linear")(
                     x_new
                 ).astype(np.float32)
-                # Scale the displacement by the speed change (fewer original frames = higher speed)
+                # Scale the displacement by the time-warp factor (stretching fewer frames slows motion)
                 gt_disp = gt_disp * (crop_len / seq_len)
 
             # 2. Amplitude scaling
@@ -674,7 +676,7 @@ class GaitMultiTaskNetTCN(nn.Module):
                 )
             )
 
-        backbone_dim = tcn_channels[-1]  # Ej. 128
+        backbone_dim = tcn_channels[-1]  # e.g. 32
 
         # ── 3. Multi-task output heads ───────────────────────────────
 
@@ -1277,7 +1279,7 @@ def compute_mpjpe(
     predictions: np.ndarray, targets: np.ndarray, percentile: float = 100.0
 ) -> dict[str, float]:
     """
-    Mean Per Joint Position Error (MPJPE) en metros.
+    Mean Per Joint Position Error (MPJPE) in metres.
 
     Args:
         predictions: [N, 18] predicted positions (relative or global)
@@ -2729,7 +2731,7 @@ def main():
         "--patience",
         type=int,
         default=PATIENCE,
-        help="Training patience (default: 10)",
+        help=f"Training patience (default: {PATIENCE})",
     )
     parser.add_argument(
         "--checkpoint",
@@ -2813,7 +2815,7 @@ def main():
     bar_len = 30
 
     for idx, (mcd_path, aruco_path, subject_id) in enumerate(captures_info, start=1):
-        cap = prepare_capture(mcd_path, aruco_path)
+        cap = prepare_capture(mcd_path, aruco_path, window_size=args.window_size)
         if cap is not None:
             if subject_id not in subjects_data:
                 subjects_data[subject_id] = []
@@ -3012,8 +3014,10 @@ def main():
             json.dump(stats_to_save, f)
 
         # Save norm_stats and the actual configuration inside the .pt checkpoint (avoids float64 bugs)
+        ckpt_stem = Path(CHECKPOINT_NAME).stem
+        ckpt_suffix = Path(CHECKPOINT_NAME).suffix
         ckpt_path = (
-            CHECKPOINT_DIR / f"best_tcn_lite_{args.checkpoint_tag}.pt"
+            CHECKPOINT_DIR / f"{ckpt_stem}_{args.checkpoint_tag}{ckpt_suffix}"
             if args.checkpoint_tag
             else CHECKPOINT_PATH
         )

@@ -26,7 +26,7 @@ ITEMS = [  # (paper item, produced by, output, reference)
     ("Table S4 (misplacement, online operation)", "tables_figures.sh analyses", f"{R3}/robustness.md", None),
     ("Table S5, Section 4.8; Section 3.2 and S6 (segment lengths)", "tables_figures.sh reference", f"{R3}/eval3d.md", None),
     ("Section 3.2 and S6 (observed frames only)", "tables_figures.sh reference", f"{R3}/observed.md", None),
-    ("Section 3.2 (dataset statistics)", "tables_figures.sh reference", f"{R3}/reference_dataset.md", None),
+    ("Section 3.2 and Table S6 (dataset statistics and anthropometry)", "tables_figures.sh reference", f"{R3}/reference_dataset.md", None),
     ("Section S2 (augmentation pilot)", "test_networks.sh pilot", "runs/revision3d/pilot3d.json",
      "reference_results/revision3d/pilot3d.json"),
     ("Section S2 (input cutoff of the networks, validation)", "cutoff_check.sh (retrain and full only)",

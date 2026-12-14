@@ -18,5 +18,5 @@ The winners were chosen on the 5 validation subjects only: 240 trainings over 3 
 - **The search mainly buys robustness and economy:**
   - The Transformer winner has a third fewer parameters, its seed SD is less than half the current one's (0.62 against 1.47), and it diverged in none of its 5 seeds. The current Transformer diverged in 2 of 8.
   - The TTL winner has a ninth of the current TTL's parameters at equal or slightly better global error.
-- **Pelvis-relative error worsens slightly for the smaller models** (+0.1 cm for the TCN and TTL). The trade-off seen in the screen holds: capacity helps the local pose a little and hurts the global trajectory.
+- **Pelvis-relative error worsens slightly for the selected TCN and TTL models** (+0.1 cm). The trade-off seen in the screen holds for TTL (capacity helps the local pose a little and hurts the global trajectory), while the selected TCN also trades 0.08 cm of pose accuracy for 0.31 cm lower global error.
 - **Size and shape matter little within a broad range.** Accuracy is flat over roughly 10–60k parameters. Larger models (> 100k) are consistently worse in global MPJPE (screen, `arch_stage1_*.png`). This answers the "ad hoc architecture" criticism: the current architectures are within noise of the best in their families.

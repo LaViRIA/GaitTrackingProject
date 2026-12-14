@@ -1,6 +1,6 @@
 # Memory and processor load (one CPU thread, batch 1)
 
-CPU: 	: 13th Gen Intel(R) Core(TM) i7-13620H
+CPU: 13th Gen Intel(R) Core(TM) i7-13620H
 
 | Model | parameters | weights (kB, fp32) | process RSS increase (MB) | median latency (ms) | P99 (ms) | duty cycle at 100 Hz, one core |
 |---|---|---|---|---|---|---|

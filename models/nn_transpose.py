@@ -197,9 +197,16 @@ def train_per_stage(model, train_loader, val_loader, epochs=T.EPOCHS, lr=T.LEARN
     for st in STAGE_LOSS:
         getattr(model, st).load_state_dict(best[st][2])
     total = sum(b[0] for b in best.values())
+    ckpt_stem = Path(T.CHECKPOINT_NAME).stem
+    ckpt_suffix = Path(T.CHECKPOINT_NAME).suffix
+    save_path = (
+        T.CHECKPOINT_DIR / f"{ckpt_stem}_{checkpoint_tag}{ckpt_suffix}"
+        if checkpoint_tag
+        else T.CHECKPOINT_DIR / T.CHECKPOINT_NAME
+    )
     torch.save({"epoch": max(b[1] for b in best.values()), "model_state_dict": model.state_dict(),
                 "val_loss": total, "stage_best": {st: (b[0], b[1]) for st, b in best.items()}},
-               T.CHECKPOINT_DIR / T.CHECKPOINT_NAME)
+               save_path)
     print(f"\n  Training completed in {(time.time() - t0) / 60:.1f} min")
     print("  Stage best epochs: " + ", ".join(f"{st} {b[1]} ({b[0]:.5f})" for st, b in best.items()))
     print(f"  Best val loss: {total:.6f} (epoch {max(b[1] for b in best.values())})")

@@ -101,9 +101,8 @@ from process_all import (
     process_files,
     analytical_cfg,
     compute_displacement_velocity,
-    detect_stride_lengths,
 )
-from scipy.signal import find_peaks
+from scipy.signal import butter, filtfilt, find_peaks
 
 
 def run_pipeline_evaluation(use_cache: bool = True):
@@ -501,7 +500,7 @@ def plot_fig3_statistical_distribution(
     ylabel_ecdf = "$P(X \\leq x)$"
     lbl_tcn_ecdf = "TCN Lite (proposed)"
     lbl_ana_ecdf = "Analytical pipeline"
-    lbl_static_ecdf = "Static network (P+P)"
+    lbl_static_ecdf = "Static (PivotNet + PoseNet)"
     p95_tcn_text = f"P95 TCN\n{p95_tcn*100:.1f} cm"
     p95_ana_text = f"P95 Analytical\n{p95_ana*100:.1f} cm"
 
@@ -548,10 +547,9 @@ def plot_fig3_statistical_distribution(
         whiskerprops=dict(color="#371e61", linewidth=1.2),
         capprops=dict(color="#371e61", linewidth=1.2),
         flierprops=dict(
-            marker="o",
-            markerfacecolor=COLOR_TCN,
-            markeredgecolor="#371e61",
-            markersize=4,
+            marker="x",
+            markeredgecolor=COLOR_TCN,
+            markersize=5,
         ),
     )
 
@@ -562,19 +560,30 @@ def plot_fig3_statistical_distribution(
     ax_box.set_ylim(0, 0.37)
     ax_box.tick_params(axis="y", labelsize=8.5)
 
-    ax_box.plot([], [], color=COLOR_ANA, linewidth=6, label=lbl_ana_box)
-    ax_box.plot([], [], color=COLOR_TCN, linewidth=6, label=lbl_tcn_box)
-    ax_box.plot(
-        [],
-        [],
-        marker="o",
-        color="black",
-        linestyle="None",
-        markersize=4,
-        label=lbl_mean_box,
+    from matplotlib.patches import Patch
+
+    box_handles = [
+        Patch(facecolor=COLOR_ANA, edgecolor="#8c3b00", alpha=0.8, label=lbl_ana_box),
+        Patch(facecolor=COLOR_TCN, edgecolor="#371e61", alpha=0.8, label=lbl_tcn_box),
+        Line2D(
+            [],
+            [],
+            marker="o",
+            color="black",
+            linestyle="None",
+            markersize=4,
+            label=lbl_mean_box,
+        ),
+    ]
+    ax_box.legend(
+        handles=box_handles,
+        loc="upper center",
+        framealpha=0.9,
+        fontsize=7.5,
+        ncol=3,
+        handlelength=1.2,
+        columnspacing=1.0,
     )
-    ax_box.legend(loc="upper center", framealpha=0.9, fontsize=7.5, ncol=3, handlelength=1.5,
-                  columnspacing=1.0)
 
     # ---------------- (b) ECDF ----------------
     def compute_ecdf(arr):
@@ -599,32 +608,33 @@ def plot_fig3_statistical_distribution(
         linestyle=":",
     )
 
-    p95_tcn = np.percentile(all_tcn, 95)
-    p95_ana = np.percentile(all_ana, 95)
-
     ax_ecdf.axhline(0.95, color="gray", linestyle="--", linewidth=0.8, alpha=0.7)
     ax_ecdf.axvline(p95_tcn, color=COLOR_TCN, linestyle=":", linewidth=1.2, alpha=0.7)
     ax_ecdf.axvline(p95_ana, color=COLOR_ANA, linestyle=":", linewidth=1.2, alpha=0.7)
 
-    ax_ecdf.text(
-        p95_tcn + 0.008,
-        0.73,
-        p95_tcn_text,
-        ha="left",
-        color=COLOR_TCN,
-        fontsize=8,
-        fontweight="bold",
-        bbox=dict(boxstyle="round,pad=0.15", facecolor="white", edgecolor="none", alpha=0.8),
-    )
-    ax_ecdf.text(
-        p95_ana - 0.008,
-        0.58,
+    ax_ecdf.annotate(
         p95_ana_text,
-        ha="right",
+        xy=(p95_ana, 0.95),
+        xytext=(0.015, 0.85),
+        ha="left",
+        va="center",
         color=COLOR_ANA,
-        fontsize=8,
+        fontsize=7.5,
         fontweight="bold",
-        bbox=dict(boxstyle="round,pad=0.15", facecolor="white", edgecolor="none", alpha=0.8),
+        arrowprops=dict(arrowstyle="->", color=COLOR_ANA, lw=0.9, connectionstyle="arc3,rad=-0.10"),
+        bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="#cccccc", alpha=0.92),
+    )
+    ax_ecdf.annotate(
+        p95_tcn_text,
+        xy=(p95_tcn, 0.95),
+        xytext=(0.305, 0.82),
+        ha="left",
+        va="center",
+        color=COLOR_TCN,
+        fontsize=7.5,
+        fontweight="bold",
+        arrowprops=dict(arrowstyle="->", color=COLOR_TCN, lw=0.9, connectionstyle="arc3,rad=-0.08"),
+        bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="#cccccc", alpha=0.92),
     )
 
     ax_ecdf.set_xlim(0, 0.45)
@@ -654,10 +664,10 @@ def plot_fig4_trajectory_and_drift(trials_data):
 
     title_side = "(a) Pelvis, side view"
     title_top = "(b) Pelvis, top view"
-    lbl_gt = "Optical reference (ArUco, 3D)"
+    lbl_gt = "Optical reference (ArUco)"
     lbl_tcn = "TCN Lite"
     lbl_ana = "Analytical pipeline"
-    lbl_static = "Static network (P+P)"
+    lbl_static = "Static (PivotNet + PoseNet)"
     lbl_start = "Start"
     lbl_end = "End"
 
@@ -680,7 +690,7 @@ def plot_fig4_trajectory_and_drift(trials_data):
         (ax_top, 1, "Lateral $Y$ (m)", title_top),
     ):
         ax.plot(gt_hip[:, 0], gt_hip[:, c2], label=lbl_gt, color=COLOR_GT, linewidth=2.0, alpha=0.9)
-        ax.plot(tcn_hip[:, 0], tcn_hip[:, c2], label=lbl_tcn, color=COLOR_TCN, linewidth=1.7, linestyle="-.")
+        ax.plot(tcn_hip[:, 0], tcn_hip[:, c2], label=lbl_tcn, color=COLOR_TCN, linewidth=1.6, linestyle="-")
         ax.plot(ana_hip[:, 0], ana_hip[:, c2], label=lbl_ana, color=COLOR_ANA, linewidth=1.5, linestyle="--")
         ax.plot(static_hip[:, 0], static_hip[:, c2], label=lbl_static, color=COLOR_STATIC, linewidth=1.4, linestyle=":")
         ax.scatter([gt_hip[0, 0]], [gt_hip[0, c2]], color="black", s=30, marker="o", zorder=5, label=lbl_start)
@@ -691,11 +701,14 @@ def plot_fig4_trajectory_and_drift(trials_data):
     for ax in (ax_traj, ax_top):
         ax.set_xlabel("Longitudinal $X$ (m)", fontsize=9)
     handles, labels = ax_traj.get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=6, fontsize=7.5, frameon=False,
-               bbox_to_anchor=(0.5, 1.0), handlelength=1.8, columnspacing=1.0)
+    fig.legend(handles, labels, loc="upper center", ncol=6, fontsize=7.2, frameon=False,
+               bbox_to_anchor=(0.5, 1.0), handlelength=1.8, columnspacing=0.8)
 
     # ---------------- (c) Drift (ATE) vs Walked Distance ----------------
-    step_dists = np.linalg.norm(np.diff(gt_hip, axis=0), axis=1)
+    # Match revision/analysis_main.py: 2 Hz low-pass filtered horizontal (X-Y) path length
+    b_lp, a_lp = butter(4, 2.0 / 50.0, btype="low")
+    gt_xy_smooth = filtfilt(b_lp, a_lp, gt_hip[:, :2], axis=0)
+    step_dists = np.linalg.norm(np.diff(gt_xy_smooth, axis=0), axis=1)
     cum_dist = np.concatenate([[0], np.cumsum(step_dists)])
 
     drift_ana = np.linalg.norm(ana_hip - gt_hip, axis=1)
@@ -732,7 +745,9 @@ def plot_fig4_trajectory_and_drift(trials_data):
     ax_drift.annotate(
         f"{end_prefix}: {drift_tcn[-1]*100:.1f} cm",
         xy=(final_dist, drift_tcn[-1]),
-        xytext=(final_dist - 0.9, 0.003),
+        xytext=(final_dist - 0.12, 0.005),
+        ha="right",
+        va="bottom",
         arrowprops=dict(arrowstyle="->", color=COLOR_TCN, lw=1.0),
         fontweight="bold",
         color=COLOR_TCN,
@@ -741,8 +756,11 @@ def plot_fig4_trajectory_and_drift(trials_data):
     ax_drift.annotate(
         f"{end_prefix}: {drift_ana[-1]*100:.1f} cm",
         xy=(final_dist, drift_ana[-1]),
-        xytext=(final_dist - 1.1, drift_ana[-1] + 0.06),
+        xytext=(final_dist - 0.04, drift_ana[-1] + 0.068),
+        ha="right",
+        va="bottom",
         arrowprops=dict(arrowstyle="->", color=COLOR_ANA, lw=1.0),
+        bbox=dict(boxstyle="round,pad=0.12", facecolor="white", edgecolor="none", alpha=0.85),
         fontweight="bold",
         color=COLOR_ANA,
         fontsize=8,
@@ -752,6 +770,7 @@ def plot_fig4_trajectory_and_drift(trials_data):
     ax_drift.set_ylabel(ylabel_drift, fontsize=9)
     ax_drift.set_title(title_drift, pad=4, fontsize=9.5, loc="left")
     ax_drift.tick_params(labelsize=8.5)
+    ax_drift.set_xlim(0, final_dist * 1.05)
     ax_drift.set_ylim(-0.01, max(np.max(drift_ana), np.max(drift_tcn)) * 1.35)
 
     fig.tight_layout(rect=(0, 0, 1, 0.92), w_pad=0.6)
@@ -864,33 +883,38 @@ def plot_fig5_biomechanical_and_bland_altman(trials_data):
         edgecolors="none",
     )
 
+    def fmt_signed_cm(val_m):
+        val_cm = val_m * 100.0
+        sign = "+" if val_cm >= 0 else "\u2212"
+        return f"{sign}{abs(val_cm):.2f} cm"
+
     ax_ba.axhline(
         bias,
         color="black",
         linestyle="-",
         linewidth=1.5,
-        label=f"{bias_lbl}: {bias*100:+.2f} cm",
+        label=f"{bias_lbl}: {fmt_signed_cm(bias)}",
     )
     ax_ba.axhline(
         loa_upper,
         color="red",
         linestyle="--",
         linewidth=1.2,
-        label=f"+1.96σ: {loa_upper*100:+.2f} cm",
+        label=f"+1.96σ: {fmt_signed_cm(loa_upper)}",
     )
     ax_ba.axhline(
         loa_lower,
         color="red",
         linestyle="--",
         linewidth=1.2,
-        label=f"−1.96σ: {loa_lower*100:+.2f} cm",
+        label=f"−1.96σ: {fmt_signed_cm(loa_lower)}",
     )
 
     ax_ba.set_title(title_ba, pad=4, fontsize=9.5, loc="left")
     ax_ba.set_xlabel(xlabel_ba, fontsize=9)
     ax_ba.set_ylabel(ylabel_ba, fontsize=9)
     ax_ba.tick_params(labelsize=8.5)
-    ax_ba.set_ylim(-0.35, 0.50)
+    ax_ba.set_ylim(-0.50, 0.50)
     ax_ba.legend(loc="upper right", framealpha=0.9, fontsize=7.5, ncol=1, handlelength=1.8)
 
     fig.tight_layout(w_pad=1.0)
@@ -948,15 +972,15 @@ def plot_fig6_3d_joint_trajectories(trials_data, frame=None, out_dir=None):
         "#9467BD",  # Ankle L (Purple)
     ]
 
-    title = f"3D Joint Trajectories and Intermediate Pose ({median_trial['id']})"
+    title = f"3D joint trajectories and pose at $t = {t_inter:.2f}$ s ({median_trial['id']})"
     xlabel = "Longitudinal $X$ (m)"
     ylabel = "Lateral $Y$ (m)"
     zlabel = "Vertical $Z$ (m)"
     title_source = "Source"
     title_joints = "Joint (color)"
-    lbl_gt_traj = "ArUco (GT): trajectory and joint"
-    lbl_tcn_traj = "TCN Lite: trajectory and joint"
-    lbl_gt_skel = f"ArUco skeleton at $t = {t_inter:.2f}$ s"
+    lbl_gt_traj = "Optical reference (ArUco): trajectory & joint"
+    lbl_tcn_traj = "TCN Lite: trajectory & joint"
+    lbl_gt_skel = f"Optical skeleton at $t = {t_inter:.2f}$ s"
     lbl_tcn_skel = f"TCN Lite skeleton at $t = {t_inter:.2f}$ s"
     joint_names = [
         "Right Hip",
@@ -1081,9 +1105,9 @@ def plot_fig6_3d_joint_trajectories(trials_data, frame=None, out_dir=None):
         handles=source_elements,
         labels=source_labels,
         handler_map={tuple: HandlerTuple(ndivide=None, pad=0.4)},
-        handlelength=3.2,
+        handlelength=2.8,
         title=title_source,
-        bbox_to_anchor=(0.47, 0.255),
+        bbox_to_anchor=(0.50, 0.255),
         ncol=2,
         **legend_kw,
     )
@@ -1092,7 +1116,7 @@ def plot_fig6_3d_joint_trajectories(trials_data, frame=None, out_dir=None):
     leg_joints = fig.legend(
         handles=joint_elements,
         title=title_joints,
-        bbox_to_anchor=(0.47, 0.12),
+        bbox_to_anchor=(0.50, 0.12),
         ncol=3,
         **legend_kw,
     )
@@ -1138,14 +1162,29 @@ def compute_biomechanical_metrics(trials_data):
         dot = np.clip(dot, -1.0, 1.0)
         return 180.0 - np.degrees(np.arccos(dot))
 
-    def extract_strides_and_cadence(v_joints, time_s):
+    def stride_period_autocorr(x, fs=100.0):
+        """Dominant stride period (s) from knee-angle autocorrelation (matches analysis_main.py)."""
+        x = x - np.mean(x)
+        ac = np.correlate(x, x, "full")[len(x) - 1 :]
+        ac /= ac[0] + 1e-12
+        lo, hi = int(0.7 * fs), int(2.0 * fs)
+        if len(ac) <= hi:
+            hi = len(ac) - 1
+        if hi <= lo:
+            return np.nan
+        pk, _ = find_peaks(ac[lo:hi])
+        if len(pk) == 0:
+            return np.nan
+        best = pk[np.argmax(ac[lo:hi][pk])] + lo
+        return best / fs
+
+    def extract_strides(v_joints, time_s):
         """
         Detect complete bilateral strides from consecutive heel strikes
         of the same foot (local minima in Z). Keep physiological stride periods
         (0.8s to 2.2s) and valid distances (0.5m to 2.2m).
         """
         strides = []
-        cadences = []
         for ank_idx in (4, 5):  # 4=ankle_r, 5=ankle_l
             z = v_joints[:, ank_idx, 2]
             peaks, _ = find_peaks(-z, distance=70, prominence=0.008)
@@ -1159,9 +1198,7 @@ def compute_biomechanical_metrics(trials_data):
                         )
                         if 0.5 <= d_xy <= 2.2:
                             strides.append(d_xy)
-                            cadences.append(120.0 / dt)
-        mean_cad = float(np.mean(cadences)) if len(cadences) > 0 else np.nan
-        return strides, mean_cad
+        return strides
 
     knee_peak = {"gt": [], "tcn": [], "ana": []}
     knee_r = []
@@ -1186,19 +1223,15 @@ def compute_biomechanical_metrics(trials_data):
         if np.std(kg) > 1e-6 and np.std(kt) > 1e-6:
             knee_r.append(float(np.corrcoef(kg, kt)[0, 1]))
 
-        # --- Stride length & Cadence (bilateral, consecutive same-foot heel strikes) ---
-        s_gt, c_gt = extract_strides_and_cadence(gt_v, t_s)
-        s_tcn, c_tcn = extract_strides_and_cadence(tcn_v, t_s)
-        _, c_ana = extract_strides_and_cadence(ana_v, t_s)
-
+        # --- Stride length (heel strikes) & Cadence (knee-angle autocorrelation, Table 7) ---
+        s_gt = extract_strides(gt_v, t_s)
+        s_tcn = extract_strides(tcn_v, t_s)
         stride_gt.extend(s_gt)
         stride_tcn.extend(s_tcn)
-        if not np.isnan(c_gt):
-            cadence["gt"].append(c_gt)
-        if not np.isnan(c_tcn):
-            cadence["tcn"].append(c_tcn)
-        if not np.isnan(c_ana):
-            cadence["ana"].append(c_ana)
+        for key, v_j in (("gt", gt_v), ("tcn", tcn_v), ("ana", ana_v)):
+            per = np.nanmean([stride_period_autocorr(knee_angle_series(v_j, s)) for s in ("r", "l")])
+            if np.isfinite(per) and per > 0:
+                cadence[key].append(120.0 / per)
 
         # --- Pelvic translational velocity (m/s) ---
         dur = t_s[-1] - t_s[0]
@@ -1254,7 +1287,7 @@ def compute_biomechanical_metrics(trials_data):
     )
     print(f"    GT (ArUco):        {ms(stride_gt)} (N={len(stride_gt)})")
     print(f"    TCN Lite:          {ms(stride_tcn)} (N={len(stride_tcn)})")
-    print("  Cadence (steps/min) [from fundamental stride duration]:")
+    print("  Cadence (steps/min) [from knee-angle autocorrelation, Table 7]:")
     print(f"    GT (ArUco):        {ms(cadence['gt'])}")
     print(f"    TCN Lite:          {ms(cadence['tcn'])}")
     print(f"    Analytical:        {ms(cadence['ana'])}")

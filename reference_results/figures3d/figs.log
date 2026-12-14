@@ -33,10 +33,10 @@ Generating the publication figures...
   Stride length (m) [consecutive same-foot strikes, rel error = 9.45%]:
     GT (ArUco):        1.082 ± 0.175 (N=55)
     TCN Lite:          0.980 ± 0.095 (N=42)
-  Cadence (steps/min) [from fundamental stride duration]:
-    GT (ArUco):        95.357 ± 12.810
-    TCN Lite:          81.742 ± 8.406
-    Analytical:        98.992 ± 13.300
+  Cadence (steps/min) [from knee-angle autocorrelation, Table 7]:
+    GT (ArUco):        86.364 ± 10.885
+    TCN Lite:          83.048 ± 9.359
+    Analytical:        82.934 ± 9.532
   Pelvic translational velocity (m/s):
     Instantaneous (1s trim): GT=0.892 ± 0.148, TCN=0.726 ± 0.116, Ana=0.767 ± 0.169
     Forward net speed (ΔX/Δt): GT=0.692 ± 0.120, TCN=0.646 ± 0.109, Ana=0.665 ± 0.135
@@ -48,4 +48,4 @@ Generating the publication figures...
 ================================================================================
   All figures generated successfully in: v2_manuscript/figures
 ================================================================================
-wrote /tmp/gt_static_fix/runs/figures3d/v2_manuscript/figures/fig8_architecture_search_2x2.png
+wrote fig8_architecture_search_2x2.png

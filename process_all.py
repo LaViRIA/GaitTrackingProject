@@ -121,7 +121,7 @@ def read_mcd_file(path: str, cutoff_freq=7, filter_order=6) -> dict[str, np.ndar
     Args:
         path (str): Path to the MCD CSV file.
         cutoff_freq (float): Cutoff frequency for the low-pass filter in Hz (default: 7).
-        filter_order (int): Order of the Butterworth filter (default: 3).
+        filter_order (int): Order of the Butterworth filter (default: 6).
     """
     # open the file and split it into dictionaries
     with open(path, "r") as file:
@@ -572,18 +572,6 @@ def get_orientation(
         hip_quats_list.append(slerp(weight).as_quat())
 
     quats["hip"] = R.from_quat(np.array(hip_quats_list))
-
-    # rot_rk = np.empty((0, 3))
-    # rot_lk = np.empty((0, 3))
-    rot_r = (quats["hip"].inv() * quats["rf"]).as_euler("xyz", degrees=True)
-    rot_l = (quats["hip"].inv() * quats["lf"]).as_euler("zxy", degrees=True)
-    # print(f"rot q rf: {rot_r[100:-100].mean(axis=0)}")
-    # for a in rot_r:
-    #     print(a)
-    # plt.plot(rot_r)
-    # plt.show()
-    R.from_euler("z", -np.mean(rot_r[:, 0]), degrees=True).as_quat(scalar_first=True)
-    R.from_euler("z", -np.mean(rot_l[:, 0]), degrees=True).as_quat(scalar_first=True)
     # for i in range(len(quats['rf'])):
     #     quats['rf'][i] = multiply(fix_rot_r, quats['rf'][i])
     #     quats['rt'][i] = multiply(fix_rot_r, quats['rt'][i])
@@ -684,13 +672,6 @@ def mcd_reconstruction(
 
     last_T_al = np.eye(4)
     last_T_ar = np.eye(4)
-    # plt.plot(mcd_data['time'][1:], np.diff(
-    #     pose['ankle_l'][:, 0]), label='ankle_l')
-    # plt.plot(mcd_data['time'][1:], np.diff(
-    #     pose['ankle_r'][:, 0]), label='ankle_r')
-    # plt.show()
-    np.diff(pose["ankle_r"][:, 0])
-    np.diff(pose["ankle_l"][:, 0])
     for i in range(n):
         if i == 0:
             z_compare = 1 if direction == "R" else 0
@@ -1239,10 +1220,6 @@ def process_files(
     # y_r, y_p_v = pearsonr(d_all_position[:, 1], m_all_position[:, 1])
     # z_r, z_p_v = pearsonr(d_all_position[:, 2], m_all_position[:, 2])
 
-    files[0].split(split_char)[-2]
-    files[0].split(split_char)[-1].split(".")[0][-1]
-
-    # """
     if use_3d:
         # 3D plot of the joint trajectories
         fig = plt.figure(figsize=figsize)

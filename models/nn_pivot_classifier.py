@@ -2,7 +2,7 @@
 Neural network: pivot-foot classifier (Pivot Classifier)
 ===========================================================
 Architecture:
-  - Multi-layer feed-forward network (MLP) with BatchNorm + Dropout + LeakyReLU.
+  - Multi-layer feed-forward network (MLP) with Linear + BatchNorm + ReLU + Dropout.
   - Optional alternative model: non-causal 1D TCN for temporal classification (GaitTCNPivotNet).
   - Input: concatenated vector of instantaneous IMU readings (24 features: accel, gyro of 4 sensors) + 4 anthropometric measurements.
   - Output: binary sigmoid probability (1.0 = right foot in stance, 0.0 = left foot in stance).
