@@ -40,7 +40,7 @@ ITEMS = [  # (paper item, produced by, output, reference)
     ("Temporal error (additional figure, not in the paper)", "tables_figures.sh figures", f"{F}/fig2_temporal_error_comparison_en.png", "additional figure, not in the paper"),
     ("Fig. 3 (error distribution)", "tables_figures.sh figures", f"{F}/fig3_statistical_error_distribution_en.png", "Fig. 3 of the paper"),
     ("Fig. 4 (trajectory and drift)", "tables_figures.sh figures", f"{F}/fig4_trajectory_and_drift_analysis_en.png", "Fig. 4 of the paper"),
-    ("Fig. 5 (Bland-Altman, gait parameters)", "tables_figures.sh figures", f"{F}/fig5_biomechanical_agreement_en.png", "Fig. 5 of the paper"),
+    ("Fig. 5 (knee flexion, Bland-Altman)", "tables_figures.sh figures", f"{F}/fig5_biomechanical_agreement_en.png", "Fig. 5 of the paper"),
     ("Secs. IV-D and IV-E (gait metrics, Fig. 4 and 5 values)", "tables_figures.sh figures",
      "runs/figures3d/figs.log", "reference_results/figures3d/figs.log"),
     ("Architecture search (additional figure, not in the paper)", "tables_figures.sh figures", f"{F}/fig8_architecture_search_2x2.png",

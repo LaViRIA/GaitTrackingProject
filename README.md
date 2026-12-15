@@ -144,7 +144,7 @@ mv DataSet_Final/DataSet ./DataSet     # the zip stores the subjects under DataS
 - `reference_results/revision3d_leg/`: every table, as Markdown and JSON, plus `eval_slots/` (the seed-slot `eval.log` files and `slots.json`, corresponding to `runs/3d_eval_leg/`). `arch_test_summary.md` is our hand-written summary of the architecture search.
 - `reference_results/revision3d/pilot3d.json`: the augmentation pilot.
 - `reference_results/figures3d/figs.log`: the values that the figure script prints (gait metrics of Sec. IV-E, the Sec. IV-D values of S18_mcd-3, the median trial by analytical error and also TCN Lite's best endpoint).
-- `reference_results/timing/`: the latency measurements of Table II, on the two computers named there, with their hardware in `environment.txt`.
+- `reference_results/timing/`: the latency measurements of Table II (`ryzen7-9700x_rtx5070/`, the computer named there) and an additional computer not in the paper (`ultra9-285k_rtx5080/`), each with its hardware in `environment.txt`.
 
 Most reference files were computed with the networks on a GPU. Three were computed on a CPU (an Intel Core i7-13620H laptop): `transpose_val*.md`, which also include the full-width TransPose runs of option B; `timing_transpose.txt`, the CPU inference comparison of Sec. IV-B; and `resources.md`, the memory and processor load measurements (Sec. V).
 
