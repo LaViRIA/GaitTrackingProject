@@ -1,6 +1,6 @@
 # Analytical pipeline re-tuned on the 3D reference (80 training trials)
 
-Selected: `{'cutoff_freq': 13, 'filter_order': 6, 'pca_percentile': 20, 'madgwick_gain': 0.01, 'slerp_clip_min': 0.5, 'calibration_samples': 100, 'fusion_filter': 'madgwick', 'pivot_height_threshold': 0.005, 'swing_velocity_threshold': 0.3, 'hip_sep_mode': 'k_scaled'}` after 3 round(s). Training MPJPE 0.1242 m (first-submission configuration with tape hip width: 0.1331 m).
+Selected: `{'cutoff_freq': 13, 'filter_order': 6, 'pca_percentile': 20, 'madgwick_gain': 0.01, 'slerp_clip_min': 0.5, 'calibration_samples': 100, 'fusion_filter': 'madgwick', 'pivot_height_threshold': 0.005, 'swing_velocity_threshold': 0.3, 'hip_sep_mode': 'k_scaled'}` after 3 round(s). Training MPJPE 0.1242 m (initial configuration with tape hip width: 0.1331 m).
 
 | parameter | value | MPJPE | RelMPJPE | selected |
 |---|---|---|---|---|

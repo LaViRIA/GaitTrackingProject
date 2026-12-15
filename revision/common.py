@@ -64,10 +64,10 @@ OUT = ROOT / "runs" / ("revision3d" + (f"_{MAIN_TAG}" if MAIN_TAG else ""))
 OUT.mkdir(parents=True, exist_ok=True)
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")  # same device as the predict functions
 
-# Selected analytical configuration (Table 3 of the manuscript)
+# Selected analytical configuration (Sec. III-E of the manuscript)
 ANA_CFG = pa.analytical_cfg()  # selected configuration of the current mode (process_all)
-# Geometry of the analytical pipeline (Section 3.4):
-#   hip_sep_mode: "tape" (hip offset = tape hip width, first submission) or "k_scaled"
+# Geometry of the analytical pipeline (Sec. III-D):
+#   hip_sep_mode: "tape" (hip offset = tape hip width, initial configuration) or "k_scaled"
 #     (hip-joint-centre separation = K_HIP * tape hip width; K_HIP = median s/hip_width of
 #     the 80 training trials of the 3D reference, revision/gt3d.py)
 #   length_mode: "sagittal" (X-Z marker distances, camera-side leg) or "3d" (3D distances

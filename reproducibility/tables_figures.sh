@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# Compute the tables and draw the figures of the paper (CPU; about 25 min on a 10-core laptop CPU, half of it Table 3). Needs the networks in runs/3d/ (the released
-# ones, reproducibility/restore_3d_runs.sh, or your retrained runs). Tables 4, 6, S2 and S3 come from
+# Compute the tables and draw the figures of the paper (CPU; about 25 min on a 10-core laptop CPU, half of it the hyperparameter tuning). Needs the networks in runs/3d/ (the released
+# ones, reproducibility/restore_3d_runs.sh, or your retrained runs). Tables III and IV (and the ablation and architecture-search results, not in the paper) come from
 # reproducibility/test_networks.sh and reproducibility/arch_search.sh; this script lists them in the index.
 #
 # Steps (default: all, in this order; each one alone with its name):
-#   tune      Table 3 (analytical hyperparameters, tuned on the training subjects)  tune3d.md, tune3d_gain.json
-#   reference Sections 3.2 and S6 (3D segment lengths, joint-centre insets), Table S5, Section 4.8  eval3d.md
+#   tune      analytical hyperparameters (additional results, not in the paper; tuned on the training subjects)  tune3d.md, tune3d_gain.json
+#   reference Sec. III-B (3D segment lengths, joint-centre insets), Sec. IV-G  eval3d.md
 #             and the scoring of observed frames only                                      observed.md
 #             and the dataset statistics (detection rates, synchronization check, durations,
-#             Table S6 anthropometry, accelerometer saturation of Section 4.6)          reference_dataset.md
-#   analyses  Table S1 sensitivity.md; Table 5, Table 7 and Sections 4.1, 4.3, 4.4 analysis_main.md;
-#             Table 8 baselines.md; Table S4 robustness.md; Section 5 subject21.md and
+#             anthropometry, accelerometer saturation of Sec. III-D)          reference_dataset.md
+#   analyses  sensitivity.md; robustness.md; Table V and Secs. IV-A, IV-C and IV-D analysis_main.md;
+#             Table VI baselines.md; Sec. V subject21.md and
 #             resources.md
-#   timing    Table 2 (runs/timing/) and Section 4.2 (TransPose-style vs TCN Lite, runs/revision3d_leg/timing_transpose.txt);
+#   timing    Table II (runs/timing/) and Sec. IV-B (TransPose-style vs TCN Lite, runs/revision3d_leg/timing_transpose.txt);
 #             absolute times depend on the CPU, compare the ratios
-#   figures   Figures 2-6 (released networks) and Figure S1 -> runs/figures3d/v2_manuscript/figures/; the values
-#             of Sections 4.4 and 4.5 that the figure script prints -> runs/figures3d/figs.log
+#   figures   Figs. 2–5 (released networks) and the architecture-search figure (not in the paper) -> runs/figures3d/paper_output/figures/; the values
+#             of Secs. IV-D and IV-E that the figure script prints -> runs/figures3d/figs.log
 #   index     runs/revision3d_leg/INDEX.md: every table and figure, its file here and its reference file
 # Outputs go to runs/revision3d_leg/ unless stated; reference outputs are in reference_results/ (same file names).
 #

@@ -1,11 +1,11 @@
 """
-Revision analyses on the baseline predictions (no perturbation):
+Analyses on the baseline predictions (no perturbation):
 
   A. statistics: per-subject, per-joint-group, left vs right, median/IQR,
-     subject-cluster bootstrap CIs, paired tests across trials (R1 MC7, minors; R2#4; R3)
-  B. error by gait phase and drift per metre walked (R1 MC8, R2#4, R4#3)
+     subject-cluster bootstrap CIs, paired tests across trials
+  B. error by gait phase and drift per metre walked
   C. gait parameters re-check: robust cadence, stance/swing durations,
-     stride length, Bland-Altman per parameter (R1 MC16)
+     stride length, Bland-Altman per parameter
 
 Usage: .venv/bin/python -m revision.analysis_main
 Writes analysis_main.md and .json to revision.common.OUT (runs/revision3d_leg by default)
@@ -161,7 +161,7 @@ def section_stats(trials, md, res):
             r["P(reduction>0)"] = float((red > 0).mean())
         rows.append(r)
     md.append(fmt_table(rows, ["Method", "MPJPE", "95% CI", "reduction vs analytical, 95% CI", "P(reduction>0)"]))
-    md.append("\nWith only five test subjects the subject-level CIs are wide; they quantify the between-subject generalisation uncertainty that the SD over five runs of Table 4 does not capture.")
+    md.append("\nWith only five test subjects the subject-level CIs are wide; they quantify the between-subject generalisation uncertainty that the SD over five runs of Table III does not capture.")
     res["bootstrap"] = rows
 
 
@@ -397,7 +397,7 @@ def section_gait(trials, md, res):
 
 def main():
     trials = build_trials(nets=("released",), cache="baseline.pkl")
-    md = ["# Revision analyses on the baseline predictions\n", f"Test set: {len(trials)} trials of subjects {sorted({t['subject'] for t in trials}, key=int)}.\n"]
+    md = ["# Analyses on the baseline predictions\n", f"Test set: {len(trials)} trials of subjects {sorted({t['subject'] for t in trials}, key=int)}.\n"]
     res = {}
     section_stats(trials, md, res)
     section_phase_drift(trials, md, res)

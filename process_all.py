@@ -684,7 +684,7 @@ def mcd_reconstruction(
             mag_gyro_rt = np.linalg.norm(mcd_data["gyro_RT"][i])
             mag_gyro_lt = np.linalg.norm(mcd_data["gyro_LT"][i])
 
-            # If the height difference is obvious (> 1.5 cm), trust the position
+            # If the height difference is obvious (> pivot_height_threshold; 0.5 cm in the paper), trust the position
             if abs(diff_z) > pivot_height_threshold:
                 z_compare = diff_z
             else:
@@ -977,9 +977,9 @@ def detect_stride_lengths(
     return np.array(stride_lengths), np.array(stride_times)
 
 
-# Configuration of the analytical pipeline. "sagittal": the configuration of the first
-# submission, tuned against its sagittal-plane reference; it is only the starting point of
-# the tuning of Table 3 (revision/tune3d.py). "3d": the selected configuration of Table 3,
+# Configuration of the analytical pipeline. "sagittal": the initial configuration,
+# tuned against a sagittal-plane reference; it is only the starting point of
+# the tuning of Sec. III-E (revision/tune3d.py). "3d": the selected configuration of Sec. III-E,
 # tuned on the 3D reference over the 80
 # training trials (revision/tune3d.py, coordinate descent; only the Madgwick gain changes
 # the training error by more than 0.5 mm). Every evaluation script reads it from here.
@@ -1018,6 +1018,11 @@ def analytical_cfg(mode=None):
     return dict(ANALYTICAL_CFG[mode or GT_MODE])
 
 
+# NOTE: the defaults below (and those of mcd_reconstruction / get_orientation) are legacy values
+# kept for the standalone evaluations inside models/*.py and for the __main__ block of this file.
+# The settings of the paper are ANALYTICAL_CFG["3d"] (cutoff 13 Hz, PCA percentile 20,
+# calibration 100 samples, pivot height 0.005 m, swing velocity 0.3): every paper-producing script
+# passes them explicitly with **analytical_cfg().
 def process_files(
     files: tuple[str, str],
     use_3d=False,
@@ -1079,7 +1084,7 @@ def process_files(
     ):
         mcd_data["measures"]["hip_width"] = 0.25
     # 3D reference: 3D segment lengths of the reference joint centres and hip-joint-centre
-    # separation K_HIP * tape hip width (Section 3.4).
+    # separation K_HIP * tape hip width (Sec. III-D).
     from models.targets3d import K_HIP, lengths3d
 
     fl3, tl3 = lengths3d(files[0], files[1])

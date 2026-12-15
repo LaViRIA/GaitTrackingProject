@@ -1,5 +1,5 @@
 """
-Per-seed evaluation of the networks of the paper (Table 4).
+Per-seed evaluation of the networks of the paper (Table III).
 
 The 3D runs train one network per directory (revision/train_monster.sh). For each of the
 5 seed slots this script assembles runs/3d_eval/slot<k>/: a snapshot of the code plus the

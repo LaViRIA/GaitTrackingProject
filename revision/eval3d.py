@@ -1,5 +1,5 @@
 """
-Evaluation against the 3D optical reference (revision/gt3d.py), Section 4.8 and Table S5:
+Evaluation against the 3D optical reference (revision/gt3d.py), Sec. IV-G:
 
   * reference quality (hip-centre separation, within-trial SD of the segment lengths), over the
     100 trials of the training and test subjects;
@@ -7,7 +7,7 @@ Evaluation against the 3D optical reference (revision/gt3d.py), Section 4.8 and 
     the first frame and additionally yaw-aligned, with per-axis errors and the lateral pelvis ATE;
   * the sensitivity of the results to the joint-centre insets of the reference (d_knee, d_ankle).
 
-Metrics as in the paper: MPJPE (P95-trimmed, as in Table 4), pelvis-relative MPJPE, untrimmed MPJPE.
+Metrics as in the paper: MPJPE (P95-trimmed, as in Table III), pelvis-relative MPJPE, untrimmed MPJPE.
 
 Usage: .venv/bin/python -m revision.eval3d
 """
@@ -184,7 +184,7 @@ def main3d():
 
     md = ["# 3D reference: quality, heading and per-axis errors (3D switch)\n",
           "Reference: `revision/gt3d.py` (joint centres from the ArUco marker poses; far hip constructed from the near hip marker). "
-          "Metrics in m. MPJPE and RelMPJPE are P95-trimmed per joint as in Table 4; per-axis errors, lateral pelvis ATE and the "
+          "Metrics in m. MPJPE and RelMPJPE are P95-trimmed per joint as in Table III; per-axis errors, lateral pelvis ATE and the "
           "observed-only MPJPE are untrimmed means. Networks: the five main seeds (divergence rule applied) of TCN Lite and the "
           "Transformer, trained on the 3D reference with ±15° rotation augmentation.\n",
           "## Reference quality (all 100 trials)\n",

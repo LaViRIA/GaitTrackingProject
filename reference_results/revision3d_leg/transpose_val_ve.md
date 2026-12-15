@@ -8,4 +8,4 @@ P95-trimmed global and pelvis-relative MPJPE (cm), mean ± SD over seeds; ATE: m
 | TransPose-style, TransPose widths (256/64/64/256) | 4,044,445 | [42, 1, 2, 3, 4] ([]) | 13.98 ± 1.10 | 3.56 ± 0.04 | 13.91 ± 1.38 | 27.26 ± 2.88 |
 | TransPose-style, quarter widths (64/16/16/64) | 261,565 | [42, 1, 2, 3, 4] ([]) | 12.07 ± 0.38 | 3.44 ± 0.03 | 11.80 ± 0.45 | 22.40 ± 0.99 |
 
-Validation scores of one translation branch alone (Section 4.2); the variant is selected with the fused translation (transpose_val).
+Validation scores of one translation branch alone (Sec. IV-B); the variant is selected with the fused translation (transpose_val).

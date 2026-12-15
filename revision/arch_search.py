@@ -2,7 +2,7 @@
 Scoring of the architecture search (revision/arch_grid.py) on the VALIDATION subjects.
 
 Selection protocol (fixed before any run; see the plan of the architecture search):
-  * metric: global MPJPE (P95-trimmed, as in Table 4) on the 5 validation subjects of
+  * metric: global MPJPE (P95-trimmed, as in Table III) on the 5 validation subjects of
     data_split.json, mean over seeds; pelvis-relative MPJPE and divergences reported alongside;
   * divergence: a run whose best validation loss exceeds 3x the median of its family (all
     runs scored together) is a failure; it is excluded from the mean and counted;
@@ -43,7 +43,7 @@ def score(fids, seeds, split):
     todo, runs = {}, []
     for fid in fids:
         net = NET[fid.split(":", 1)[0]]
-        # For the paper ("base") architectures on the test split, use the Table 4
+        # For the paper ("base") architectures on the test split, use the Table III
         # seed selection (substituting spare seeds for any diverged main seed).
         if split == "test_subjects" and is_base(fid) and list(seeds) == list(C.MAIN_SEEDS):
             keep, _, missing = C.main_runs(net)

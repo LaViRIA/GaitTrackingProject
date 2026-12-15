@@ -1,9 +1,9 @@
 """
 Re-tuning of the analytical pipeline against the full-3D reference (3D switch, Phase 2).
 
-Coordinate descent over the Table 3 grid (plus the hip-separation mode), on the 80
-training trials only, minimising the global MPJPE (P95-trimmed, as in Table 4) against
-the 3D reference: starting from the configuration of the first submission, each
+Coordinate descent over the hyperparameter grid (plus the hip-separation mode), on the 80
+training trials only, minimising the global MPJPE (P95-trimmed, as in Table III) against
+the 3D reference: starting from the initial configuration, each
 parameter is swept with the others fixed and set to its best value; rounds repeat until
 no parameter changes (at most 4 rounds). The test trials are not used.
 
@@ -15,7 +15,7 @@ import json
 import process_all as pa
 from revision.common import ANA_CFG, GT_MODE, OUT, build_trials, fmt_table, metrics
 
-# Start of the search: the first-submission configuration, with the deployable 3D hips.
+# Start of the search: the initial configuration, with the deployable 3D hips.
 START = {**pa.ANALYTICAL_CFG["sagittal"], "hip_sep_mode": ANA_CFG["hip_sep_mode"]}
 
 GRID = {
@@ -69,7 +69,7 @@ def main():
     (OUT / "tune3d.json").write_text(json.dumps(summary, indent=1, default=str))
     md = ["# Analytical pipeline re-tuned on the 3D reference (80 training trials)\n",
           f"Selected: `{cur}` after {rnd} round(s). Training MPJPE {summary['train_final']['MPJPE']:.4f} m "
-          f"(first-submission configuration with tape hip width: {summary['train_first_submission_cfg']['MPJPE']:.4f} m).\n",
+          f"(initial configuration with tape hip width: {summary['train_first_submission_cfg']['MPJPE']:.4f} m).\n",
           fmt_table([h for h in history if h["round"] == rnd], ["parameter", "value", "MPJPE", "RelMPJPE", "selected"])]
     (OUT / "tune3d.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))

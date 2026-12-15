@@ -11,9 +11,9 @@ val : both variants on the 5 validation subjects -> the variant is selected here
 test: the selected variant (and, for information, the other one) on the 20 test trials,
       next to the 5 main TCN Lite runs on the same trials (Welch and seed-paired t-tests).
 Runs: runs/3d/transpose/<variant>_aug15_s<seed>/ (revision/run_transpose.sh).
-Writes runs/revision3d_leg/transpose_<split>[_ve|_foot].json and .md. Section 4.2 uses
+Writes runs/revision3d_leg/transpose_<split>[_ve|_foot].json and .md. Sec. IV-B uses
 transpose_val_foot and transpose_val_ve (validation: each translation branch alone),
-transpose_test (fused translation, Table 6) and transpose_test_ve (velocity network only).
+transpose_test (fused translation, Table IV) and transpose_test_ve (velocity network only).
 """
 import json
 import os
@@ -158,7 +158,7 @@ def main(split):
             f"{100 * s[k][0]:.2f} ± {100 * s[k][1]:.2f}" for k in ("MPJPE", "RelMPJPE", "ATE", "END")) + " |")
 
     if split.startswith("val") and fusion != "fused":
-        md.append("\nValidation scores of one translation branch alone (Section 4.2); the variant is selected "
+        md.append("\nValidation scores of one translation branch alone (Sec. IV-B); the variant is selected "
                   "with the fused translation (transpose_val).")
     elif split.startswith("val"):
         sel = {}

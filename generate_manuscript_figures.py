@@ -2,22 +2,23 @@
 generate_manuscript_figures.py
 ==============================
 Generates publication-quality figures for the 'Results and Discussion'
-section of the manuscript (MDPI Sensors / IEEE style).
-Caches evaluated trial data in 'v2_manuscript/figures/eval_cache.pkl' for
+section of the manuscript (IEEE style).
+Caches evaluated trial data in 'paper_output/figures/eval_cache.pkl' for
 instant regeneration of plots.
 
-Figures produced in v2_manuscript/figures/ (filenames vs. manuscript figure numbers):
-  - Figure 2: fig6_3d_joint_trajectories_en.png / .pdf
+Figures produced in paper_output/figures/ (filenames vs. figure numbers of the paper;
+Fig. 1 of the paper is the photograph of the device and is not produced here):
+  - Fig. 2: fig6_3d_joint_trajectories_en.png / .pdf
       3D joint trajectories (ArUco GT vs TCN Lite) and pose snapshot at t = 2.25 s.
-  - Figure 3: fig2_temporal_error_comparison_en.png / .pdf
+  - fig2_temporal_error_comparison_en.png / .pdf (additional output, not in the paper)
       Unified 3-panel figure: Best, Median, and Worst held-out trials (by analytical MPJPE).
-  - Figure 4: fig3_statistical_error_distribution_en.png / .pdf
+  - Fig. 3: fig3_statistical_error_distribution_en.png / .pdf
       (a) Per-trial MPJPE boxplots across joints (Analytical vs TCN Lite, 20 test trials).
       (b) Empirical Cumulative Distribution Function (ECDF) of global 3D position error.
-  - Figure 5: fig4_trajectory_and_drift_analysis_en.png / .pdf
+  - Fig. 4: fig4_trajectory_and_drift_analysis_en.png / .pdf
       (a) Side (X-Z) and (b) top (X-Y) pelvic trajectory views for the median trial.
       (c) Pelvis absolute trajectory error (ATE) vs. walked distance.
-  - Figure 6: fig5_biomechanical_agreement_en.png / .pdf
+  - Fig. 5: fig5_biomechanical_agreement_en.png / .pdf
       (a) Right knee flexion waveform over the first 2 s of the median trial.
       (b) Bland-Altman agreement plot along the forward (X) axis (TCN Lite vs Ground Truth).
 """
@@ -44,7 +45,7 @@ _mpl_dir = f"/tmp/matplotlib_paper_{os.getuid()}"
 os.environ["MPLCONFIGDIR"] = _mpl_dir
 Path(_mpl_dir).mkdir(parents=True, exist_ok=True)
 
-# Publication styling: Clean, modern, font sizes matching MDPI Sensors template
+# Publication styling: Clean, modern, font sizes matching the IEEE two-column template
 plt.style.use(
     "seaborn-v0_8-whitegrid"
     if "seaborn-v0_8-whitegrid" in plt.style.available
@@ -78,7 +79,7 @@ COLOR_TRANS = "#F1A340"  # Transformer sand
 COLOR_STATIC = "#4393C3"  # Static PoseNet blue
 
 DATASET_PATH = Path("DataSet")  # default: DataSet/ in the repository root (override with --dataset)
-OUTPUT_DIR = Path("v2_manuscript/figures")
+OUTPUT_DIR = Path("paper_output/figures")
 CACHE_FILE = OUTPUT_DIR / "eval_cache.pkl"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -384,9 +385,9 @@ def run_pipeline_evaluation(use_cache: bool = True):
 
 def plot_fig2_temporal_error(trials_data):
     """
-    Figure 3 of the paper: error over time in the best, median, and worst trials of the analytical pipeline.
+    Additional figure (not in the paper): error over time in the best, median, and worst trials of the analytical pipeline.
 
-    Drawn at its printed size (the full page width of the MDPI template, 7.2 in), with the three
+    Drawn at its printed size (the full two-column page width, 7.2 in), with the three
     panels in a row, so that the fonts are printed at their nominal size.
     """
     sorted_trials = sorted(trials_data, key=lambda x: x["mean_ana"])
@@ -461,14 +462,14 @@ def plot_fig2_temporal_error(trials_data):
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)
-    print(f"  Saved Figure 3: {out_png}")
+    print(f"  Saved additional figure (not in the paper): {out_png}")
 
 
 def plot_fig3_statistical_distribution(
     trials_data, all_ana, all_tcn, all_static
 ):
     """
-    Figure 4 of the paper: Cross-subject statistical distribution across holdout trials:
+    Figure 3 of the paper: Cross-subject statistical distribution across holdout trials:
       (a) Boxplots of MPJPE by joint (Analytical vs TCN Lite).
       (b) Empirical Cumulative Distribution Function (ECDF) of global error.
     """
@@ -652,12 +653,12 @@ def plot_fig3_statistical_distribution(
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)
-    print(f"  Saved Figure 4: {out_png}")
+    print(f"  Saved Figure 3: {out_png}")
 
 
 def plot_fig4_trajectory_and_drift(trials_data):
     """
-    Figure 5 of the paper: Spatial pelvic trajectory reconstruction and drift progression over distance.
+    Figure 4 of the paper: Spatial pelvic trajectory reconstruction and drift progression over distance.
     """
     sorted_trials = sorted(trials_data, key=lambda x: x["mean_ana"])
     median_trial = sorted_trials[len(sorted_trials) // 2]
@@ -715,8 +716,8 @@ def plot_fig4_trajectory_and_drift(trials_data):
     drift_tcn = np.linalg.norm(tcn_hip - gt_hip, axis=1)
     drift_static = np.linalg.norm(static_hip - gt_hip, axis=1)
 
-    # Values quoted in Section 4.4 for this trial (printed to figs.log)
-    print(f"  Section 4.4, pelvis of the median trial {median_trial['id']}:")
+    # Values quoted in Sec. IV-D for this trial (printed to figs.log)
+    print(f"  Sec. IV-D, pelvis of the median trial {median_trial['id']}:")
     for name, est in (("TCN Lite", tcn_hip), ("Analytical", ana_hip)):
         r = [np.corrcoef(gt_hip[:, c], est[:, c])[0, 1] for c in range(3)]
         print(f"    {name:<11} Pearson r vs GT: X {r[0]:.4f}, Y {r[1]:.2f}, Z {r[2]:.2f}; "
@@ -780,12 +781,12 @@ def plot_fig4_trajectory_and_drift(trials_data):
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)
-    print(f"  Saved Figure 5: {out_png}")
+    print(f"  Saved Figure 4: {out_png}")
 
 
 def plot_fig5_biomechanical_and_bland_altman(trials_data):
     """
-    Figure 6 of the paper: Biomechanical ROM and Bland-Altman agreement.
+    Figure 5 of the paper: Biomechanical ROM and Bland-Altman agreement.
     """
     # Drawn at its printed size (full page width 7.2 in), panels in a row
     fig, (ax_rom, ax_ba) = plt.subplots(1, 2, figsize=(7.2, 3.0))
@@ -845,7 +846,7 @@ def plot_fig5_biomechanical_and_bland_altman(trials_data):
     )
 
     r_tcn = np.corrcoef(knee_gt[:n_pts], knee_tcn[:n_pts])[0, 1]
-    print(f"  Figure 6a, right knee of the median trial {tr['id']}: "
+    print(f"  Figure 5a, right knee of the median trial {tr['id']}: "
           f"r (TCN Lite vs GT, first {n_pts} samples) = {r_tcn:.3f}")
 
     ax_rom.set_title(title_rom.format(r=r_tcn), pad=4, fontsize=9.5, loc="left")
@@ -924,7 +925,7 @@ def plot_fig5_biomechanical_and_bland_altman(trials_data):
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)
-    print(f"  Saved Figure 6: {out_png}")
+    print(f"  Saved Figure 5: {out_png}")
 
 
 def plot_fig6_3d_joint_trajectories(trials_data, frame=None, out_dir=None):
@@ -1135,17 +1136,17 @@ def plot_fig6_3d_joint_trajectories(trials_data, frame=None, out_dir=None):
 
 def compute_biomechanical_metrics(trials_data):
     """
-    Computes and prints the biomechanical metrics reported in Section 4.5
+    Computes and prints the biomechanical metrics reported in Sec. IV-E
     (Gait Parameters and Knee Kinematics) directly from the evaluated
     test-set trials. All values are reproducible from the same global-frame
-    joint positions used to generate Figure 6, so the numbers printed here
+    joint positions used to generate Figure 5, so the numbers printed here
     match the manuscript.
 
     Metrics computed:
       - Right-knee flexion peak (swing-phase) for GT / TCN Lite / Analytical.
       - Pearson correlation r of the knee-angle waveform (TCN Lite vs GT).
       - Stride length (m) from heel-strike detection, GT and TCN Lite.
-      - Cadence (steps/min) from knee-angle autocorrelation (matching Table 7).
+      - Cadence (steps/min) from knee-angle autocorrelation (matching Table V).
       - Pelvic translational velocity (m/s), GT / TCN Lite / Analytical.
       - Bland-Altman bias and 95% Limits of Agreement on the forward axis (X).
     """
@@ -1223,7 +1224,7 @@ def compute_biomechanical_metrics(trials_data):
         if np.std(kg) > 1e-6 and np.std(kt) > 1e-6:
             knee_r.append(float(np.corrcoef(kg, kt)[0, 1]))
 
-        # --- Stride length (heel strikes) & Cadence (knee-angle autocorrelation, Table 7) ---
+        # --- Stride length (heel strikes) & Cadence (knee-angle autocorrelation, Table V) ---
         s_gt = extract_strides(gt_v, t_s)
         s_tcn = extract_strides(tcn_v, t_s)
         stride_gt.extend(s_gt)
@@ -1272,7 +1273,7 @@ def compute_biomechanical_metrics(trials_data):
     )
 
     print("\n" + "=" * 70)
-    print("  BIOMECHANICAL METRICS (Section 4.5) — held-out test set")
+    print("  BIOMECHANICAL METRICS (Sec. IV-E) — held-out test set")
     print(f"     {len(trials_data)} trials | 5 subjects | global 3D frame")
     print("=" * 70)
     print("  Right-knee swing-phase flexion peak:")
@@ -1287,7 +1288,7 @@ def compute_biomechanical_metrics(trials_data):
     )
     print(f"    GT (ArUco):        {ms(stride_gt)} (N={len(stride_gt)})")
     print(f"    TCN Lite:          {ms(stride_tcn)} (N={len(stride_tcn)})")
-    print("  Cadence (steps/min) [from knee-angle autocorrelation, Table 7]:")
+    print("  Cadence (steps/min) [from knee-angle autocorrelation, Table V]:")
     print(f"    GT (ArUco):        {ms(cadence['gt'])}")
     print(f"    TCN Lite:          {ms(cadence['tcn'])}")
     print(f"    Analytical:        {ms(cadence['ana'])}")
@@ -1307,7 +1308,7 @@ def compute_biomechanical_metrics(trials_data):
 def main():
     global DATASET_PATH
     parser = argparse.ArgumentParser(
-        description="Publication Figure Generator (MDPI Sensors / IEEE style)"
+        description="Publication Figure Generator (IEEE style)"
     )
     parser.add_argument(
         "--no-cache",
@@ -1324,8 +1325,8 @@ def main():
     DATASET_PATH = Path(args.dataset)
 
     print("=" * 80)
-    print("  ERROR FIGURE GENERATOR FOR THE MANUSCRIPT (v2_manuscript)")
-    print("  MDPI Sensors format")
+    print("  ERROR FIGURE GENERATOR FOR THE MANUSCRIPT (paper_output)")
+    print("  IEEE Sensors Journal format")
     print("=" * 80)
 
     trials_data, all_ana, all_tcn, all_static = run_pipeline_evaluation(
@@ -1339,7 +1340,7 @@ def main():
     plot_fig5_biomechanical_and_bland_altman(trials_data)
     plot_fig6_3d_joint_trajectories(trials_data)
 
-    # Print the Section 4.5 biomechanical metrics
+    # Print the Sec. IV-E biomechanical metrics
     compute_biomechanical_metrics(trials_data)
 
     print("\n" + "=" * 80)

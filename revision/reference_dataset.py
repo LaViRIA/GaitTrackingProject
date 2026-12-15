@@ -1,6 +1,6 @@
 """
 Optical reference uncertainty proxies and dataset statistics over all 120 trials
-(R1 MC5, MC12, minors on frame rate, missing detections, durations; R2 #5, #7; R3).
+(frame rate, missing detections, durations).
 
   * ArUco stream: effective frame rate, detection rate and gaps per marker
   * rigid-segment length variability (femur: camera-side hip-knee; tibia: knee-ankle)
@@ -191,7 +191,7 @@ def main():
             "tibia (m)": ms([subj[s]["tibia_anthro"] for s in sids], 3),
             "hip breadth (m)": ms([subj[s]["hip_width"] for s in sids], 3),
         })
-    md.append("\n### Anthropometry by split (Table S6)\n")
+    md.append("\n### Anthropometry by split (additional results, not in the paper)\n")
     md.append(fmt_table(split_rows, list(split_rows[0].keys())) + "\n")
     test = {str(x) for x in split["test_subjects"]}
     for lab, rs in (("all trials", R), ("test trials", [r for r in R if r["subject"] in test])):

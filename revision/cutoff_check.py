@@ -1,7 +1,7 @@
 """
-Screening of the input low-pass cutoff of TCN Lite (Supplementary Section S2, "Input cutoff
+Screening of the input low-pass cutoff of TCN Lite (additional results, not in the paper; "Input cutoff
 of the networks"). The networks filter their inputs at 7 Hz (models/*.py, CUTOFF_FREQ), a value
-that was not tuned; the analytical pipeline uses 13 Hz (Table 3). TCN Lite is retrained with
+that was not tuned; the analytical pipeline uses 13 Hz (Sec. III-E). TCN Lite is retrained with
 cutoffs of 5-13 Hz (seeds 42 and 1, shortened training of 90 epochs) by
 reproducibility/cutoff_check.sh and scored here on the VALIDATION subjects only (global and
 pelvis-relative MPJPE, P95-trimmed, as in the paper). The test subjects are never read.

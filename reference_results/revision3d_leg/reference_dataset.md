@@ -9,7 +9,7 @@
 - Camera (ArUco) frame rate: 30.3 ± 0.0 (range 30.3–30.3) fps; frames per trial 285 ± 26 (range 229–352).
 - Participants: height 1.68 ± 0.10 (range 1.50–1.87) m; age 24.6 ± 4.0 (range 20.0–33.0) years; anthropometric femur 0.465 ± 0.036 (range 0.390–0.550) m, tibia 0.394 ± 0.047 (range 0.310–0.540) m, hip width 0.306 ± 0.037 (range 0.240–0.390) m.
 
-### Anthropometry by split (Table S6)
+### Anthropometry by split (additional results, not in the paper)
 
 | subset | age (years) | height (m) | femur (m) | tibia (m) | hip breadth (m) |
 |---|---|---|---|---|---|

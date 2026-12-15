@@ -1,5 +1,5 @@
 """
-Memory footprint and processor duty cycle for real-time operation (R1 MC11, R4).
+Memory footprint and processor duty cycle for real-time operation.
 Streams one 25-sample window per new 100 Hz sample on one CPU thread.
 Usage: .venv/bin/python -m revision.resources
 """

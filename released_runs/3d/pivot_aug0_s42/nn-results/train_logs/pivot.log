@@ -1,7 +1,7 @@
 ════════════════════════════════════════════════════════════════════════════════
   PIVOT-FOOT NEURAL CLASSIFIER (STATIC, INSTANT BY INSTANT)
 ════════════════════════════════════════════════════════════════════════════════
-  Dataset:       /home/jpirmz/gtrefresh/DataSet
+  Dataset:       DataSet
   Data split:    data_split.json
   Device:        cuda
   Epochs:        100

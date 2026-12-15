@@ -1,7 +1,7 @@
 ════════════════════════════════════════════════════════════════════════════════
   STATIC RECONSTRUCTION (NO SEQUENCE)
 ════════════════════════════════════════════════════════════════════════════════
-  Dataset:       /home/jpirmz/gtrefresh/DataSet
+  Dataset:       DataSet
   Data split:    data_split.json
   Device:        cuda
   Epochs:        300

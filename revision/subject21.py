@@ -1,4 +1,4 @@
-"""Why does Subject 21 drift? Per-trial features vs the training distribution (R1 MC8, R4 #3)."""
+"""Why does Subject 21 drift? Per-trial features vs the training distribution."""
 import json
 import numpy as np
 import process_all as pa

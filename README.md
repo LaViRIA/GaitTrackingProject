@@ -9,7 +9,7 @@ The paper compares several methods against a 3D optical reference, built from Ar
 - five neural networks;
 - a TransPose-style network.
 
-Table, figure and section numbers below refer to the paper. Run every command from the package root, which is the folder that holds this README.
+Table, figure and section numbers below refer to the paper (Roman numerals for tables and sections, e.g. IV-B is Section IV-B). The paper has no supplementary material: outputs marked "additional results (not in the paper)" are extra analyses that the scripts also produce. Run every command from the package root, which is the folder that holds this README.
 
 ## Quick start
 
@@ -27,9 +27,9 @@ Pick one of three levels. Each is a single command, and each one includes the st
 
 | Option | Command | What it does | Hardware | Time on one machine* |
 |---|---|---|---|---|
-| **A. Evaluate the released networks** | `reproducibility/reproduce_all.sh released` | Scores our trained networks and recomputes every table and figure. Table S3 and Figure S1 of the Supplementary Materials are drawn from our saved architecture-search scores. | CPU | ~30 min |
-| **B. Retrain the networks** | `reproducibility/reproduce_all.sh retrain` | Retrains every network of the paper with the architectures it reports, including the ablations of Table S2, the TransPose-style network, the augmentation pilot and the input-cutoff check of Supplementary Section S2 (135 trainings). Then runs A on your networks. | NVIDIA GPU | ~10.5 h |
-| **C. Full study** | `reproducibility/reproduce_all.sh full` | B, plus the architecture search of Supplementary Section S3 (240 more trainings), scored on the validation subjects and then once on the test subjects. | NVIDIA GPU | ~25–30 h |
+| **A. Evaluate the released networks** | `reproducibility/reproduce_all.sh released` | Scores our trained networks and recomputes every table and figure of the paper. The architecture-search tables and figure (additional results, not in the paper) are drawn from our saved architecture-search scores. | CPU | ~30 min |
+| **B. Retrain the networks** | `reproducibility/reproduce_all.sh retrain` | Retrains every network of the paper with the architectures it reports, including the ablations, the TransPose-style network, the augmentation pilot and the input-cutoff check (the ablations, pilot and cutoff check are additional results (not in the paper); 135 trainings). Then runs A on your networks. | NVIDIA GPU | ~10.5 h |
+| **C. Full study** | `reproducibility/reproduce_all.sh full` | B, plus the architecture search (additional results, not in the paper; 240 more trainings), scored on the validation subjects and then once on the test subjects. | NVIDIA GPU | ~25–30 h |
 
 \* The training times were measured on an RTX 5070 running 6 trainings in parallel, and option A on an Intel Core i7-13620H laptop (10 cores) without a GPU. Single trainings vary by up to 2–3×.
 
@@ -47,12 +47,12 @@ The trainings are not bit-reproducible across machines, because of non-determini
 |---|---|---|---|
 | Dataset | `reproducibility/get_dataset.sh` | | |
 | Released networks | `reproducibility/restore_3d_runs.sh` (copies `released_runs/3d/` to `runs/3d/`) | | |
-| Trainings | `reproducibility/train_networks.sh [main] [aux] [transpose] [pilot]` | Networks behind Tables 4–8, S2, S4 and S5, Figures 2–6, Supplementary Section S2 | GPU |
-| Architecture search | `reproducibility/arch_search.sh [train1] [score1] [train2] [score2] [test]` | Table S3 (Figure S1 is drawn by the tables-and-figures script) | GPU, then CPU |
-| Ablations | `reproducibility/ablations.sh` | The networks of Table S2 | GPU |
-| Input-cutoff check | `reproducibility/cutoff_check.sh [train] [score]` | Supplementary Section S2, "Input cutoff of the networks" (validation subjects) | GPU, then CPU |
-| Testing | `reproducibility/test_networks.sh [main] [ablations] [transpose] [pilot]` | Tables 4, 6 and S2; Section 4.2; Supplementary Section S2 | CPU |
-| Tables and figures | `reproducibility/tables_figures.sh [tune] [reference] [analyses] [timing] [figures] [index]` | Tables 2, 3, 5, 7 and 8, S1, S4, S5 and S6; Figures 2–6 and S1; Sections 3.2, 4.2 and 5; Supplementary Sections S6 and S7 | CPU |
+| Trainings | `reproducibility/train_networks.sh [main] [aux] [transpose] [pilot]` | Networks behind Tables III–VI and Figs. 2–5, and the additional results (not in the paper) (ablations, augmentation pilot) | GPU |
+| Architecture search | `reproducibility/arch_search.sh [train1] [score1] [train2] [score2] [test]` | Architecture-search tables and figure (additional results, not in the paper; the figure is drawn by the tables-and-figures script) | GPU, then CPU |
+| Ablations | `reproducibility/ablations.sh` | The ablation networks (additional results, not in the paper) | GPU |
+| Input-cutoff check | `reproducibility/cutoff_check.sh [train] [score]` | Input cutoff of the networks, validation subjects (additional results, not in the paper) | GPU, then CPU |
+| Testing | `reproducibility/test_networks.sh [main] [ablations] [transpose] [pilot]` | Tables III and IV; Sec. IV-B; ablations and augmentation pilot (additional results, not in the paper) | CPU |
+| Tables and figures | `reproducibility/tables_figures.sh [tune] [reference] [analyses] [timing] [figures] [index]` | Tables II, V and VI; Figs. 2–5; Secs. III-B, IV-B and V; also additional results (not in the paper) (sensitivity, robustness, dataset statistics, resources) | CPU |
 
 Run without arguments, a script does all of its steps. The header of each script describes its steps, outputs and durations. Typical orders are:
 
@@ -86,7 +86,7 @@ Run without arguments, a script does all of its steps. The header of each script
 
 ## Dataset
 
-The dataset is in the public OSF repository cited in the paper's Data Availability Statement: **https://osf.io/xkduy**.
+The dataset is in the public OSF repository cited in the footnote of the paper's title page: **https://osf.io/xkduy**.
 
 - **File:** `DataSet_GaitFromIMU.zip`, 20.2 MB.
 - **SHA-256:** `0d6501d4ba9848967068187e10fcba4f70984d7ae3f0815241a9e4bf00f0478e`.
@@ -133,20 +133,20 @@ mv DataSet_Final/DataSet ./DataSet     # the zip stores the subjects under DataS
 | Folder | Contents |
 |---|---|
 | `runs/3d/<run>/` | One folder per trained network: a snapshot of the code, the checkpoint, the training log and `DONE`. Run names are listed in the headers of `train_networks.sh`, `arch_search.sh` and `ablations.sh`. |
-| `runs/3d_eval_leg/slot<k>/eval.log` | Evaluation of every method for seed slot k (Table 4) |
+| `runs/3d_eval_leg/slot<k>/eval.log` | Evaluation of every method for seed slot k (Table III) |
 | `runs/revision3d_leg/` | Every table, as Markdown and JSON, and **`INDEX.md`**, which maps the paper's tables and figures to these files |
-| `runs/figures3d/v2_manuscript/figures/` | Figures 2–6 and S1 (the header of `reproducibility/figures.sh` maps the file names to figure numbers) |
-| `runs/timing/`, `runs/revision3d/` | Table 2, and the augmentation pilot of Supplementary Section S2 |
-| `runs/cutoff_check/` | The input-cutoff trainings of Supplementary Section S2 (options B and C) |
+| `runs/figures3d/paper_output/figures/` | Figs. 2–5 (the header of `reproducibility/figures.sh` maps the file names to figure numbers) |
+| `runs/timing/`, `runs/revision3d/` | Table II, and the augmentation pilot (additional results, not in the paper) |
+| `runs/cutoff_check/` | The input-cutoff trainings (additional results, not in the paper; options B and C) |
 
 **Reference outputs.** Our own outputs are in `reference_results/`, under the same file names as in `runs/`:
 
 - `reference_results/revision3d_leg/`: every table, as Markdown and JSON, plus `eval_slots/` (the seed-slot `eval.log` files and `slots.json`, corresponding to `runs/3d_eval_leg/`). `arch_test_summary.md` is our hand-written summary of the architecture search.
 - `reference_results/revision3d/pilot3d.json`: the augmentation pilot.
-- `reference_results/figures3d/figs.log`: the values that the figure script prints (gait metrics of Section 4.5, the Section 4.4 values of the median trial).
-- `reference_results/timing/`: the latency measurements of Table 2 and Supplementary Section S7, on the two computers named there, with their hardware in `environment.txt`.
+- `reference_results/figures3d/figs.log`: the values that the figure script prints (gait metrics of Sec. IV-E, the Sec. IV-D values of the median trial).
+- `reference_results/timing/`: the latency measurements of Table II, on the two computers named there, with their hardware in `environment.txt`.
 
-Most reference files were computed with the networks on a GPU. Three were computed on a CPU (an Intel Core i7-13620H laptop): `transpose_val*.md`, which also include the full-width TransPose runs of option B; `timing_transpose.txt`, the CPU inference comparison of Section 4.2; and `resources.md`, the memory and processor load measurements of Supplementary Section S7.
+Most reference files were computed with the networks on a GPU. Three were computed on a CPU (an Intel Core i7-13620H laptop): `transpose_val*.md`, which also include the full-width TransPose runs of option B; `timing_transpose.txt`, the CPU inference comparison of Sec. IV-B; and `resources.md`, the memory and processor load measurements (additional results, not in the paper).
 
 **Deterministic parts.** Given the same networks, the evaluation and the analyses are deterministic, apart from timing. Timing depends on the machine, so compare its ratios rather than its absolute values.
 
@@ -155,7 +155,7 @@ Most reference files were computed with the networks on a GPU. Three were comput
 - global MPJPE by at most 0.15 cm;
 - p-values and figures by similarly small amounts.
 
-The results that do not involve a network are identical: Table 3, Table S1, the analytical rows of Tables 4, 8 and S4, and the dataset statistics. Table S3 and Figure S1 come from our stored scores in option A. On a machine with an NVIDIA GPU, the evaluation uses it automatically. Another GPU, driver or library version can still change the last digit of a few network values (we observed differences of at most 0.01 cm in the MPJPE and 0.03 in p-values between two of our GPU computers).
+The results that do not involve a network are identical: the analytical hyperparameter and sensitivity results, the analytical rows of Tables III and VI, and the dataset statistics. The architecture-search results come from our stored scores in option A. On a machine with an NVIDIA GPU, the evaluation uses it automatically. Another GPU, driver or library version can still change the last digit of a few network values (we observed differences of at most 0.01 cm in the MPJPE and 0.03 in p-values between two of our GPU computers).
 
 ## Settings of the paper
 
@@ -165,23 +165,23 @@ The code defaults to the settings of the paper, which are set by environment var
 |---|---|---|
 | `GAIT_GT_MODE` | `3d` (default, and the only value accepted) | Optical reference: joint centres in 3D from the marker poses (`revision/gt3d.py`). |
 | `GAIT_MAIN_TAG` | `leg` (default) | Main runs are `runs/3d/<net>_aug15_leg_s<seed>`; analysis outputs go to `runs/revision3d_leg/`. |
-| `GAIT_LEG_SCALE` | `1` (default in 3D mode) | Pose targets in units of the leg length (Section 3.6). |
+| `GAIT_LEG_SCALE` | `1` (default in 3D mode) | Pose targets in units of the leg length (Sec. III-F). |
 | `GAIT_ROT_AUG_DEG` | **15** (the default is 0) | Rotation augmentation during training. The training scripts set it, so do not call `train_all.sh` or `python -m models.<net>` directly to reproduce the paper's networks. |
 
 The settings of each training (window, strides, batch size, learning rate, epochs, patience) are in `train_all.sh`, which the training scripts call. The command-line defaults of the modules in `models/` are not the paper's settings: `python -m models.nn_tcn_lite` without arguments, for example, trains with a 50-sample window for 300 epochs.
 
 **Seeds and divergence.** Five seeds are trained per network: 42, 1, 2, 3 and 4. A run whose best validation loss exceeds 3 times the median of its network is treated as diverged, and is replaced by a spare seed (5, 6, 7), as stated in the paper. `runs/3d_eval_leg/slots.json` records the diverged main seeds and, under `spares`, the best validation loss of each spare seed and whether it diverged (for the Transformer, seed 3 and spare seed 7).
 
-**Released models.** The per-trial analyses, Tables 5, 7 and 8, the robustness tests of Table S4, the heading and observed-frame analyses and Figures 2–6 use one run per network: the run with the lowest validation loss among its five main seeds (TCN Lite 42, Transformer 5, TTL Lite 2, static network 42, pivot classifier 2; `revision/common.released_seed`). No test data enters this choice. Differences between networks are tested with Welch's t-test over runs (`aggregate3d.txt`); the ablations of the same network with a t-test paired by seed. The augmentation pilot is decided on the validation subjects; its test scores are reported in `pilot3d.json` under `test_subjects`.
+**Released models.** The per-trial analyses, Tables V and VI, the robustness tests, the heading and observed-frame analyses and Figs. 2–5 use one run per network: the run with the lowest validation loss among its five main seeds (TCN Lite 42, Transformer 5, TTL Lite 2, static network 42, pivot classifier 2; `revision/common.released_seed`). No test data enters this choice. Differences between networks are tested with Welch's t-test over runs (`aggregate3d.txt`); the ablations of the same network with a t-test paired by seed. The augmentation pilot is decided on the validation subjects; its test scores are reported in `pilot3d.json` under `test_subjects`.
 
 ## Released networks
 
-`released_runs/3d/` (51 MB) holds the 120 trained networks behind Tables 4–8, S2, S4 and S5, Figures 2–6 and Supplementary Section S2:
+`released_runs/3d/` (51 MB) holds the 120 trained networks behind Tables III–VI, Figs. 2–5 and the additional results not in the paper:
 
 - the five main runs each of TCN Lite, TTL Lite and the Transformer, plus the three spare Transformer seeds;
 - the static network and the stance-foot classifier;
-- the 81 ablation runs of Table S2;
-- the five runs of the selected TransPose-style network (Table 6);
+- the 81 ablation runs (additional results, not in the paper);
+- the five runs of the selected TransPose-style network (Table IV);
 - the six runs of the augmentation pilot.
 
 Each run keeps its checkpoint, its training log (reduced to one line per epoch; stored under `nn-results/train_logs/transpose.log` for the TransPose-style runs), and the command that trained it. `reproducibility/restore_3d_runs.sh` copies them to `runs/3d/`.
@@ -190,7 +190,7 @@ Each run keeps its checkpoint, its training log (reduced to one line per epoch; 
 
 ## Notes on the architecture search
 
-The search follows Supplementary Section S3:
+The architecture search (additional results, not in the paper) proceeds in four stages:
 
 1. **Stage 1a:** a capacity grid, 44 candidates with 3 seeds each.
 2. **Stage 1b:** refinements around the best stage-1a candidates, 30 candidates with 3 seeds each.
@@ -217,25 +217,25 @@ The commands below are for running a single analysis by hand. Prefix the Python 
 
 | Paper | Command | Output |
 |---|---|---|
-| Table 2 (latency) | `reproducibility/timing.sh` | `runs/timing/` |
-| Section 3.2, Supplementary Section S6 and Table S6 (detection rates, marker distances, synchronization check, durations, anthropometry); Section 4.6 (accelerometer saturation) | `revision.reference_dataset` | `reference_dataset.md` |
-| Section 3.2 and Supplementary Section S6 (3D segment lengths, joint-centre insets); Section 4.8, Table S5 | `revision.eval3d` | `eval3d.md` |
-| Section 3.2 (scoring only observed frames) | `revision.observed` | `observed.md` |
-| Supplementary Section S2 (augmentation pilot) | `GAIT_MAIN_TAG=""` + `revision.pilot3d` | `runs/revision3d/pilot3d.json` |
-| Table 3 (analytical hyperparameters) | `revision.tune3d`, then `revision.tune3d_gain` | `tune3d.md`, `tune3d_gain.json` |
-| Table S1 (sensitivity) | `revision.sensitivity` | `sensitivity.md` |
-| Table 4 (global accuracy) | `revision.eval_seeds3d`, then `reproducibility/aggregate_seeds.py runs/3d_eval_leg/slot* --diverged-above inf --json runs/revision3d_leg/aggregate3d.json` | `runs/3d_eval_leg/slot*/eval.log`, `aggregate3d.json` |
-| Tables 5 and 7, Sections 4.1, 4.3, 4.4 | `revision.analysis_main` | `analysis_main.md` |
-| Table 8 (integration baselines, analytical ablation) | `revision.baselines` | `baselines.md` |
-| Table S2 (ablations) | `revision.ablation4` | `ablation4.md` |
-| Table 6 and Section 4.2 (TransPose-style network) | `revision.eval_transpose val` (variant selection), `TP_FUSION=foot` and `TP_FUSION=ve` + `revision.eval_transpose val` (each translation branch alone), `revision.eval_transpose test`, then `TP_FUSION=ve` + `revision.eval_transpose test` | `transpose_{val,val_foot,val_ve,test,test_ve}.md` |
-| Section 4.2 (inference time vs TransPose-style) | `revision.timing_transpose` | `timing_transpose.txt` (written by `tables_figures.sh timing`) |
-| Supplementary Section S2 (input cutoff of the networks) | `reproducibility/cutoff_check.sh` | `cutoff_check.md` |
-| Section 4.8, Table S4 (misplacement, online operation) | `revision.robustness` | `robustness.md` |
-| Table S3 (architecture search) | `revision.arch_search` (stages in `reproducibility/arch_search.sh`) | `arch_stage1.md`, `arch_final.md`, `arch_test_winners.md` |
-| Figures 2–6, Figure S1 | `reproducibility/figures.sh` | `runs/figures3d/v2_manuscript/figures/`; gait metrics of Section 4.5 and the Section 4.4 values of the median trial in `runs/figures3d/figs.log` |
-| Section 5 (Subject 21) | `revision.subject21` (features); `revision.analysis_main` (per-subject errors, table A4; per-trial endpoints of every model, table B4) | `subject21.md`, `analysis_main.md` |
-| Supplementary Section S7 (weights, memory, processor load) | `revision.resources` | `resources.md` |
+| Table II (latency) | `reproducibility/timing.sh` | `runs/timing/` |
+| Sec. III-B (detection rates, marker distances, synchronization check, durations, anthropometry); Sec. III-D (accelerometer saturation) | `revision.reference_dataset` | `reference_dataset.md` |
+| Sec. III-B (3D segment lengths, joint-centre insets); Sec. IV-G | `revision.eval3d` | `eval3d.md` |
+| Sec. III-B (scoring only observed frames) | `revision.observed` | `observed.md` |
+| Augmentation pilot (additional results, not in the paper) | `GAIT_MAIN_TAG=""` + `revision.pilot3d` | `runs/revision3d/pilot3d.json` |
+| Analytical hyperparameters (additional results, not in the paper; the selection is described in Sec. III-E) | `revision.tune3d`, then `revision.tune3d_gain` | `tune3d.md`, `tune3d_gain.json` |
+| Sensitivity of the analytical pipeline (additional results, not in the paper) | `revision.sensitivity` | `sensitivity.md` |
+| Table III (global accuracy) | `revision.eval_seeds3d`, then `reproducibility/aggregate_seeds.py runs/3d_eval_leg/slot* --diverged-above inf --json runs/revision3d_leg/aggregate3d.json` | `runs/3d_eval_leg/slot*/eval.log`, `aggregate3d.json` |
+| Table V, Secs. IV-A, IV-C and IV-D | `revision.analysis_main` | `analysis_main.md` |
+| Table VI (integration baselines, analytical ablation) | `revision.baselines` | `baselines.md` |
+| Ablations (additional results, not in the paper) | `revision.ablation4` | `ablation4.md` |
+| Table IV and Sec. IV-B (TransPose-style network) | `revision.eval_transpose val` (variant selection), `TP_FUSION=foot` and `TP_FUSION=ve` + `revision.eval_transpose val` (each translation branch alone), `revision.eval_transpose test`, then `TP_FUSION=ve` + `revision.eval_transpose test` | `transpose_{val,val_foot,val_ve,test,test_ve}.md` |
+| Sec. IV-B (inference time vs TransPose-style) | `revision.timing_transpose` | `timing_transpose.txt` (written by `tables_figures.sh timing`) |
+| Input cutoff of the networks (additional results, not in the paper) | `reproducibility/cutoff_check.sh` | `cutoff_check.md` |
+| Sec. IV-G (misplacement, online operation) | `revision.robustness` | `robustness.md` |
+| Architecture search (additional results, not in the paper) | `revision.arch_search` (stages in `reproducibility/arch_search.sh`) | `arch_stage1.md`, `arch_final.md`, `arch_test_winners.md` |
+| Figs. 2–5 (the architecture-search figure is not in the paper) | `reproducibility/figures.sh` | `runs/figures3d/paper_output/figures/`; gait metrics of Sec. IV-E and the Sec. IV-D values of the median trial in `runs/figures3d/figs.log` |
+| Sec. V (Subject 21) | `revision.subject21` (features); `revision.analysis_main` (per-subject errors, table A4; per-trial endpoints of every model, table B4) | `subject21.md`, `analysis_main.md` |
+| Weights, memory, processor load (additional results, not in the paper) | `revision.resources` | `resources.md` |
 
 ## Contents
 
@@ -247,8 +247,8 @@ generate_split.py                      How data_split.json was drawn (random shu
 process_all.py                         Analytical pipeline (Madgwick filter, PCA, SLERP pelvis, kinematic chain, support foot)
 evaluate_full_neural_vs_analytical.py  Evaluation of all methods on the test subjects
 train_all.sh                           Trains the networks of one run (called by the training scripts)
-benchmark_timing.py                    Latency benchmark (Table 2)
-generate_manuscript_figures.py         Figures 2-6
+benchmark_timing.py                    Latency benchmark (Table II)
+generate_manuscript_figures.py         Figs. 2–5
 models/                                The networks: TCN Lite, TTL Lite, Transformer, static network, stance-foot
                                        classifier, TransPose-style network; targets3d.py builds the 3D training targets
 revision/                              The 3D reference (gt3d.py), the training queues and every analysis of the paper

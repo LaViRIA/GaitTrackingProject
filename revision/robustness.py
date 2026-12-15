@@ -1,5 +1,5 @@
 """
-Robustness and deployment realism (R1 MC9, minor "fully online"; R2 #5; the two
+Robustness and deployment realism (the two
 "remain to be quantified" limitations of the Discussion).
 
   * simulated mounting misalignment: the raw accelerometer and gyroscope data of

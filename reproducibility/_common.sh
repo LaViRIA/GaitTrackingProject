@@ -22,7 +22,7 @@ snapshot_repo() {
     tar -C "$REPO" -cf - \
         --exclude=./.git --exclude=./.venv --exclude=./runs --exclude=./DataSet --exclude='__pycache__' \
         --exclude=./DataSet_GaitFromIMU.zip --exclude=./DataSet_Final --exclude=./reference_results \
-        --exclude=./v2_manuscript --exclude=./Results --exclude=./released_runs . | tar -C "$dest" -xf -
+        --exclude=./paper_output --exclude=./Results --exclude=./released_runs . | tar -C "$dest" -xf -
 }
 
 # Training needs a CUDA GPU (CPU training works but takes weeks); FORCE_CPU=1 skips the check.

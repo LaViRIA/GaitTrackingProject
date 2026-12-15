@@ -1,6 +1,6 @@
 """
 Integration baselines and stage ablation of the analytical pipeline
-(R1 MC3, MC4, MC17; R2 #3, #6; editor: contribution of each component).
+(contribution of each component).
 
 Baselines (same pelvis-relative pose as the analytical pipeline, different
 global displacement):

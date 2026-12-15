@@ -1,6 +1,6 @@
 """
-Re-evaluation on observed optical frames only (R1 minor: "frames with all markers
-detected ... selection bias"; "how missing ArUco detections were handled").
+Re-evaluation on observed optical frames only (selection bias from frames with all markers
+detected; handling of missing ArUco detections).
 
 The evaluation of the manuscript interpolates every marker linearly onto the IMU
 timestamps over the span covered by all markers, including gaps of up to several

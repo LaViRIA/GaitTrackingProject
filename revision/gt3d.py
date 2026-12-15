@@ -1,5 +1,5 @@
 """
-3D optical reference of the paper from the ArUco marker poses (Section 3.2, Supplementary Section S6).
+3D optical reference of the paper from the ArUco marker poses (Sec. III-B).
 
 The ArUco files give the full pose (position + orientation quaternion,
 w-x-y-z) of every detected marker in a gravity-aligned frame (X walking direction,

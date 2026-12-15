@@ -8,7 +8,7 @@ config
 /utils
 .ipynb_checkpoints/
 .pytest_cache/
-/v2_manuscript
+/paper_output
 /runs
 __pycache__/
 /DataSet
