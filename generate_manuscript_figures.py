@@ -16,10 +16,11 @@ Fig. 1 of the paper is the photograph of the device and is not produced here):
       (a) Per-trial MPJPE boxplots across joints (Analytical vs TCN Lite, 20 test trials).
       (b) Empirical Cumulative Distribution Function (ECDF) of global 3D position error.
   - Fig. 4: fig4_trajectory_and_drift_analysis_en.png / .pdf
-      (a) Side (X-Z) and (b) top (X-Y) pelvic trajectory views for the median trial.
-      (c) Pelvis absolute trajectory error (ATE) vs. walked distance.
+      (a) Side (X-Z) and (b) top (X-Y) pelvic trajectory views for S18_mcd-3 (median trial by analytical
+        MPJPE; also TCN Lite's best endpoint).
+      (c) Pelvis position error vs. walked distance.
   - Fig. 5: fig5_biomechanical_agreement_en.png / .pdf
-      (a) Right knee flexion waveform over the first 2 s of the median trial.
+      (a) Right knee flexion waveform over the first 2 s of S18_mcd-3.
       (b) Bland-Altman agreement plot along the forward (X) axis (TCN Lite vs Ground Truth).
 """
 
@@ -674,7 +675,7 @@ def plot_fig4_trajectory_and_drift(trials_data):
 
     title_drift = "(c) Pelvis drift"
     xlabel_drift = "Walked distance (m)"
-    ylabel_drift = "Pelvis ATE (m)"
+    ylabel_drift = "Pelvis position error (m)"
     end_prefix = "End"
 
     # Drawn at its printed size (full page width 7.2 in), panels in a row
@@ -717,7 +718,7 @@ def plot_fig4_trajectory_and_drift(trials_data):
     drift_static = np.linalg.norm(static_hip - gt_hip, axis=1)
 
     # Values quoted in Sec. IV-D for this trial (printed to figs.log)
-    print(f"  Sec. IV-D, pelvis of the median trial {median_trial['id']}:")
+    print(f"  Sec. IV-D, pelvis of {median_trial['id']} (median trial by analytical error; also TCN Lite's best endpoint):")
     for name, est in (("TCN Lite", tcn_hip), ("Analytical", ana_hip)):
         r = [np.corrcoef(gt_hip[:, c], est[:, c])[0, 1] for c in range(3)]
         print(f"    {name:<11} Pearson r vs GT: X {r[0]:.4f}, Y {r[1]:.2f}, Z {r[2]:.2f}; "
@@ -846,7 +847,7 @@ def plot_fig5_biomechanical_and_bland_altman(trials_data):
     )
 
     r_tcn = np.corrcoef(knee_gt[:n_pts], knee_tcn[:n_pts])[0, 1]
-    print(f"  Figure 5a, right knee of the median trial {tr['id']}: "
+    print(f"  Figure 5a, right knee of {tr['id']} (median trial by analytical error): "
           f"r (TCN Lite vs GT, first {n_pts} samples) = {r_tcn:.3f}")
 
     ax_rom.set_title(title_rom.format(r=r_tcn), pad=4, fontsize=9.5, loc="left")
@@ -973,29 +974,21 @@ def plot_fig6_3d_joint_trajectories(trials_data, frame=None, out_dir=None):
         "#9467BD",  # Ankle L (Purple)
     ]
 
-    title = f"3D joint trajectories and pose at $t = {t_inter:.2f}$ s ({median_trial['id']})"
     xlabel = "Longitudinal $X$ (m)"
     ylabel = "Lateral $Y$ (m)"
     zlabel = "Vertical $Z$ (m)"
-    title_source = "Source"
-    title_joints = "Joint (color)"
-    lbl_gt_traj = "Optical reference (ArUco): trajectory & joint"
-    lbl_tcn_traj = "TCN Lite: trajectory & joint"
-    lbl_gt_skel = f"Optical skeleton at $t = {t_inter:.2f}$ s"
-    lbl_tcn_skel = f"TCN Lite skeleton at $t = {t_inter:.2f}$ s"
-    joint_names = [
-        "Right Hip",
-        "Left Hip",
-        "Right Knee",
-        "Left Knee",
-        "Right Ankle",
-        "Left Ankle",
-    ]
+    lbl_gt_traj = "Ref. traj."
+    lbl_tcn_traj = "TCN traj."
+    lbl_gt_skel = "Ref. pose"
+    lbl_tcn_skel = "TCN pose"
+    joint_names = ["R hip", "L hip", "R knee", "L knee", "R ankle", "L ankle"]
 
     # Drawn at its printed size (text width 5.5 in): the 3D axes fill the upper part of the
     # figure and the two legends are stacked below
-    fig = plt.figure(figsize=(5.5, 5.1), dpi=300)
-    ax = fig.add_axes((0.02, 0.30, 0.80, 0.66), projection="3d")
+    # (4.0 in wide at 412.5 dpi: same pixel size as 5.5 in at 300 dpi, with the text relatively larger,
+    # so that it stays legible when the figure is printed about 2 in wide)
+    fig = plt.figure(figsize=(4.0, 3.71), dpi=412.5)
+    ax = fig.add_axes((0.01, 0.08, 0.80, 0.94), projection="3d")
 
     # 1. Trajectories
     for j in range(6):
@@ -1064,13 +1057,12 @@ def plot_fig6_3d_joint_trajectories(trials_data, frame=None, out_dir=None):
         )
 
     ax.view_init(elev=20, azim=-62)
-    ax.set_box_aspect((2.8, 1.0, 1.0), zoom=1.32)
-    ax.set_yticks([-0.2, 0.0, 0.2])
-    ax.set_xlabel(xlabel, fontsize=9, labelpad=2)
-    ax.set_ylabel(ylabel, fontsize=9, labelpad=4)
-    ax.set_zlabel(zlabel, fontsize=9, labelpad=2)
-    ax.tick_params(labelsize=8, pad=1)
-    fig.suptitle(title, fontsize=10, fontweight="bold", x=0.50, y=0.975)
+    ax.set_box_aspect((2.8, 1.0, 1.0), zoom=1.0)
+    ax.set_yticks([-0.2, 0.2])
+    ax.set_xlabel(xlabel, fontsize=10, labelpad=7)
+    ax.set_ylabel(ylabel, fontsize=10, labelpad=-2)
+    ax.set_zlabel(zlabel, fontsize=10, labelpad=-3)
+    ax.tick_params(labelsize=9, pad=0)
 
     # ---------------- Bottom Legends ----------------
     # Left block: line style / marker = data source. Right block: color = joint.
@@ -1098,37 +1090,24 @@ def plot_fig6_3d_joint_trajectories(trials_data, frame=None, out_dir=None):
         for j in range(6)
     ]
 
-    legend_kw = dict(
-        loc="upper center", fontsize=8, title_fontsize=8.5, frameon=True, framealpha=0.95,
-        borderpad=0.4, labelspacing=0.3, columnspacing=1.2
+    # One compact legend: the four source entries, then the six joint colors
+    all_elements = source_elements + joint_elements
+    all_labels = source_labels + joint_names
+    fig.legend(
+        handles=all_elements,
+        labels=all_labels,
+        handler_map={tuple: HandlerTuple(ndivide=None, pad=0.2)},
+        loc="lower center", bbox_to_anchor=(0.5, 0.0), ncol=5, fontsize=8,
+        frameon=False, borderpad=0.1, labelspacing=0.25, columnspacing=0.6,
+        handlelength=1.5, handletextpad=0.3, borderaxespad=0.0,
     )
-    leg_source = fig.legend(
-        handles=source_elements,
-        labels=source_labels,
-        handler_map={tuple: HandlerTuple(ndivide=None, pad=0.4)},
-        handlelength=3.2,
-        title=title_source,
-        bbox_to_anchor=(0.50, 0.255),
-        ncol=2,
-        **legend_kw,
-    )
-    leg_source.get_title().set_fontweight("bold")
-    fig.add_artist(leg_source)
-    leg_joints = fig.legend(
-        handles=joint_elements,
-        title=title_joints,
-        bbox_to_anchor=(0.50, 0.12),
-        ncol=3,
-        **legend_kw,
-    )
-    leg_joints.get_title().set_fontweight("bold")
 
     suffix = "_en"
     out_dir = Path(out_dir) if out_dir else OUTPUT_DIR
     out_png = out_dir / f"fig6_3d_joint_trajectories{suffix}.png"
     out_pdf = out_dir / f"fig6_3d_joint_trajectories{suffix}.pdf"
     # No tight bounding box: it leaves out the labels of the 3D axes; the layout above fits the page
-    fig.savefig(out_png, dpi=300)
+    fig.savefig(out_png, dpi=412.5)
     fig.savefig(out_pdf)
     plt.close(fig)
     print(f"  Saved Figure 2: {out_png}")

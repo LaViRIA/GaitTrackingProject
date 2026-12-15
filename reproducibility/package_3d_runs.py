@@ -13,7 +13,7 @@ Runs packaged (those behind the tables of the paper):
   main      <net>_aug15_leg_s<seed>  for TCN Lite, TTL Lite, Transformer (seeds 42,1,2,3,4 and the
             spare seeds 5,6,7 that exist), static_aug0_s<seed> and pivot_aug0_s<seed>
             (Tables III, V and VI, Figs. 2–5)
-  ablation  <net>_aug{15,0}_leg_abl_<variant>_s<seed>  (additional results, not in the paper; revision/abl_jobs_stage4.txt)
+  ablation  <net>_aug{15,0}_leg_abl_<variant>_s<seed>  (Secs. III-F and IV-G; revision/abl_jobs_stage4.txt)
   transpose transpose/tps_aug15_s<seed>  (Table IV; the selected quarter-width variant)
   pilot     tcn_aug{0,15}_s{42,1,2}  (augmentation pilot (additional results, not in the paper); trained before the leg-length
             scaling, scored by revision/pilot3d.py with GAIT_MAIN_TAG="")

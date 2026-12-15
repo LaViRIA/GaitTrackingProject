@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Architecture search (additional results, not in the paper): 240 trainings (GPU) and their scoring.
+# Architecture search (Secs. III-F and IV-G): 240 trainings (GPU) and their scoring.
 # Needs the main runs of reproducibility/train_networks.sh (the paper architectures are the
 # "base" candidates of the search, scored from the main runs).
 #

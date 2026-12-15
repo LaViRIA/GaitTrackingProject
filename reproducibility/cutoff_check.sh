@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Screening of the input low-pass cutoff of TCN Lite (additional results, not in the paper; "Input cutoff of
+# Screening of the input low-pass cutoff of TCN Lite (Sec. III-F; "Input cutoff of
 # the networks"; revision/cutoff_check.py). TCN Lite is retrained with input cutoffs of
 # 5, 7, 9, 11 and 13 Hz, seeds 42 and 1, with the settings of train_all.sh and the 3D runs
 # (full-3D targets, 15 deg rotation augmentation) except a shortened training of 90 epochs

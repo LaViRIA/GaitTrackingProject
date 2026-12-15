@@ -6,7 +6,7 @@
 #   main       Table III: every method, seed slot by seed slot (static network, stance-foot classifier,
 #              TCN Lite, TTL Lite, Transformer; divergence rule applied), then aggregated over seeds
 #              -> runs/3d_eval_leg/slot*/eval.log, runs/revision3d_leg/aggregate3d.json      ~5 min
-#   ablations  ablation table, additional results (not in the paper) (revision/ablation4.py)                 -> runs/revision3d_leg/ablation4.md
+#   ablations  ablation table, Secs. III-F and IV-G (revision/ablation4.py)                 -> runs/revision3d_leg/ablation4.md
 #   transpose  Table IV and Sec. IV-B: variant selected on the validation subjects (fused translation),
 #              each translation branch alone on the validation subjects, then the test subjects with the
 #              fused translation and with the velocity network only. Without the full-width runs (not
@@ -39,7 +39,7 @@ for g in $GROUPS_; do
     ablations)
       n=$(count_done '*_leg_abl_*_s*')
       if [ "$n" -lt 81 ]; then stamp "skip ablations: $n of 81 runs found"; continue; fi
-      stamp "Ablations (additional results, not in the paper)"
+      stamp "Ablations (Secs. III-F, IV-G)"
       "$PYTHON" -m revision.ablation4 ;;
     transpose)
       n=$(count_done 'transpose/tps_aug15_s*')

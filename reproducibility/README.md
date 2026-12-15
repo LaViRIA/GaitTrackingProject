@@ -9,9 +9,9 @@ The main [README.md](../README.md) at the package root explains which option to 
 | `reproduce_all.sh released\|retrain\|full` | The whole reproduction in one command (options A, B, C of the README) |
 | `restore_3d_runs.sh` | Copies the released networks (`released_runs/3d/`) to `runs/3d/` |
 | `train_networks.sh` | Trainings: main networks, static network and stance-foot classifier, TransPose-style network, augmentation pilot (GPU) |
-| `arch_search.sh` | Architecture search (additional results, not in the paper): trainings and scoring (GPU, then CPU) |
-| `ablations.sh` | Trainings of the ablations (additional results, not in the paper, GPU) |
-| `cutoff_check.sh` | Input-cutoff check (additional results, not in the paper): trainings and scoring on the validation subjects (GPU, then CPU) |
+| `arch_search.sh` | Architecture search (Secs. III-F and IV-G): trainings and scoring (GPU, then CPU) |
+| `ablations.sh` | Trainings of the ablations (Secs. III-F and IV-G, GPU) |
+| `cutoff_check.sh` | Input-cutoff check (Sec. III-F): trainings and scoring on the validation subjects (GPU, then CPU) |
 | `test_networks.sh` | Scoring: Tables III and IV, Sec. IV-B, augmentation pilot (CPU) |
 | `tables_figures.sh` | The remaining tables, timing, Figs. 2–5, and `runs/revision3d_leg/INDEX.md` (CPU) |
 | `figures.sh` | Figs. 2–5 (called by `tables_figures.sh`) |

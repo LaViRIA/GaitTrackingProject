@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Compute the tables and draw the figures of the paper (CPU; about 25 min on a 10-core laptop CPU, half of it the hyperparameter tuning). Needs the networks in runs/3d/ (the released
-# ones, reproducibility/restore_3d_runs.sh, or your retrained runs). Tables III and IV (and the ablation and architecture-search results, not in the paper) come from
+# ones, reproducibility/restore_3d_runs.sh, or your retrained runs). Tables III and IV (and the ablation and architecture-search results of Secs. III-F and IV-G) come from
 # reproducibility/test_networks.sh and reproducibility/arch_search.sh; this script lists them in the index.
 #
 # Steps (default: all, in this order; each one alone with its name):
-#   tune      analytical hyperparameters (additional results, not in the paper; tuned on the training subjects)  tune3d.md, tune3d_gain.json
+#   tune      analytical hyperparameters (Sec. III-E; tuned on the training subjects)  tune3d.md, tune3d_gain.json
 #   reference Sec. III-B (3D segment lengths, joint-centre insets), Sec. IV-G  eval3d.md
 #             and the scoring of observed frames only                                      observed.md
 #             and the dataset statistics (detection rates, synchronization check, durations,
