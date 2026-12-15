@@ -369,7 +369,7 @@ def section_gait(trials, md, res):
     for k in ["gt"] + list(METHODS):
         rows.append({
             "Method": "Optical GT" if k == "gt" else METHODS[k],
-            "cadence, paper method": f"{np.nanmean(P[k]['cad_paper']):.1f} ± {np.nanstd(P[k]['cad_paper']):.1f}",
+            "cadence, ankle minima (not in Table V)": f"{np.nanmean(P[k]['cad_paper']):.1f} ± {np.nanstd(P[k]['cad_paper']):.1f}",
             "minima/ankle": f"{np.mean(P[k]['npk']):.1f}",
             "cadence, knee autocorr.": f"{np.nanmean(P[k]['cad_knee']):.1f} ± {np.nanstd(P[k]['cad_knee']):.1f}",
             "stance %": f"{np.mean(P[k]['stance']):.1f} ± {np.std(P[k]['stance']):.1f}",
@@ -378,7 +378,7 @@ def section_gait(trials, md, res):
             "R knee ROM (°)": f"{np.mean(P[k]['rom']):.1f} ± {np.std(P[k]['rom']):.1f}",
         })
     md.append(fmt_table(rows, list(rows[0].keys())))
-    md.append("\n'cadence, paper method' reproduces the manuscript's heel-strike detector (ankle-height minima ≥ 0.7 s apart, prominence ≥ 8 mm, consecutive minima taken as one stride). 'minima/ankle' is the mean number of minima it found per ankle and trial. 'cadence, knee autocorr.' uses the stride period from the autocorrelation of the knee-flexion angle, which does not depend on the ankle height. Stance % uses the ankle forward-speed threshold of B1.\n")
+    md.append("\n'cadence, ankle minima' uses the stride detector of the manuscript (Sec. III-C) (ankle-height minima ≥ 0.7 s apart, prominence ≥ 8 mm, consecutive minima taken as one stride). 'minima/ankle' is the mean number of minima it found per ankle and trial. 'cadence, knee autocorr.' uses the stride period from the autocorrelation of the knee-flexion angle, which does not depend on the ankle height. Stance % uses the ankle forward-speed threshold of B1. Table V of the paper reports the knee-autocorrelation cadence.\n")
     md.append("### C2. Bland–Altman (method − GT) per trial\n")
     rows = []
     for k in METHODS:

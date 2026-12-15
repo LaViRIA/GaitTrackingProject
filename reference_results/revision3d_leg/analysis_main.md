@@ -123,14 +123,14 @@ Drift rate = least-squares slope through the origin of pelvis error vs distance 
 
 ## C. Gait parameters (per trial, n = 20)
 
-| Method | cadence, paper method | minima/ankle | cadence, knee autocorr. | stance % | net speed (m/s) | R knee peak (°) | R knee ROM (°) |
+| Method | cadence, ankle minima (not in Table V) | minima/ankle | cadence, knee autocorr. | stance % | net speed (m/s) | R knee peak (°) | R knee ROM (°) |
 |---|---|---|---|---|---|---|---|
 | Optical GT | 95.4 ± 12.8 | 2.9 | 86.4 ± 10.9 | 57.7 ± 3.6 | 0.69 ± 0.12 | 60.0 ± 13.1 | 58.5 ± 13.5 |
 | Analytical | 99.0 ± 13.3 | 2.7 | 82.9 ± 9.5 | 63.9 ± 2.9 | 0.66 ± 0.13 | 60.2 ± 6.4 | 59.3 ± 6.3 |
 | TCN Lite (released) | 81.7 ± 8.4 | 2.2 | 83.0 ± 9.4 | 55.3 ± 3.8 | 0.65 ± 0.11 | 45.2 ± 3.2 | 44.1 ± 3.8 |
 | Transformer (released) | 84.2 ± 12.6 | 1.8 | 83.0 ± 9.3 | 39.8 ± 5.6 | 0.67 ± 0.11 | 34.9 ± 3.0 | 33.1 ± 4.3 |
 
-'cadence, paper method' reproduces the manuscript's heel-strike detector (ankle-height minima ≥ 0.7 s apart, prominence ≥ 8 mm, consecutive minima taken as one stride). 'minima/ankle' is the mean number of minima it found per ankle and trial. 'cadence, knee autocorr.' uses the stride period from the autocorrelation of the knee-flexion angle, which does not depend on the ankle height. Stance % uses the ankle forward-speed threshold of B1.
+'cadence, ankle minima' uses the stride detector of the manuscript (Sec. III-C) (ankle-height minima ≥ 0.7 s apart, prominence ≥ 8 mm, consecutive minima taken as one stride). 'minima/ankle' is the mean number of minima it found per ankle and trial. 'cadence, knee autocorr.' uses the stride period from the autocorrelation of the knee-flexion angle, which does not depend on the ankle height. Stance % uses the ankle forward-speed threshold of B1. Table V of the paper reports the knee-autocorrelation cadence.
 
 ### C2. Bland–Altman (method − GT) per trial
 
