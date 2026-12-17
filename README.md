@@ -1,6 +1,6 @@
-# Lower-limb gait reconstruction from four IMUs: reproducibility package
+# Reconstructing 3D Lower-Limb Joint Trajectories During Gait from Four Wearable IMUs: reproducibility package
 
-This package holds the code, the trained networks and the reference results of the paper. The method reconstructs the 3D trajectories of the six lower-limb joints (hips, knees and ankles) from four inertial sensors worn on the thighs and shanks.
+This package holds the code, the trained networks and the reference results of the paper *Reconstructing 3D Lower-Limb Joint Trajectories During Gait from Four Wearable IMUs*. The method reconstructs the 3D trajectories of the six lower-limb joints (hips, knees and ankles) from four inertial sensors worn on the thighs and shanks.
 
 The paper compares several methods against a 3D optical reference, built from ArUco markers filmed by one camera:
 
