@@ -27,7 +27,6 @@ from pathlib import Path
 
 import numpy as np
 from scipy.signal import butter, filtfilt, lfilter
-from scipy.interpolate import interp1d
 from scipy.spatial.transform import Rotation as R
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,11 +55,10 @@ from models.nn_transformer_multitask import (  # noqa: E402
 
 JOINTS = ["hip_r", "hip_l", "knee_r", "knee_l", "ankle_r", "ankle_l"]
 BONE_NORM = 0.45
-# GAIT_MAIN_TAG (default "leg"): the 3D main runs of TCN Lite, TTL Lite and the Transformer
-# are the leg-length-normalised retraining (runs/3d/<net>_aug15_leg_s<seed>, outputs in
-# runs/revision3d_leg); GAIT_MAIN_TAG="" selects the earlier 3D runs (runs/revision3d).
-MAIN_TAG = os.environ.get("GAIT_MAIN_TAG", "leg")
-OUT = ROOT / "runs" / ("revision3d" + (f"_{MAIN_TAG}" if MAIN_TAG else ""))
+# The main runs of TCN Lite, TTL Lite and the Transformer are the leg-length-normalised runs
+# runs/3d/<net>_aug15_leg_s<seed>; the analyses write to runs/revision3d_leg.
+MAIN_TAG = "leg"
+OUT = ROOT / "runs" / f"revision3d_{MAIN_TAG}"
 OUT.mkdir(parents=True, exist_ok=True)
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")  # same device as the predict functions
 
@@ -70,23 +68,21 @@ ANA_CFG = pa.analytical_cfg()  # selected configuration of the current mode (pro
 #   hip_sep_mode: "tape" (hip offset = tape hip width, initial configuration) or "k_scaled"
 #     (hip-joint-centre separation = K_HIP * tape hip width; K_HIP = median s/hip_width of
 #     the 80 training trials of the 3D reference, revision/gt3d.py)
-#   length_mode: "sagittal" (X-Z marker distances, camera-side leg) or "3d" (3D distances
-#     of the reference joint centres, mean of both legs: the same lengths as the networks)
+#   segment lengths: 3D distances of the reference joint centres, mean of both legs (the same
+#     lengths as the networks)
 from models.targets3d import K_HIP  # noqa: E402
 
 ANA_CFG.update(
     hip_sep_mode="k_scaled",
     k_hip=K_HIP,
-    length_mode="3d",
 )
 
-# Full-3D reference: the networks are the 3D-trained runs of revision/train_monster.sh
-# (runs/3d/<net>_aug<deg>_s<seed>/, restored from released_runs/3d or retrained). The analyses
-# use the released networks: the main seed with the lowest validation loss (selection on
-# validation data only). GAIT_EVAL_AUG selects the
-# augmentation setting of the runs (0 or 15).
+# The networks are the runs of revision/train_run.sh (runs/3d/<net>_aug<deg>[_<tag>]_s<seed>/,
+# restored from released_runs/3d or retrained). The analyses use the released networks: the main
+# seed with the lowest validation loss (selection on validation data only). The sequence networks
+# are trained with 15 deg rotation augmentation, the static network and the classifier without.
 RUNS3D = ROOT / "runs" / "3d"
-EVAL_AUG = os.environ.get("GAIT_EVAL_AUG", "15")
+EVAL_AUG = "15"
 NET_CKPT = {"tcn": "nn-results/tcn_lite/checkpoints/best_tcn_lite.pt",
             "trans": "nn-results/transformer_multitask/checkpoints/best_multitask_model_trans.pt",
             "ttl": "nn-results/ttl_lite/checkpoints/best_ttl_lite.pt"}
@@ -169,10 +165,9 @@ class Perturbation:
     rotation_deg: dict = field(default_factory=dict)
     causal: bool = False
     anthro_lengths: bool = False  # segment lengths from the mcd header
-    geom3d: bool = False  # hip separation and segment lengths from the 3D reference (revision/gt3d.py)
 
     def is_identity(self):
-        return not self.rotation_deg and not self.causal and not self.anthro_lengths and not self.geom3d
+        return not self.rotation_deg and not self.causal and not self.anthro_lengths
 
 
 _ORIG_READ_MCD = pa.read_mcd_file
@@ -285,22 +280,6 @@ def mcd_reconstruction_variant(mcd_data, cfg, pivot_override=None):
     return rec, right_pivot, quats, pose
 
 
-def optical_lengths(aruco_path, direction):
-    ad = pa.read_aruco_file(aruco_path)
-    ad = pa.adjust_aruco_data(ad, direction)
-    proc = {
-        "hip_r": ad["hip_position"],
-        "hip_l": ad["hip_position"],
-        "knee_r": ad["R_knee_position"],
-        "knee_l": ad["L_knee_position"],
-        "ankle_r": ad["R_ankle_position"],
-        "ankle_l": ad["L_ankle_position"],
-    }
-    for k in proc:
-        proc[k]["data"][:, 1] = 0
-    return pa.measures_calculation(proc, direction)
-
-
 _REF_LEN = {}
 
 
@@ -322,10 +301,7 @@ def run_analytical(files, cfg=None, pivot_override_fn=None, return_internals=Fal
     mcd = pa.read_mcd_file(mcd_path, cutoff_freq=cfg["cutoff_freq"], filter_order=cfg["filter_order"])
     direction = mcd["measures"]["direction"]
     anthro = (mcd["measures"]["femur_length"], mcd["measures"]["tibia_length"])
-    if cfg["length_mode"] == "3d":
-        fl, tl = ref_lengths(mcd_path, aruco_path)["3d"]
-    else:
-        fl, tl = optical_lengths(aruco_path, direction)
+    fl, tl = ref_lengths(mcd_path, aruco_path)["3d"]
     if _PERT.anthro_lengths:
         fl, tl = anthro
     mcd["measures"]["femur_length"] = fl
@@ -336,19 +312,6 @@ def run_analytical(files, cfg=None, pivot_override_fn=None, return_internals=Fal
         mcd["measures"]["hip_width"] = cfg["k_hip"] * mcd["measures"]["hip_width"]
     elif cfg["hip_sep_mode"] != "tape":
         raise ValueError(cfg["hip_sep_mode"])
-    if _PERT.geom3d:
-        from revision.gt3d import build_gt3d, JOINTS as J3
-
-        r3 = build_gt3d(mcd_path, aruco_path)
-        g3, o3, nr = r3["gt"], r3["observed"], r3["near"]
-        seg = {}
-        for name, a, b in (("femur", f"hip_{nr}", f"knee_{nr}"), ("tibia", f"knee_{nr}", f"ankle_{nr}")):
-            ia, ib = J3.index(a), J3.index(b)
-            m = o3[:, ia] & o3[:, ib]
-            seg[name] = float(np.linalg.norm(g3[m, ia] - g3[m, ib], axis=1).mean())
-        mcd["measures"]["femur_length"] = seg["femur"]
-        mcd["measures"]["tibia_length"] = seg["tibia"]
-        mcd["measures"]["hip_width"] = r3["hip_sep"]
     override = pivot_override_fn(mcd, aruco_path) if pivot_override_fn else None
     rec, right_pivot, quats, pose = mcd_reconstruction_variant(mcd, cfg, override)
     z_target = 0 if direction == "L" else np.pi

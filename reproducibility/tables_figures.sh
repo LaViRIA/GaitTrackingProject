@@ -5,7 +5,7 @@
 #
 # Steps (default: all, in this order; each one alone with its name):
 #   tune      analytical hyperparameters (Sec. III-E; tuned on the training subjects)  tune3d.md, tune3d_gain.json
-#   reference Sec. III-B (3D segment lengths, joint-centre insets), Sec. IV-G  eval3d.md
+#   reference Sec. III-B (3D segment lengths, hip-separation ratio kappa of Sec. III-D), Sec. IV-G  eval3d.md
 #             and the scoring of observed frames only                                      observed.md
 #             and the dataset statistics (detection rates, synchronization check, durations,
 #             anthropometry, accelerometer saturation of Sec. III-D)          reference_dataset.md
@@ -14,8 +14,8 @@
 #             resources.md
 #   timing    Table II (runs/timing/) and Sec. IV-B (TransPose-style vs TCN Lite, runs/revision3d_leg/timing_transpose.txt);
 #             absolute times depend on the CPU, compare the ratios
-#   figures   Figs. 2–5 (released networks) and the architecture-search figure (not in the paper) -> runs/figures3d/paper_output/figures/; the values
-#             of Secs. IV-D and IV-E that the figure script prints -> runs/figures3d/figs.log
+#   figures   Figs. 2–4 (released networks) -> runs/figures3d/paper_output/figures/; the values
+#             of Secs. IV-C, IV-D, IV-E and of the captions that the figure script prints -> runs/figures3d/figs.log
 #   index     runs/revision3d_leg/INDEX.md: every table and figure, its file here and its reference file
 # Outputs go to runs/revision3d_leg/ unless stated; reference outputs are in reference_results/ (same file names).
 #
@@ -27,7 +27,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 cd "$REPO"
 [ "$(cd DataSet 2>/dev/null && pwd -P)" = "$DATASET" ] || {
   echo "The analysis scripts read DataSet/ at the package root: link it there (ln -s \"$DATASET\" DataSet)." >&2; exit 1; }
-export GAIT_GT_MODE=3d GAIT_MAIN_TAG=leg MPLBACKEND=Agg
+export GAIT_GT_MODE=3d MPLBACKEND=Agg
 OUT=runs/revision3d_leg; mkdir -p "$OUT"
 STEPS="${*:-tune reference analyses timing figures index}"
 py() { stamp "  $*"; "$PYTHON" -m "$@"; }

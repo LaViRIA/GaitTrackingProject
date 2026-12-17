@@ -1,7 +1,6 @@
 # Shared helpers for the reproducibility scripts (sourced, not executed).
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PYTHON="${PYTHON:-$REPO/.venv/bin/python}"
-RUNS_DIR="${RUNS_DIR:-$REPO/runs}"
 
 DATASET="${DATASET:-$REPO/DataSet}"
 if [ ! -d "$DATASET" ]; then

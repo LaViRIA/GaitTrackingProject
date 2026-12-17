@@ -3,7 +3,7 @@ Memory footprint and processor duty cycle for real-time operation.
 Streams one 25-sample window per new 100 Hz sample on one CPU thread.
 Usage: .venv/bin/python -m revision.resources
 """
-import json, os, platform, resource, time
+import platform, resource, time
 import numpy as np
 import torch
 from revision.common import OUT, CKPTS, load_tcn, load_trans, run_analytical, test_files

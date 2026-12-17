@@ -11,8 +11,8 @@
 #   score2   final ranking on the validation subjects (5 seeds)   -> arch_final.md   (selection)
 #   test     the selected architectures and the paper's, once on the TEST subjects -> arch_test_winners.md
 #   (default: all five steps)
-# Outputs: runs/3d/<net>_aug15_leg_arch_<id>_s<seed>/ and runs/revision3d_leg/arch_*.{md,json,png};
-# compare with reference_results/revision3d_leg/. The figure is drawn by reproducibility/tables_figures.sh.
+# Outputs: runs/3d/<net>_aug15_leg_arch_<id>_s<seed>/ and runs/revision3d_leg/arch_*.{md,json};
+# compare with reference_results/revision3d_leg/.
 #
 # The candidates of stage 1b and stage 2 are those our stage-1 ranking selected (revision/arch_grid.py,
 # STAGE1B_BEST and STAGE2; job files revision/arch_jobs_stage*.txt), and the winners scored in "test"
@@ -26,7 +26,7 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 cd "$REPO"
-export GAIT_GT_MODE=3d GAIT_MAIN_TAG=leg
+export GAIT_GT_MODE=3d
 LANES="${LANES:-3}"; HOSTIDX="${HOSTIDX:-0}"; NHOSTS="${NHOSTS:-1}"
 STEPS="${*:-train1 score1 train2 score2 test}"
 BASE="tcn:base trans:base ttl:base"

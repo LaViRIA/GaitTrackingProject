@@ -3,7 +3,6 @@ Neural network: pivot-foot classifier (Pivot Classifier)
 ===========================================================
 Architecture:
   - Multi-layer feed-forward network (MLP) with Linear + BatchNorm + ReLU + Dropout.
-  - Optional alternative model: non-causal 1D TCN for temporal classification (GaitTCNPivotNet).
   - Input: concatenated vector of instantaneous IMU readings (24 features: accel, gyro of 4 sensors) + 4 anthropometric measurements.
   - Output: binary sigmoid probability (1.0 = right foot in stance, 0.0 = left foot in stance).
   - Loss function: Binary Cross Entropy with L2 regularization.
@@ -16,13 +15,12 @@ Output directory: nn-results/pivot_classifier/
 Checkpoints: nn-results/pivot_classifier/checkpoints/best_pivot_classifier.pt
 
 Usage:
-    python -m models.nn_pivot_classifier                         # Training + evaluation
-    python -m models.nn_pivot_classifier --eval-only             # Evaluation only
+    python -m models.nn_pivot_classifier          # Training (settings of the paper: train_all.sh)
+    (test-set evaluation: evaluate_full_neural_vs_analytical.py)
 
 Author: GaitTracking Project
 """
 
-import sys
 import time
 import json
 import glob
@@ -31,22 +29,13 @@ import argparse
 from pathlib import Path
 
 import numpy as np
-import matplotlib.pyplot as plt
 from scipy.interpolate import interp1d
 
 import torch
-from models.targets3d import GT_MODE, config_tags, segment_lengths
+from models.targets3d import config_tags, segment_lengths
 import torch.nn as nn
-import torch.nn.functional as F
 from torch.utils.data import Dataset, DataLoader
 
-from sklearn.metrics import (
-    accuracy_score,
-    precision_recall_fscore_support,
-    roc_auc_score,
-    confusion_matrix,
-    roc_curve,
-)
 
 # Import the existing data-loading utilities
 from process_all import (
@@ -207,32 +196,27 @@ def prepare_pivot_capture(mcd_path: str, aruco_path: str) -> dict | None:
 
         # 1.0 if the right foot is the pivot, 0.0 if it is the left one
         pivot_is_right = (score_r < score_l).astype(np.float32)
-        # Anthropometry (overwritten with 3D optical segment lengths below in 3D mode,
-        # matching PoseNet and evaluate_full_neural_vs_analytical.py)
-        femur_length = float(mcd_data["measures"].get("femur_length", 0.4))
-        tibia_length = float(mcd_data["measures"].get("tibia_length", 0.4))
         hip_width = float(mcd_data["measures"].get("hip_width", 0.25))
 
-        # Full-3D reference (default): same score on the 3D ankle joint centres
-        # (models/targets3d.py).
-        if GT_MODE == "3d":
-            from revision.gt3d import build_gt3d
+        # Full-3D reference: same score on the 3D ankle joint centres; the segment
+        # lengths are the 3D optical ones (as PoseNet and evaluate_full_neural_vs_analytical.py)
+        from revision.gt3d import build_gt3d
 
-            # The classifier needs only the hip and ankle markers, so its frames can extend
-            # beyond those of the 3D reference (which needs the knees too); those frames
-            # keep the marker-based label.
-            g3 = build_gt3d(mcd_path, aruco_path)
-            m3 = g3["valid_time_mask"]
-            if np.any(m3 & ~valid_time_mask):
-                raise ValueError("3D reference extends beyond the classifier frames")
-            dt3 = np.gradient(mcd_time[m3]) / 1000.0
-            dt3[dt3 == 0] = 1e-6
-            a_r, a_l = g3["gt"][:, 4], g3["gt"][:, 5]
-            v3_r = np.linalg.norm(np.gradient(a_r, axis=0) / dt3[:, np.newaxis], axis=1)
-            v3_l = np.linalg.norm(np.gradient(a_l, axis=0) / dt3[:, np.newaxis], axis=1)
-            lab3 = ((a_r[:, 2] + weight_v * v3_r) < (a_l[:, 2] + weight_v * v3_l)).astype(np.float32)
-            pivot_is_right[m3[valid_time_mask]] = lab3
-            femur_length, tibia_length = segment_lengths(g3["gt"])
+        # The classifier needs only the hip and ankle markers, so its frames can extend
+        # beyond those of the 3D reference (which needs the knees too); those frames
+        # keep the marker-based label.
+        g3 = build_gt3d(mcd_path, aruco_path)
+        m3 = g3["valid_time_mask"]
+        if np.any(m3 & ~valid_time_mask):
+            raise ValueError("3D reference extends beyond the classifier frames")
+        dt3 = np.gradient(mcd_time[m3]) / 1000.0
+        dt3[dt3 == 0] = 1e-6
+        a_r, a_l = g3["gt"][:, 4], g3["gt"][:, 5]
+        v3_r = np.linalg.norm(np.gradient(a_r, axis=0) / dt3[:, np.newaxis], axis=1)
+        v3_l = np.linalg.norm(np.gradient(a_l, axis=0) / dt3[:, np.newaxis], axis=1)
+        lab3 = ((a_r[:, 2] + weight_v * v3_r) < (a_l[:, 2] + weight_v * v3_l)).astype(np.float32)
+        pivot_is_right[m3[valid_time_mask]] = lab3
+        femur_length, tibia_length = segment_lengths(g3["gt"])
 
         first_valid = int(np.argmax(valid_time_mask))
         last_valid = N - int(np.argmax(valid_time_mask[::-1])) - 1
@@ -386,39 +370,6 @@ class GaitStaticPivotNet(nn.Module):
         return self.net(x)
 
 
-class GaitTCNPivotNet(nn.Module):
-    """
-    Optional temporal TCN model to process sequences if needed.
-    """
-
-    def __init__(self, input_dim=INPUT_DIM, hidden_dim=64):
-        super().__init__()
-        self.proj = nn.Sequential(
-            nn.Linear(input_dim, hidden_dim), nn.GELU(), nn.LayerNorm(hidden_dim)
-        )
-        self.conv1 = nn.Conv1d(
-            hidden_dim, hidden_dim, kernel_size=5, padding=2, dilation=1
-        )
-        self.conv2 = nn.Conv1d(
-            hidden_dim, hidden_dim, kernel_size=5, padding=4, dilation=2
-        )
-        self.conv3 = nn.Conv1d(
-            hidden_dim, hidden_dim, kernel_size=5, padding=8, dilation=4
-        )
-
-        self.out = nn.Sequential(nn.Dropout(0.2), nn.Linear(hidden_dim, 1))
-
-    def forward(self, x):
-        # x: [batch, seq_len, input_dim]
-        h = self.proj(x)
-        h = h.transpose(1, 2)
-        h = F.gelu(self.conv1(h))
-        h = F.gelu(self.conv2(h))
-        h = F.gelu(self.conv3(h))
-        h = h.transpose(1, 2)
-        return self.out(h).squeeze(-1)
-
-
 def print_model_summary(model: nn.Module):
     """Print a summary of the neural model architecture and its size in parameters and KB/MB."""
     print()
@@ -535,223 +486,6 @@ def validate(model, loader, criterion):
 # ═══════════════════════════════════════════════════════════════════════
 
 
-def plot_training_curves(history: dict, save_dir: Path):
-    """Plot and save the training loss and accuracy curves."""
-    fig, axes = plt.subplots(1, 2, figsize=(14, 5))
-
-    # Loss
-    axes[0].plot(
-        history["train_loss"], label="Train Loss", color="#4472C4", linewidth=2
-    )
-    axes[0].plot(history["val_loss"], label="Val Loss", color="#ED7D31", linewidth=2)
-    axes[0].set_title("Binary loss (BCE loss)", fontweight="bold")
-    axes[0].set_xlabel("Epoch")
-    axes[0].set_ylabel("Loss")
-    axes[0].legend()
-    axes[0].grid(True, alpha=0.3)
-
-    # Accuracy
-    axes[1].plot(
-        np.array(history["train_acc"]) * 100,
-        label="Train Accuracy",
-        color="#70AD47",
-        linewidth=2,
-    )
-    axes[1].plot(
-        np.array(history["val_acc"]) * 100,
-        label="Val Accuracy",
-        color="#FFC000",
-        linewidth=2,
-    )
-    axes[1].set_title("Classification accuracy (%)", fontweight="bold")
-    axes[1].set_xlabel("Epoch")
-    axes[1].set_ylabel("Accuracy (%)")
-    axes[1].legend()
-    axes[1].grid(True, alpha=0.3)
-
-    plt.suptitle(
-        "Training curves – pivot-foot neural classifier",
-        fontsize=14,
-        fontweight="bold",
-    )
-    plt.tight_layout()
-    save_path = save_dir / "training_curves.png"
-    fig.savefig(save_path, dpi=200, bbox_inches="tight")
-    plt.close(fig)
-    print(f"\n  Training curves saved to: {save_path}")
-
-
-def evaluate_and_plot_metrics(model, test_captures, norm_stats, save_dir: Path):
-    """Evaluate the network on the test set and produce the confusion matrix, ROC curve and time series."""
-    model.eval()
-
-    all_targets = []
-    all_probs = []
-    subject_results = {}
-
-    for cap in test_captures:
-        sensor_norm = (
-            cap["sensor_data"].astype(np.float32) - norm_stats["mean"]
-        ) / norm_stats["std"]
-        anthro = np.array(
-            [
-                cap["femur_length"] / BONE_NORM,
-                cap["tibia_length"] / BONE_NORM,
-                cap["hip_width"] / BONE_NORM,
-                1.0 if cap["direction"] == "R" else 0.0,
-            ],
-            dtype=np.float32,
-        )
-        anthro_broadcast = np.tile(anthro, (len(sensor_norm), 1))
-
-        x = np.concatenate([sensor_norm, anthro_broadcast], axis=1)
-        x_tensor = torch.from_numpy(x).to(DEVICE)
-
-        with torch.no_grad():
-            logits = model(x_tensor).cpu()
-            probs = torch.sigmoid(logits).numpy().flatten()
-
-        tgt = cap["pivot_flag"].flatten()
-        all_targets.append(tgt)
-        all_probs.append(probs)
-
-    if len(all_targets) == 0:
-        print("  [WARNING] No test captures to evaluate.")
-        return
-
-    y_true = np.concatenate(all_targets)
-    y_prob = np.concatenate(all_probs)
-    y_pred = (y_prob >= 0.5).astype(np.float32)
-
-    acc = accuracy_score(y_true, y_pred)
-    prec, rec, f1, _ = precision_recall_fscore_support(y_true, y_pred, average="binary")
-    auc = roc_auc_score(y_true, y_prob)
-    cm = confusion_matrix(y_true, y_pred)
-
-    print()
-    print("═" * 80)
-    print("  TEST SET EVALUATION – PIVOT-FOOT CLASSIFIER")
-    print("═" * 80)
-    print(f"  • Accuracy:              {acc * 100:.2f}%")
-    print(f"  • Precision:             {prec * 100:.2f}%")
-    print(f"  • Recall (sensitivity):  {rec * 100:.2f}%")
-    print(f"  • F1-Score:             {f1 * 100:.2f}%")
-    print(f"  • ROC area (ROC-AUC):    {auc:.4f}")
-    print("  " + "─" * 50)
-    print("  Confusion matrix:")
-    print(f"    TN: {cm[0,0]:>7d} | FP: {cm[0,1]:>7d}")
-    print(f"    FN: {cm[1,0]:>7d} | TP: {cm[1,1]:>7d}")
-    print("═" * 80)
-
-    # ── Plot: confusion matrix and ROC curve ──────────────────────────
-    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
-
-    # Confusion matrix heatmap
-    im = axes[0].imshow(cm, interpolation="nearest", cmap=plt.cm.Blues)
-    axes[0].set_title("Confusion matrix", fontweight="bold")
-    fig.colorbar(im, ax=axes[0])
-    tick_marks = [0, 1]
-    classes = ["Left (0)", "Right (1)"]
-    axes[0].set_xticks(tick_marks)
-    axes[0].set_xticklabels(classes)
-    axes[0].set_yticks(tick_marks)
-    axes[0].set_yticklabels(classes)
-    axes[0].set_ylabel("Ground Truth")
-    axes[0].set_xlabel("Prediction")
-
-    for i in range(2):
-        for j in range(2):
-            axes[0].text(
-                j,
-                i,
-                f"{cm[i, j]:,}",
-                horizontalalignment="center",
-                color="white" if cm[i, j] > cm.max() / 2 else "black",
-                fontweight="bold",
-            )
-
-    # ROC curve
-    fpr, tpr, _ = roc_curve(y_true, y_prob)
-    axes[1].plot(fpr, tpr, color="#4472C4", linewidth=2, label=f"ROC (AUC = {auc:.4f})")
-    axes[1].plot([0, 1], [0, 1], color="gray", linestyle="--")
-    axes[1].set_title("ROC curve", fontweight="bold")
-    axes[1].set_xlabel("False positive rate (FPR)")
-    axes[1].set_ylabel("True positive rate (TPR)")
-    axes[1].legend(loc="lower right")
-    axes[1].grid(True, alpha=0.3)
-
-    plt.tight_layout()
-    metrics_path = save_dir / "evaluation_metrics.png"
-    fig.savefig(metrics_path, dpi=200, bbox_inches="tight")
-    plt.close(fig)
-    print(f"  Confusion matrix and ROC curve saved to: {metrics_path}")
-
-    # ── Plot: timeline of the first test capture ──────────────────────
-    if len(test_captures) > 0:
-        cap_sample = test_captures[0]
-        tgt_sample = cap_sample["pivot_flag"]
-        prob_sample = all_probs[0][: len(tgt_sample)]
-        pred_sample = (prob_sample >= 0.5).astype(np.float32)
-
-        fig, ax = plt.subplots(figsize=(14, 4))
-        frames = np.arange(len(tgt_sample))
-        ax.plot(
-            frames,
-            tgt_sample,
-            label="Ground Truth ArUco",
-            color="#2CA02C",
-            linewidth=2,
-            alpha=0.8,
-        )
-        ax.plot(
-            frames,
-            prob_sample,
-            label="Predicted probability (right foot)",
-            color="#1F77B4",
-            linestyle="--",
-            linewidth=1.5,
-        )
-        ax.step(
-            frames,
-            pred_sample,
-            label="Predicted binary classification",
-            color="#D62728",
-            linestyle=":",
-            linewidth=2,
-            where="mid",
-        )
-
-        ax.set_title(
-            "Pivot-foot prediction vs ground truth (time series)",
-            fontweight="bold",
-        )
-        ax.set_xlabel("Frame (instant)")
-        ax.set_ylabel("Stance state (1 = right, 0 = left)")
-        ax.set_yticks([0, 0.5, 1])
-        ax.set_yticklabels(["Left", "Prob 0.5", "Right"])
-        ax.legend(loc="upper right")
-        ax.grid(True, alpha=0.3)
-
-        timeline_path = save_dir / "pivot_timeline_test.png"
-        plt.tight_layout()
-        fig.savefig(timeline_path, dpi=200, bbox_inches="tight")
-        plt.close(fig)
-        print(f"  Example time series saved to: {timeline_path}")
-
-    # Save the consolidated metrics
-    final_metrics = {
-        "accuracy": float(acc),
-        "precision": float(prec),
-        "recall": float(rec),
-        "f1_score": float(f1),
-        "roc_auc": float(auc),
-        "confusion_matrix": cm.tolist(),
-    }
-    with open(save_dir / "final_metrics.json", "w") as f:
-        json.dump(final_metrics, f, indent=2)
-    print(f"  Final metrics saved to: {save_dir / 'final_metrics.json'}")
-
-
 # ═══════════════════════════════════════════════════════════════════════
 #  MAIN PROGRAM
 # ═══════════════════════════════════════════════════════════════════════
@@ -776,25 +510,7 @@ def main():
     parser.add_argument(
         "--dataset", type=str, default=str(DATASET_PATH), help="Path to the dataset"
     )
-    parser.add_argument(
-        "--n-val-subjects",
-        type=int,
-        default=3,
-        help="Number of validation subjects",
-    )
-    parser.add_argument(
-        "--n-test-subjects", type=int, default=5, help="Number of test subjects"
-    )
     parser.add_argument("--seed", type=int, default=42, help="Random seed")
-    parser.add_argument(
-        "--eval-only", action="store_true", help="Evaluation only, with the saved model"
-    )
-    parser.add_argument(
-        "--checkpoint-tag",
-        type=str,
-        default="",
-        help="Tag to identify the checkpoint (default: '')",
-    )
     parser.add_argument(
         "--data-split",
         type=str,
@@ -819,8 +535,6 @@ def main():
     print(f"  Epochs:        {args.epochs}")
     print(f"  Batch size:    {args.batch_size}")
     print(f"  Learning Rate: {args.lr}")
-    if args.checkpoint_tag:
-        print(f"  Checkpoint tag:{args.checkpoint_tag}")
     print("═" * 80)
 
     dataset_path = Path(args.dataset)
@@ -863,62 +577,17 @@ def main():
     print(f"\n  Captures processed successfully: {success_count}")
 
     # Split by subject (avoids data leakage)
-    split_path = Path(args.data_split) if getattr(args, "data_split", None) else None
-    if split_path and not split_path.exists():
-        alt_path = Path(__file__).resolve().parent / split_path
-        if alt_path.exists():
-            split_path = alt_path
-
-    loaded_from_split = False
-    if split_path and split_path.exists():
-        try:
-            with open(split_path, "r") as f:
-                split_info = json.load(f)
-            cand_train = [
-                str(s)
-                for s in split_info.get("train_subjects", [])
-                if str(s) in subjects_data
-            ]
-            cand_val = [
-                str(s)
-                for s in split_info.get("val_subjects", [])
-                if str(s) in subjects_data
-            ]
-            cand_test = [
-                str(s)
-                for s in split_info.get("test_subjects", [])
-                if str(s) in subjects_data
-            ]
-            if len(cand_train) > 0 and len(cand_val) > 0 and len(cand_test) > 0:
-                train_subjs = cand_train
-                val_subjs = cand_val
-                test_subjs = cand_test
-                loaded_from_split = True
-                print(f"\n  Dataset split by subject (from {split_path}):")
-            else:
-                print(
-                    f"\n  [WARN] The file {split_path} does not contain enough valid subjects. An automatic split will be used."
-                )
-        except Exception as e:
-            print(
-                f"\n  [WARN] Error reading {split_path}: {e}. An automatic split will be used."
-            )
-
-    if not loaded_from_split:
-        subjects = list(subjects_data.keys())
-        random.shuffle(subjects)
-
-        n_test = min(args.n_test_subjects, max(1, len(subjects) - 2))
-        n_val = min(args.n_val_subjects, max(1, len(subjects) - n_test - 1))
-
-        test_subjs = subjects[-n_test:]
-        val_subjs = subjects[-(n_test + n_val) : -n_test]
-        train_subjs = subjects[: -(n_test + n_val)]
-        print("\n  Dataset split by subject:")
+    split_path = Path(args.data_split)
+    with open(split_path, "r") as f:
+        split_info = json.load(f)
+    train_subjs = [str(s) for s in split_info.get("train_subjects", []) if str(s) in subjects_data]
+    val_subjs = [str(s) for s in split_info.get("val_subjects", []) if str(s) in subjects_data]
+    test_subjs = [str(s) for s in split_info.get("test_subjects", []) if str(s) in subjects_data]
+    print(f"\n  Dataset split by subject (from {split_path}):")
 
     # Save the split used
     split_record = {
-        "source": str(split_path) if loaded_from_split else "auto_generated",
+        "source": str(split_path),
         "train_subjects": [int(s) if s.isdigit() else s for s in train_subjs],
         "val_subjects": [int(s) if s.isdigit() else s for s in val_subjs],
         "test_subjects": [int(s) if s.isdigit() else s for s in test_subjs],
@@ -984,126 +653,100 @@ def main():
     }
     print_model_summary(model)
 
-    ckpt_name = (
-        f"best_pivot_classifier_{args.checkpoint_tag}.pt"
-        if args.checkpoint_tag
-        else CHECKPOINT_NAME
+    ckpt_path = CHECKPOINT_DIR / CHECKPOINT_NAME
+
+    fused_opt = torch.cuda.is_available()
+    try:
+        optimizer = torch.optim.AdamW(
+            model.parameters(),
+            lr=args.lr,
+            weight_decay=WEIGHT_DECAY,
+            fused=fused_opt,
+        )
+    except TypeError:
+        optimizer = torch.optim.AdamW(
+            model.parameters(), lr=args.lr, weight_decay=WEIGHT_DECAY
+        )
+
+    criterion = nn.BCEWithLogitsLoss()
+    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+        optimizer, mode="min", factor=0.5, patience=5
     )
-    ckpt_path = CHECKPOINT_DIR / ckpt_name
 
-    if args.eval_only:
-        if not ckpt_path.exists():
-            print(f"  [ERROR] No checkpoint found at {ckpt_path}")
-            return
-        print(f"\n  Loading GaitStaticPivotNet from {ckpt_path}")
-        checkpoint = torch.load(ckpt_path, map_location=DEVICE, weights_only=False)
-        model.load_state_dict(checkpoint["model_state_dict"])
-        if "norm_stats" in checkpoint:
-            norm_stats = checkpoint["norm_stats"]
-    else:
-        fused_opt = torch.cuda.is_available()
-        try:
-            optimizer = torch.optim.AdamW(
-                model.parameters(),
-                lr=args.lr,
-                weight_decay=WEIGHT_DECAY,
-                fused=fused_opt,
-            )
-        except TypeError:
-            optimizer = torch.optim.AdamW(
-                model.parameters(), lr=args.lr, weight_decay=WEIGHT_DECAY
-            )
+    best_val_loss = float("inf")
+    best_epoch = 0
+    patience_counter = 0
 
-        criterion = nn.BCEWithLogitsLoss()
-        scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
-            optimizer, mode="min", factor=0.5, patience=5
+    history = {
+        "train_loss": [],
+        "val_loss": [],
+        "train_acc": [],
+        "val_acc": [],
+        "lr": [],
+    }
+
+    print("\n  Starting training...")
+    t_start = time.time()
+
+    for epoch in range(1, args.epochs + 1):
+        t_epoch = time.time()
+        tr_loss, tr_acc = train_epoch(
+            model, train_loader, optimizer, criterion, epoch, args.epochs
         )
+        val_loss, val_acc = validate(model, val_loader, criterion)
+        scheduler.step(val_loss)
 
-        best_val_loss = float("inf")
-        best_epoch = 0
-        patience_counter = 0
+        current_lr = optimizer.param_groups[0]["lr"]
+        history["train_loss"].append(tr_loss)
+        history["val_loss"].append(val_loss)
+        history["train_acc"].append(tr_acc)
+        history["val_acc"].append(val_acc)
+        history["lr"].append(current_lr)
 
-        history = {
-            "train_loss": [],
-            "val_loss": [],
-            "train_acc": [],
-            "val_acc": [],
-            "lr": [],
-        }
+        elapsed = time.time() - t_epoch
 
-        print("\n  Starting training...")
-        t_start = time.time()
-
-        for epoch in range(1, args.epochs + 1):
-            t_epoch = time.time()
-            tr_loss, tr_acc = train_epoch(
-                model, train_loader, optimizer, criterion, epoch, args.epochs
+        if val_loss < best_val_loss:
+            best_val_loss = val_loss
+            best_epoch = epoch
+            patience_counter = 0
+            torch.save(
+                {
+                    "model_state_dict": model.state_dict(),
+                    "norm_stats": norm_stats,
+                    "epoch": epoch,
+                    "val_loss": val_loss,
+                    "val_acc": val_acc,
+                    "config": train_config,
+                },
+                ckpt_path,
             )
-            val_loss, val_acc = validate(model, val_loader, criterion)
-            scheduler.step(val_loss)
+            print(
+                f"\r  Epoch {epoch:3d}/{args.epochs} │ Train L: {tr_loss:.4f} Acc: {tr_acc*100:.2f}% │ Val L: {val_loss:.4f} Acc: {val_acc*100:.2f}% * │ {elapsed:.1f}s"
+            )
+        else:
+            patience_counter += 1
+            print(
+                f"\r  Epoch {epoch:3d}/{args.epochs} │ Train L: {tr_loss:.4f} Acc: {tr_acc*100:.2f}% │ Val L: {val_loss:.4f} Acc: {val_acc*100:.2f}%   │ {elapsed:.1f}s",
+                end="",
+            )
+            if epoch % 10 == 0:
+                print("", flush=True)
 
-            current_lr = optimizer.param_groups[0]["lr"]
-            history["train_loss"].append(tr_loss)
-            history["val_loss"].append(val_loss)
-            history["train_acc"].append(tr_acc)
-            history["val_acc"].append(val_acc)
-            history["lr"].append(current_lr)
-
-            elapsed = time.time() - t_epoch
-
-            if val_loss < best_val_loss:
-                best_val_loss = val_loss
-                best_epoch = epoch
-                patience_counter = 0
-                torch.save(
-                    {
-                        "model_state_dict": model.state_dict(),
-                        "norm_stats": norm_stats,
-                        "epoch": epoch,
-                        "val_loss": val_loss,
-                        "val_acc": val_acc,
-                        "config": train_config,
-                    },
-                    ckpt_path,
-                )
+            if patience_counter >= args.patience:
                 print(
-                    f"\r  Epoch {epoch:3d}/{args.epochs} │ Train L: {tr_loss:.4f} Acc: {tr_acc*100:.2f}% │ Val L: {val_loss:.4f} Acc: {val_acc*100:.2f}% * │ {elapsed:.1f}s"
+                    f"\n  Early stopping at epoch {epoch} (best epoch: {best_epoch})"
                 )
-            else:
-                patience_counter += 1
-                print(
-                    f"\r  Epoch {epoch:3d}/{args.epochs} │ Train L: {tr_loss:.4f} Acc: {tr_acc*100:.2f}% │ Val L: {val_loss:.4f} Acc: {val_acc*100:.2f}%   │ {elapsed:.1f}s",
-                    end="",
-                )
-                if epoch % 10 == 0:
-                    print("", flush=True)
+                break
 
-                if patience_counter >= args.patience:
-                    print(
-                        f"\n  Early stopping at epoch {epoch} (best epoch: {best_epoch})"
-                    )
-                    break
+    total_time = time.time() - t_start
+    print(f"\n  Training completed in {total_time / 60:.1f} min")
+    print(
+        f"  Best validation loss: {best_val_loss:.6f} (Acc: {history['val_acc'][best_epoch-1]*100:.2f}%) at epoch {best_epoch}"
+    )
 
-        total_time = time.time() - t_start
-        print(f"\n  Training completed in {total_time / 60:.1f} min")
-        print(
-            f"  Best validation loss: {best_val_loss:.6f} (Acc: {history['val_acc'][best_epoch-1]*100:.2f}%) at epoch {best_epoch}"
-        )
-
-        # Save the JSON history
-        with open(RESULTS_DIR / "training_history.json", "w") as f:
-            json.dump(history, f, indent=4)
-
-        plot_training_curves(history, RESULTS_DIR)
-
-        # Load the best checkpoint for evaluation
-        if ckpt_path.exists():
-            checkpoint = torch.load(ckpt_path, map_location=DEVICE, weights_only=False)
-            model.load_state_dict(checkpoint["model_state_dict"])
-
-    # Evaluate the model on the test set
-    print("\n  Evaluating the checkpoint on the test set...")
-    evaluate_and_plot_metrics(model, test_caps, norm_stats, RESULTS_DIR)
+    # Save the JSON history
+    with open(RESULTS_DIR / "training_history.json", "w") as f:
+        json.dump(history, f, indent=4)
 
 
 if __name__ == "__main__":

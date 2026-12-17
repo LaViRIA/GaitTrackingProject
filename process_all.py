@@ -1,12 +1,14 @@
+"""
+Analytical reconstruction pipeline of the paper (Sec. III-D): IMU and marker file readers,
+input filter, rest calibration (Rodrigues), Madgwick filter or EKF, PCA heading alignment,
+SLERP pelvis, rigid kinematic chain, support-foot selection and global displacement.
+Also the library that reads the data files, imported by every other script. The settings of
+the paper are ANALYTICAL_CFG["3d"] (analytical_cfg()).
+"""
 import csv  # noqa: EXE002
-import glob
 import sys
-import time
-from multiprocessing import Pool
-from pathlib import Path
 from pprint import pprint
 
-import matplotlib.pyplot as plt
 import numpy as np
 from ahrs.filters import EKF, Madgwick
 from scipy.interpolate import interp1d
@@ -15,19 +17,6 @@ from scipy.spatial.transform import Rotation as R
 from scipy.spatial.transform import Slerp
 from scipy.stats import pearsonr
 
-# cache_dir = matplotlib.get_cachedir()
-# font_cache_dir = os.path.join(cache_dir, "fontlist-v310.json")
-# if os.path.exists(font_cache_dir):
-#     os.remove(font_cache_dir)
-#     print("Font cache removed.")
-# else:
-#     print("Font cache not found.")
-figsize = (7, 6)
-title = ""
-
-# plt.rcParams["font.family"] = "sans-serif"
-# plt.rcParams["font.sans-serif"] = "Arial"
-# plt.rcParams["font.size"] = 12
 if sys.platform == "linux":
     split_char = "/"
 else:
@@ -90,30 +79,6 @@ def csv_comment(comment):
     return measures
 
 
-def get_dataset(dataset_path: str) -> list[tuple[str, str]]:
-    """
-    Return a list of (mcd, arUco) file-path tuples found under the dataset folder.
-    """
-
-    dataset_path = str(dataset_path).rstrip("/\\")
-    print(dataset_path)
-    if len(dataset_path) == 0 or dataset_path == "":
-        print("No folder selected")
-        return []
-    subjects = glob.glob("*", root_dir=dataset_path)
-    subjects = list(map(int, subjects))
-    subjects.sort()
-    files = []
-    for s in subjects:
-        for i in range(4):
-            mcd_file = f"{dataset_path}{split_char}{s}{split_char}mcd-{i}.csv"
-            aruco_file = f"{dataset_path}{split_char}{s}{split_char}arUcos-{i}.csv"
-            if not Path(mcd_file).exists() or not Path(aruco_file).exists():
-                continue
-            files.append((mcd_file, aruco_file))
-    return files
-
-
 def read_mcd_file(path: str, cutoff_freq=7, filter_order=6) -> dict[str, np.ndarray]:
     """
     Read the mcd file and return a dictionary with the data.
@@ -127,7 +92,6 @@ def read_mcd_file(path: str, cutoff_freq=7, filter_order=6) -> dict[str, np.ndar
     with open(path, "r") as file:
         measures = csv_comment(file.readline())
         mcd_file = [row for row in csv.DictReader(file, delimiter=";")]
-    # mcd_file = mcd_file[100:]
     # convert the data into a dictionary of float numpy arrays
     mcd_data = {
         key: np.array(
@@ -141,7 +105,6 @@ def read_mcd_file(path: str, cutoff_freq=7, filter_order=6) -> dict[str, np.ndar
     mcd_data["measures"] = measures
     # get the sampling frequency
     fs = 1000 / np.mean(np.diff(mcd_data["time"]))
-    # fs=100
     # convert the data to units (rad/s and m/s^2) and apply a low-pass filter
     for i in ["RF", "RT", "LF", "LT"]:
 
@@ -384,12 +347,6 @@ def get_orientation(
             calibration_samples=calibration_samples,
         ),
     }
-    # # print(mcd_data.keys())
-    # reoriented_data = {
-    #     "rf": (mcd_data["acceleration_RF"], mcd_data["gyro_RF"]),
-    #     "lf": (mcd_data["acceleration_LF"], mcd_data["gyro_LF"]),
-    #     "rt": (mcd_data["acceleration_RT"], mcd_data["gyro_RT"]),
-    #     "lt": (mcd_data["acceleration_LT"], mcd_data["gyro_LT"]),
     # }
     reoriented_accel = {
         "rf": reoriented_data["rf"][0],
@@ -403,10 +360,8 @@ def get_orientation(
         "rt": reoriented_data["rt"][1],
         "lt": reoriented_data["lt"][1],
     }
-    # creation of the complementary filters
+    # sampling rate of the trial (mean recorded rate)
     s_p = 1000 / np.mean(np.diff(mcd_data["time"]))
-    # print(s_p)
-    # s_p = 100
 
     if fusion_filter == "madgwick":
         quats = {
@@ -542,12 +497,6 @@ def get_orientation(
         rot_yaw_corr = R.from_euler("Z", correction_yaw)
 
         quats[key] = rot_yaw_corr * quats[key]
-    # angles = quats["lf"].as_euler("zyx", degrees=True)
-    # angles = quats["lf"].as_rotvec(degrees=True)
-    # plt.plot(angles[:, 0], "r")
-    # plt.plot(angles[:, 1], "g")
-    # plt.plot(angles[:, 2], "b")
-    # plt.show()
 
     # Apply a dynamic kinematic model to the hip (weighted Slerp)
     hip_quats_list = []
@@ -572,58 +521,6 @@ def get_orientation(
         hip_quats_list.append(slerp(weight).as_quat())
 
     quats["hip"] = R.from_quat(np.array(hip_quats_list))
-    # for i in range(len(quats['rf'])):
-    #     quats['rf'][i] = multiply(fix_rot_r, quats['rf'][i])
-    #     quats['rt'][i] = multiply(fix_rot_r, quats['rt'][i])
-    #     # quats['rt'][i] = multiply(fix_rot_rk, quats['rt'][i])
-    #     quats['lf'][i] = multiply(fix_rot_l, quats['lf'][i])
-    #     quats['lt'][i] = multiply(fix_rot_l, quats['lt'][i])
-    # quats['lt'][i] = multiply(fix_rot_lk, quats['lt'][i])
-
-    # p_rf = np.array([R.from_quat(r, scalar_first=True).as_matrix()
-    #                  @ [0, 0, -1] for r in quats['rf']])
-    # ax = plt.subplot()
-    # ax.plot(p_rf[200:-200, 0], p_rf[200:-200, 1], '.')
-    # ax.set_xlim(-.6, .6)
-    # ax.set_ylim(-.6, .6)
-    # plt.plot(quats['rf'].as_euler('ZXY'))
-
-    # ph = np.array([r.apply([1, 0, 0]) for r in quats["hip"]])
-    # mh = ph[:, 1] / ph[:, 0]
-    # for b in ["rf", "lf", "rt", "lt"]:
-    #     p = np.array([r.apply([0, 0, -1]) for r in quats[b]])
-    #     x = p[200:-200, 0].reshape(-1, 1)
-    #     y = p[200:-200, 1]
-    #     model = LinearRegression()
-    #     model.fit(x, y)
-    #     m1 = model.coef_[0]
-    #     angle = np.arctan(m1) + np.arctan(mh)
-    #     # angle = np.arctan(m1)
-    #     # print('slope: ', model.coef_[0])
-    #     # print('angle: ', np.arctan(model.coef_[0]))
-    #     # rot = R.from_euler('z', [-np.arctan(model.coef_[0])])
-    #     rot = R.from_euler("z", -angle)
-    # quats[b] = rot * quats[b]
-    # ph = np.array([r.apply([1, 0, 0]) for r in quats["hip"]])
-    # mh = ph[:, 1] / ph[:, 0]
-    # for b in ["rf", "lf", "rt", "lt"]:
-    #     p = np.array([r.apply([0, 0, -1]) for r in quats[b]])
-    #     x = p[:, 0].reshape(-1, 1)
-    #     y = p[:, 1]
-    #     model = LinearRegression()
-    #     model.fit(x[200:300], y[200:300])
-    #     init_correction_angle = model.coef_[0]
-    #     for i in range(1, len(quats[b]), 1):
-    #         # m1 = model.coef_[0]
-    #         angle = np.arctan(init_correction_angle) + np.arctan(mh[i])
-    #         # angle = np.arctan(m1)
-    #         # print('slope: ', model.coef_[0])
-    #         # print('angle: ', np.arctan(model.coef_[0]))
-    #         # rot = R.from_euler('z', [-np.arctan(model.coef_[0])])
-    #         rot = R.from_euler("z", -angle)
-    #         quats[b] = rot * quats[b]
-    # plt.plot(quats['rf'].as_euler('ZXY'), '--')
-    # plt.show()
     return quats
 
 
@@ -659,7 +556,6 @@ def mcd_reconstruction(
     )
 
     pose = get_all_poses(quats, points)
-    # plt.show()
     n = len(mcd_data["time"])
     reconstruction = {
         "hip_r": np.empty((n, 3)),
@@ -732,35 +628,6 @@ def mcd_reconstruction(
             reconstruction["ankle_r"][i], R.from_quat([1, 0, 0, 0], scalar_first=True)
         )
 
-    # fig, ax = plt.subplots(ncols=2, nrows=3, figsize=(7, 4))
-    # fig.suptitle(title)
-    # # ax.plot(rot_rk[:, 0], label='Flexion-Extension Z')
-    # # ax.plot(rot_rk[:, 1], label='Flexion-Extension X')
-    # # ax.plot(rot_rk[:, 2], label='Flexion-Extension Y')
-    # ax[1, 1].set_title('Right Hip')
-    # ax[1, 1].plot(rot_r[:,0], label='rf Z')
-    # ax[1, 1].plot(rot_r[:,1], label='rf x')
-    # ax[1, 1].plot(rot_r[:,2], label='rf y')
-    # ax[1, 1].legend()
-    # ax[1, 1].grid(1)
-    # ax[2, 1].set_title('Left Hip')
-    # ax[2, 1].grid(1)
-    # ax[2, 1].plot(rot_l[:,0], label='lf Z')
-    # ax[2, 1].plot(rot_l[:,1], label='lf x')
-    # ax[2, 1].plot(rot_l[:,2], label='lf y')
-    # ax[2, 1].legend()
-    # ax[1, 0].set_title('Right Knee')
-    # ax[1, 0].grid(1)
-    # ax[1, 0].plot(rot_rk[:,0], label='rk Z')
-    # ax[1, 0].plot(rot_rk[:,1], label='rk x')
-    # ax[1, 0].plot(rot_rk[:,2], label='rk y')
-    # ax[1, 0].legend()
-    # ax[2, 0].set_title('Left Knee')
-    # ax[2, 0].grid(1)
-    # ax[2, 0].plot(rot_lk[:,0], label='lk Z')
-    # ax[2, 0].plot(rot_lk[:,1], label='lk x')
-    # ax[2, 0].plot(rot_lk[:,2], label='lk y')
-    # ax[2, 0].legend()
 
     return reconstruction
 
@@ -977,14 +844,13 @@ def detect_stride_lengths(
     return np.array(stride_lengths), np.array(stride_times)
 
 
-# Configuration of the analytical pipeline. "sagittal": the initial configuration,
-# tuned against a sagittal-plane reference; it is only the starting point of
-# the tuning of Sec. III-E (revision/tune3d.py). "3d": the selected configuration of Sec. III-E,
+# Configuration of the analytical pipeline. "initial": the starting point of the tuning of
+# Sec. III-E (revision/tune3d.py; f_c = 9 Hz, beta = 0.02). "3d": the selected configuration of Sec. III-E,
 # tuned on the 3D reference over the 80
 # training trials (revision/tune3d.py, coordinate descent; only the Madgwick gain changes
 # the training error by more than 0.5 mm). Every evaluation script reads it from here.
 ANALYTICAL_CFG = {
-    "sagittal": dict(
+    "initial": dict(
         cutoff_freq=9,
         filter_order=6,
         pca_percentile=20,
@@ -1025,7 +891,6 @@ def analytical_cfg(mode=None):
 # passes them explicitly with **analytical_cfg().
 def process_files(
     files: tuple[str, str],
-    use_3d=False,
     cutoff_freq=7,
     filter_order=6,
     pca_percentile=5,
@@ -1046,17 +911,6 @@ def process_files(
     # Determine the walking direction and the hidden (occluded) leg.
     direction = mcd_data["measures"]["direction"]
     hidden_leg = "L" if direction == "R" else "R"
-
-    # _, res = check_sudden_variations(aruco_data, direction, 1000, 0.15)
-    # all_jumps = []
-    # for res in res.values():
-    #     all_jumps.extend(res.get("jumps_list", []))
-
-    # total_jumps = len(all_jumps)
-
-    # if total_jumps > 5:
-    #     print(files[1])
-    #     return None
 
     # Shift the ArUco data so that it starts at the origin (0,0,0).
     aruco_data = adjust_aruco_data(aruco_data, direction)
@@ -1104,7 +958,6 @@ def process_files(
         pivot_height_threshold=pivot_height_threshold,
         swing_velocity_threshold=swing_velocity_threshold,
     )
-    # reconstruction = mcd_reconstruction_are(mcd_data)
     # Define a target rotation angle to align the reconstruction with the global coordinate frame.
     z_target = 0 if direction == "L" else np.pi
     # Build a transformation matrix to apply the rotation correction.
@@ -1133,7 +986,6 @@ def process_files(
     # Homogenize the data so that the MCD and ArUco data share the same timestamps.
     homogeneous_data = {}
     for key in reconstruction.keys():
-        # if key in [f'hip_{hidden_leg.lower()}', f'knee_{hidden_leg.lower()}', f'ankle_{hidden_leg.lower()}']:
         # Skip the hip of the hidden leg, since it is the same as the other one.
         if key == f"hip_{hidden_leg.lower()}":
             continue
@@ -1147,7 +999,6 @@ def process_files(
         trim_min = t > 1000
         trim_max = t < t.max() - 500
         trim = trim_min & trim_max
-        # trim_t = t.copy()[trim]
         # Store the synchronized and trimmed data.
         homogeneous_data[key] = {
             "time": t[trim],
@@ -1157,7 +1008,6 @@ def process_files(
 
     common_time = set()
     # Compute several error metrics for each joint.
-    # print()
     for key in homogeneous_data.keys():
         # Euclidean error between the reconstruction and the ground truth.
         homogeneous_data[key]["euclidean"] = np.linalg.norm(
@@ -1220,138 +1070,11 @@ def process_files(
         m_all_position = np.append(m_all_position, [m_position], axis=0)
         err = euclidean_error_3Dpoint(d_position, m_position)
         gen_eucliden_error = np.append(gen_eucliden_error, err)
-    # Compute the Pearson correlation for each axis.
-    # x_r, x_p_v = pearsonr(d_all_position[:, 0], m_all_position[:, 0])
-    # y_r, y_p_v = pearsonr(d_all_position[:, 1], m_all_position[:, 1])
-    # z_r, z_p_v = pearsonr(d_all_position[:, 2], m_all_position[:, 2])
-
-    if use_3d:
-        # 3D plot of the joint trajectories
-        fig = plt.figure(figsize=figsize)
-        ax = fig.add_subplot(projection="3d")
-        # print(homogeneous_data.keys())
-        for key in homogeneous_data.keys():
-            if key in ["ankle_l", "knee_l", "hip_l"]:
-                continue
-            mcd = ax.plot(
-                homogeneous_data[key]["mcd"][:, 0],
-                homogeneous_data[key]["mcd"][:, 1],
-                homogeneous_data[key]["mcd"][:, 2],
-                label=f"MCD {key}",
-                linewidth=1.5,
-                color="b",
-                alpha=0.5,
-            )
-            aruco = ax.plot(
-                homogeneous_data[key]["aruco"][:, 0],
-                homogeneous_data[key]["aruco"][:, 1],
-                homogeneous_data[key]["aruco"][:, 2],
-                label=f"aruco {key}",
-                linewidth=1.5,
-                color="r",
-                alpha=0.5,
-            )
-        # Reconstructed pose
-        reconstruction_pose = np.array(
-            [
-                reconstruction[key][-200]
-                for key in ["ankle_l", "knee_l", "hip_l", "hip_r", "knee_r", "ankle_r"]
-            ]
-        )
-        ax.plot(
-            reconstruction_pose[:, 0],
-            reconstruction_pose[:, 1],
-            reconstruction_pose[:, 2],
-            linewidth=3,
-            color="b",
-            marker="o",
-            markersize=5,
-            label="Reconstruction",
-            alpha=0.6,
-        )
-        # Mean joint position
-        # ax.plot(
-        #     d_all_position[:, 0],
-        #     d_all_position[:, 1],
-        #     d_all_position[:, 2],
-        #     label="MCD",
-        #     color="blue",
-        #     marker="o",
-        #     markersize=2,
-        #     alpha=0.5,
-        # )
-        # ax.plot(
-        #     m_all_position[:, 0],
-        #     m_all_position[:, 1],
-        #     m_all_position[:, 2],
-        #     label="arUco",
-        #     color="red",
-        #     marker="x",
-        #     markersize=2,
-        #     alpha=0.5,
-        # )
-        ax.legend([mcd[0], aruco[0]], ["Reconstruction", "Ground Truth"])
-        ax.set_xlabel("X (m)")
-        ax.set_ylabel("Y (m)")
-        ax.set_zlabel("Z (m)")
-        ax.set_xlim(-0.5, 0.5)
-        ax.set_ylim(-0.5, 0.5)
-        ax.set_zlim(0, 1)
-        ax.axis("equal")
-        ax.set_title("Best")
-        plt.show()
-        fig.savefig(
-            "Results/3d_plot.png",
-            dpi=300,
-            bbox_inches="tight",
-        )
-    # """
-
-    # plt.plot(sorted(common_time), gen_eucliden_error,
-    #          label='General Euclidean Error')
-    # plt.show()
-    # print(f'5p-mean - {np.mean(five_points, axis=0).mean()}')
-    # print(f'var - {np.var(np.mean(five_points, axis=0))}')
-    # print(f'std - {np.std(np.mean(five_points, axis=0))}')
-    # print(f'min - {np.mean(five_points, axis=0).min()}')
-    # print(f'max - {np.mean(five_points, axis=0).max()}')
-
-    # fig0, efp_axs = plt.subplots(5, 1, figsize=(10, 10))
-    # fig1, efp_diff_axs = plt.subplots(5, 1, figsize=(10, 10))
-    # fig2, comp_axis = plt.subplots(5, 1, figsize=(10, 10))
-    # for i, key in enumerate(homogeneous_data.keys()):
-    #     efp_axs[i].plot(homogeneous_data[key]['time'],
-    #                     homogeneous_data[key]['euclidean'])
-    #     efp_axs[i].set_title(f'Euclidean error {key}')
-    #     efp_axs[i].set_xlabel('Time (ms)')
-    #     efp_axs[i].set_ylabel('Euclidean error (m)')
-    #     efp_axs[i].set_xlim(-500, np.max(mcd_data['time'])+500)
-    #     efp_axs[i].set_ylim(0, 1)
-    #     efp_axs[i].grid(1)
-
-    #     efp_diff_axs[i].plot(homogeneous_data[key]['time'][1:],
-    #                          np.diff(homogeneous_data[key]['euclidean']))
-    #     efp_diff_axs[i].set_title(f'Euclidean error {key}')
-    #     efp_diff_axs[i].set_xlabel('Time (ms)')
-    #     efp_diff_axs[i].set_ylabel('Euclidean error (m)')
-    #     efp_diff_axs[i].set_xlim(-500, np.max(mcd_data['time'])+500)
-    #     efp_diff_axs[i].grid(1)
-
-    #     for n in range(3):
-    #         comp_axis[i].plot(homogeneous_data[key]['time'],
-    #                           homogeneous_data[key]['mcd'][:, n]-homogeneous_data[key]['aruco'][:, n])
-    #         comp_axis[i].set_title(f'{key} - {n}')
-    #         comp_axis[i].set_xlabel('Time (ms)')
-    #         comp_axis[i].set_ylabel('Position (m)')
-    #         comp_axis[i].set_xlim(-500, np.max(mcd_data['time'])+500)
-    #         comp_axis[i].set_ylim(-0.5, 0.5)
-    #         comp_axis[i].grid(1)
 
     # Compute the mean absolute error per axis for the visible leg.
     axis_error = np.empty((0, 3))
     for key in homogeneous_data.keys():
         if key[-1] != hidden_leg.lower():
-            # print(direction, key)
             continue
         axis_error = np.append(
             axis_error,
@@ -1368,8 +1091,6 @@ def process_files(
             ],
             axis=0,
         )
-
-    # print(np.mean(axis_error, axis=0))
 
     # --- Walking speed computation ---
     velocity_data = {}
@@ -1545,591 +1266,3 @@ def process_files(
         velocity_data,
         extra_metrics,
     )
-
-
-def animation(rec, aruco, title):
-    fig, ax = plt.figure(), plt.axes(projection="3d")
-    fig.subplots_adjust(left=0, right=0.99, top=0.98, bottom=0.03, hspace=0, wspace=0.2)
-    mcd = ax.plot([], [], [], "o-", label="MCD", color="blue")[0]
-    aru = ax.plot([], [], [], "o-", label="arUco", color="red")[0]
-    ax.set_xlim(-0.5, 0.5)
-    ax.set_ylim(-0.5, 0.5)
-    ax.set_zlim(0, 1)
-    ax.set_xlabel("X (m)")
-    ax.set_ylabel("Y (m)")
-    ax.set_zlabel("Z (m)")
-    fig.suptitle(title)
-    ax.legend()
-    fig.show()
-    i = 0
-
-    aruco_inter = {k: interpolate_point(v["time"], v["data"]) for k, v in aruco.items()}
-    # print(aruco_inter.keys())
-    while plt.fignum_exists(fig.number):
-        try:
-            aruco_pose = np.empty((0, 3))
-            for k in ["ankle_r", "knee_r", "hip_r", "hip_l", "knee_l", "ankle_l"]:
-                try:
-                    aruco_pose = np.append(
-                        aruco_pose,
-                        [[inter(i * 10) for inter in aruco_inter[k]]],
-                        axis=0,
-                    )
-                except KeyboardInterrupt:
-                    break
-                except Exception:
-                    pass
-
-            pose = np.empty((0, 3))
-            for k in ["ankle_r", "knee_r", "hip_r", "hip_l", "knee_l", "ankle_l"]:
-                pose = np.append(pose, [rec[k][i]], axis=0)
-            mcd.set_data_3d(pose[:, 0], pose[:, 1], pose[:, 2])
-            aru.set_data_3d(aruco_pose[:, 0], aruco_pose[:, 1], aruco_pose[:, 2])
-            ax.set_xlim(np.mean(pose[3:5, 0]) - 0.5, np.mean(pose[3:5, 0]) + 0.5)
-            ax.set_ylim(np.mean(pose[3:5, 1]) - 0.5, np.mean(pose[3:5, 1]) + 0.5)
-            # ax.set_zlim(np.mean(pose[3:5, 0])-.5, np.mean(pose[3:5, 0])+.5)
-            fig.canvas.draw()
-            fig.canvas.flush_events()
-            time.sleep(0.01)
-
-            i += 1
-            if i >= len(rec["hip_r"]):
-                i = 0
-        except KeyboardInterrupt:
-            exit()
-        except Exception as e:
-            print(e)
-            break
-
-
-if __name__ == "__main__":
-    import argparse
-
-    _parser = argparse.ArgumentParser(description="Analytical IMU gait pipeline over the whole dataset")
-    _parser.add_argument(
-        "--dataset",
-        default="DataSet",
-        help="Dataset folder containing one sub-folder per subject (default: DataSet/ in the repository root)",
-    )
-    files = get_dataset(_parser.parse_args().dataset)
-    if len(files) == 0:
-        print("No files selected")
-        exit(1)
-
-    target_files = [f for f in files if f[0].split(split_char)[-2] != "0"]
-
-    print(f"\n  Processing {len(target_files)} captures with multiprocessing...")
-    t_start = time.time()
-
-    with Pool() as pool:
-        raw_results = pool.map(process_files, target_files)
-
-    elapsed = time.time() - t_start
-
-    valid_data = [
-        (f, res) for f, res in zip(target_files, raw_results) if res is not None
-    ]
-    target_files = [f for f, res in valid_data]
-    gen_errors = [res for f, res in valid_data]
-
-    mean_error_per_point = np.empty(0)
-    for file in gen_errors:
-        homogeneous = file[4]
-        mean_error_per_point = np.append(
-            mean_error_per_point,
-            np.mean([homogeneous[key]["euclidean_mean"] for key in homogeneous.keys()]),
-        )
-
-    gen_mean_error = np.array([np.mean(err[0]) for err in gen_errors])
-
-    best_idx = np.argmin(gen_mean_error)
-    worst_idx = np.argmax(gen_mean_error)
-    mean_idx = np.argmin(np.abs(gen_mean_error - np.mean(gen_mean_error)))
-
-    # ─────────────────────────────────────────────────────────────────────
-    #  PRINT RESULTS
-    # ─────────────────────────────────────────────────────────────────────
-
-    W = 72  # box width
-
-    print()
-    print("═" * W)
-    print("  DATASET SUMMARY")
-    print("═" * W)
-    print(
-        f"  Processed captures:        {len(gen_errors)} / {len(target_files) + (len(raw_results) - len(gen_errors))}"
-    )
-    print(f"  Valid captures:            {len(gen_errors)}")
-    print(f"  Processing time:           {elapsed:.1f} s")
-    print("═" * W)
-
-    # ── 1. Overall Euclidean error ───────────────────────────────────────
-    print()
-    print("═" * W)
-    print("  OVERALL EUCLIDEAN ERROR (centroid of 5 joints)")
-    print("═" * W)
-    print(f"  Mean error:                {np.mean(gen_mean_error):.6f} m")
-    print(f"  Standard deviation:        {np.std(gen_mean_error):.6f} m")
-    print(f"  Variance:                  {np.var(gen_mean_error):.6f} m²")
-    print(f"  Minimum:                   {np.min(gen_mean_error):.6f} m")
-    print(f"  Maximum:                   {np.max(gen_mean_error):.6f} m")
-    print(
-        f"  Range:                     {np.max(gen_mean_error) - np.min(gen_mean_error):.6f} m"
-    )
-    print("─" * W)
-    print(f"  Mean error per point (average over joints):")
-    print(f"  Mean:                      {np.mean(mean_error_per_point):.6f} m")
-    print(f"  Standard deviation:        {np.std(mean_error_per_point):.6f} m")
-    print(f"  Minimum:                   {np.min(mean_error_per_point):.6f} m")
-    print(f"  Maximum:                   {np.max(mean_error_per_point):.6f} m")
-    print("═" * W)
-
-    # ── 2. Notable captures ──────────────────────────────────────────────
-    print()
-    print("═" * W)
-    print("  NOTABLE CAPTURES")
-    print("═" * W)
-    for label, idx in [
-        ("Best", best_idx),
-        ("Worst", worst_idx),
-        ("Mean", mean_idx),
-    ]:
-        file_label = "/".join(target_files[idx][0].split(split_char)[-2:])
-        print(
-            f"  {label + ':':<12} {file_label:<30} error = {gen_mean_error[idx]:.6f} m"
-        )
-    print("═" * W)
-
-    # ── 3. Error per subject ─────────────────────────────────────────────
-    errors_by_subject = {}
-    for f, err in zip(target_files, gen_errors):
-        subject = f[0].split(split_char)[-2]
-        if subject not in errors_by_subject:
-            errors_by_subject[subject] = []
-        errors_by_subject[subject].extend(err[0])
-
-    subjects = sorted(
-        errors_by_subject.keys(), key=lambda x: int(x) if x.isdigit() else x
-    )
-
-    print()
-    print("═" * W)
-    print("  ERROR PER SUBJECT")
-    print("═" * W)
-    print(
-        f"  {'Subject':>8}  {'Mean (m)':>12}  {'Std (m)':>12}  {'Min (m)':>12}  {'Max (m)':>12}"
-    )
-    print(f"  {'─'*8}  {'─'*12}  {'─'*12}  {'─'*12}  {'─'*12}")
-    for s in subjects:
-        vals = np.array(errors_by_subject[s])
-        print(
-            f"  {s:>8}  {np.mean(vals):>12.6f}  {np.std(vals):>12.6f}  {np.min(vals):>12.6f}  {np.max(vals):>12.6f}"
-        )
-    print("═" * W)
-
-    # ── 4. Walking speed ─────────────────────────────────────────────────
-    rec_hip_velocities = []
-    aruco_hip_velocities = []
-    for err in gen_errors:
-        vel_data = err[5]
-        rec_hip_velocities.append(
-            vel_data.get("reconstruction_hip", {}).get("mean_velocity", 0.0)
-        )
-        aruco_hip_velocities.append(
-            vel_data.get("aruco_hip", {}).get("mean_velocity", 0.0)
-        )
-    rec_hip_velocities = np.array(rec_hip_velocities)
-    aruco_hip_velocities = np.array(aruco_hip_velocities)
-
-    print()
-    print("═" * W)
-    print("  WALKING SPEED (hip)")
-    print("═" * W)
-    print(f"  {'':30}  {'Reconstruction':>16}  {'ArUco (GT)':>16}")
-    print(f"  {'─'*30}  {'─'*16}  {'─'*16}")
-    print(
-        f"  {'Mean speed (m/s)':30}  {np.mean(rec_hip_velocities):>16.4f}  {np.mean(aruco_hip_velocities):>16.4f}"
-    )
-    print(
-        f"  {'± Std. deviation (m/s)':30}  {np.std(rec_hip_velocities):>16.4f}  {np.std(aruco_hip_velocities):>16.4f}"
-    )
-    print(
-        f"  {'Minimum (m/s)':30}  {np.min(rec_hip_velocities):>16.4f}  {np.min(aruco_hip_velocities):>16.4f}"
-    )
-    print(
-        f"  {'Maximum (m/s)':30}  {np.max(rec_hip_velocities):>16.4f}  {np.max(aruco_hip_velocities):>16.4f}"
-    )
-
-    # Speed per subject
-    vel_by_subject_rec = {}
-    vel_by_subject_aruco = {}
-    for i, f in enumerate(target_files):
-        subject = f[0].split(split_char)[-2]
-        if subject not in vel_by_subject_rec:
-            vel_by_subject_rec[subject] = []
-            vel_by_subject_aruco[subject] = []
-        vel_by_subject_rec[subject].append(rec_hip_velocities[i])
-        vel_by_subject_aruco[subject].append(aruco_hip_velocities[i])
-
-    print()
-    print(f"  Mean speed per subject:")
-    print(f"  {'Subject':>8}  {'Rec. (m/s)':>14}  {'ArUco (m/s)':>14}")
-    print(f"  {'─'*8}  {'─'*14}  {'─'*14}")
-    for s in sorted(
-        vel_by_subject_rec.keys(), key=lambda x: int(x) if x.isdigit() else x
-    ):
-        print(
-            f"  {s:>8}  {np.mean(vel_by_subject_rec[s]):>14.4f}  {np.mean(vel_by_subject_aruco[s]):>14.4f}"
-        )
-    print("═" * W)
-
-    # ── 5. Scientific metrics ────────────────────────────────────────────
-    all_rmse_means = [err[6]["rmse_mean"] for err in gen_errors]
-    all_rmse_per_joint = {}
-    for err in gen_errors:
-        for joint, rmse_val in err[6]["rmse_per_joint"].items():
-            if joint not in all_rmse_per_joint:
-                all_rmse_per_joint[joint] = []
-            all_rmse_per_joint[joint].append(rmse_val)
-
-    axis_labels = ["X", "Y", "Z"]
-    pearson_all = {ax: {"r_vals": [], "p_vals": []} for ax in axis_labels}
-    pearson_by_joint = {}
-    for err in gen_errors:
-        for joint, corr_data in err[6]["pearson_per_joint"].items():
-            if joint not in pearson_by_joint:
-                pearson_by_joint[joint] = {ax: [] for ax in axis_labels}
-            for ax in axis_labels:
-                r_val = corr_data[ax]["r"]
-                pearson_by_joint[joint][ax].append(r_val)
-                pearson_all[ax]["r_vals"].append(r_val)
-                pearson_all[ax]["p_vals"].append(corr_data[ax]["p_value"])
-
-    print()
-    print("═" * W)
-    print("  SCIENTIFIC METRICS")
-    print("═" * W)
-
-    # 5a. RMSE
-    print()
-    print(f"  1) RMSE (Root Mean Square Error)")
-    print(f"  {'─'*40}")
-    print(
-        f"     RMSE general:  {np.mean(all_rmse_means):.4f} ± {np.std(all_rmse_means):.4f} m"
-    )
-    print()
-    print(f"     {'Joint':<12}  {'RMSE (m)':>12}")
-    print(f"     {'─'*12}  {'─'*12}")
-    for joint in sorted(all_rmse_per_joint.keys()):
-        vals = np.array(all_rmse_per_joint[joint])
-        print(f"     {joint:<12}  {np.mean(vals):.4f} ± {np.std(vals):.4f}")
-
-    # 5b. Pearson
-    print()
-    print(f"  2) Pearson correlation")
-    print(f"  {'─'*40}")
-    print(f"     Overall mean:")
-    for ax in axis_labels:
-        r_mean = np.mean(pearson_all[ax]["r_vals"])
-        r_std = np.std(pearson_all[ax]["r_vals"])
-        print(f"       Axis {ax}:  r = {r_mean:.4f} ± {r_std:.4f}")
-    print()
-    print(f"     {'Joint':<12}  {'r_X':>8}  {'r_Y':>8}  {'r_Z':>8}")
-    print(f"     {'─'*12}  {'─'*8}  {'─'*8}  {'─'*8}")
-    for joint in sorted(pearson_by_joint.keys()):
-        rx = np.mean(pearson_by_joint[joint]["X"])
-        ry = np.mean(pearson_by_joint[joint]["Y"])
-        rz = np.mean(pearson_by_joint[joint]["Z"])
-        print(f"     {joint:<12}  {rx:>8.4f}  {ry:>8.4f}  {rz:>8.4f}")
-
-    # 5c. Bland-Altman
-    ba_data = gen_errors[mean_idx][6]["bland_altman"]
-    ba_agg = {ax: {"bias": [], "upper": [], "lower": []} for ax in axis_labels}
-    for err in gen_errors:
-        for ax in axis_labels:
-            ba = err[6]["bland_altman"][ax]
-            ba_agg[ax]["bias"].append(ba["bias"])
-            ba_agg[ax]["upper"].append(ba["upper_loa"])
-            ba_agg[ax]["lower"].append(ba["lower_loa"])
-
-    print()
-    print(f"  3) Bland-Altman")
-    print(f"  {'─'*40}")
-    print(f"     Mean capture:")
-    for ax in axis_labels:
-        ba = ba_data[ax]
-        print(
-            f"       Axis {ax}:  Bias = {ba['bias']:.4f} m,  LoA = [{ba['lower_loa']:.4f}, {ba['upper_loa']:.4f}] m"
-        )
-    print(f"     Aggregate (all captures):")
-    for ax in axis_labels:
-        print(
-            f"       Axis {ax}:  Bias = {np.mean(ba_agg[ax]['bias']):.4f} ± {np.std(ba_agg[ax]['bias']):.4f} m"
-        )
-
-    # 5d. Stride length
-    rec_stride_all = []
-    aruco_stride_all = []
-    for err in gen_errors:
-        sd = err[6]["stride_data"]
-        for side in ["r", "l"]:
-            rec_key = f"reconstruction_ankle_{side}"
-            aruco_key = f"aruco_ankle_{side}"
-            if rec_key in sd and len(sd[rec_key]["lengths"]) > 0:
-                rec_stride_all.extend(sd[rec_key]["lengths"])
-            if aruco_key in sd and len(sd[aruco_key]["lengths"]) > 0:
-                aruco_stride_all.extend(sd[aruco_key]["lengths"])
-    rec_stride_all = np.array(rec_stride_all)
-    aruco_stride_all = np.array(aruco_stride_all)
-
-    print()
-    print(f"  4) Stride length")
-    print(f"  {'─'*40}")
-    if len(rec_stride_all) > 0:
-        print(
-            f"     Reconstruction:  {np.mean(rec_stride_all):.4f} ± {np.std(rec_stride_all):.4f} m  (n={len(rec_stride_all)})"
-        )
-    else:
-        print(f"     Reconstruction:  No strides detected")
-    if len(aruco_stride_all) > 0:
-        print(
-            f"     ArUco (GT):      {np.mean(aruco_stride_all):.4f} ± {np.std(aruco_stride_all):.4f} m  (n={len(aruco_stride_all)})"
-        )
-    else:
-        print(f"     ArUco (GT):      No strides detected")
-
-    # 5e. Knee ROM
-    rom_rec_all = []
-    rom_aruco_all = []
-    for err in gen_errors:
-        kr = err[6]["knee_rom"]
-        for side in ["r", "l"]:
-            if f"reconstruction_{side}" in kr:
-                rom_rec_all.append(kr[f"reconstruction_{side}"]["rom"])
-            if f"aruco_{side}" in kr:
-                rom_aruco_all.append(kr[f"aruco_{side}"]["rom"])
-    rom_rec_all = np.array(rom_rec_all) if rom_rec_all else np.array([0.0])
-    rom_aruco_all = np.array(rom_aruco_all) if rom_aruco_all else np.array([0.0])
-
-    print()
-    print(f"  5) Knee ROM (Range of Motion)")
-    print(f"  {'─'*40}")
-    print(
-        f"     Reconstruction:  {np.mean(rom_rec_all):.2f} ± {np.std(rom_rec_all):.2f}°"
-    )
-    print(
-        f"     ArUco (GT):      {np.mean(rom_aruco_all):.2f} ± {np.std(rom_aruco_all):.2f}°"
-    )
-    if len(rom_rec_all) > 0 and len(rom_aruco_all) > 0:
-        rom_diff = np.mean(rom_rec_all) - np.mean(rom_aruco_all)
-        print(f"     Difference:      {rom_diff:+.2f}°")
-    print()
-    print("═" * W)
-
-    # ─────────────────────────────────────────────────────────────────────
-    #  PLOTS
-    # ─────────────────────────────────────────────────────────────────────
-
-    print()
-    print("  Generating plots...")
-    Path("Results").mkdir(exist_ok=True)
-
-    # Error over time: best, worst, mean
-    fig_best, ax_best = plt.subplots(1, 1, figsize=figsize)
-    ax_best.plot(
-        gen_errors[best_idx][1],
-        gen_errors[best_idx][0],
-        label="Best error",
-        color="green",
-    )
-    ax_best.set_title("Best error")
-    ax_best.set_xlabel("Time (ms)")
-    ax_best.set_ylabel("Euclidean error (m)")
-    ax_best.grid(True)
-    ax_best.set_ylim(0, 1)
-
-    fig_worst, ax_worst = plt.subplots(1, 1, figsize=figsize)
-    ax_worst.plot(
-        gen_errors[worst_idx][1],
-        gen_errors[worst_idx][0],
-        label="Worst error",
-        color="red",
-    )
-    ax_worst.set_title("Worst error")
-    ax_worst.set_xlabel("Time (ms)")
-    ax_worst.set_ylabel("Euclidean error (m)")
-    ax_worst.grid(True)
-    ax_worst.set_ylim(0, 1)
-
-    fig_mean, ax_mean = plt.subplots(1, 1, figsize=figsize)
-    ax_mean.plot(
-        gen_errors[mean_idx][1],
-        gen_errors[mean_idx][0],
-        label="Mean error",
-        color="blue",
-    )
-    ax_mean.set_title("Average error")
-    ax_mean.set_xlabel("Time (ms)")
-    ax_mean.set_ylabel("Euclidean error (m)")
-    ax_mean.grid(True)
-    ax_mean.set_ylim(0, 1)
-
-    # All errors overlaid
-    all_fig, all_ax = plt.subplots(1, 1, figsize=figsize)
-    for i, (err, t, *_) in enumerate(gen_errors):
-        all_ax.plot(t, err, label=f"File {i+1}")
-    all_ax.set_title("All errors")
-    all_ax.set_xlabel("Time (ms)")
-    all_ax.set_ylabel("Euclidean error (m)")
-    all_ax.grid(True)
-    all_ax.set_ylim(0, 1)
-
-    # Boxplot per subject
-    data_to_plot = [errors_by_subject[s] for s in subjects]
-    fig_box, ax_box = plt.subplots(figsize=figsize)
-    ax_box.boxplot(data_to_plot, labels=subjects)
-    ax_box.set_title("Euclidean Error Distribution by Subject")
-    ax_box.set_xlabel("Subject / Volunteer")
-    ax_box.set_ylabel("Euclidean Error (m)")
-    ax_box.grid(True)
-    ax_box.set_ylim(0, 0.8)
-    fig_box.savefig("Results/boxplot_error.png", dpi=300, bbox_inches="tight")
-    print("  Saved: Results/boxplot_error.png")
-
-    # Speed: best, worst, mean, all
-    for tag, idx in [("best", best_idx), ("worst", worst_idx), ("mean", mean_idx)]:
-        vel = gen_errors[idx][5]
-        fig_v, ax_v = plt.subplots(1, 1, figsize=figsize)
-        if (
-            "reconstruction_hip" in vel
-            and len(vel["reconstruction_hip"]["velocities"]) > 0
-        ):
-            ax_v.plot(
-                vel["reconstruction_hip"]["timestamps"] / 1000.0,
-                vel["reconstruction_hip"]["velocities"],
-                label="Reconstruction (hip)",
-                color="blue",
-                alpha=0.7,
-                linewidth=0.8,
-            )
-        if "aruco_hip" in vel and len(vel["aruco_hip"]["velocities"]) > 0:
-            ax_v.plot(
-                vel["aruco_hip"]["timestamps"] / 1000.0,
-                vel["aruco_hip"]["velocities"],
-                label="ArUco (hip)",
-                color="red",
-                alpha=0.7,
-                linewidth=0.8,
-            )
-        ax_v.set_title(f"Walking speed – {tag.capitalize()}")
-        ax_v.set_xlabel("Time (s)")
-        ax_v.set_ylabel("Speed (m/s)")
-        ax_v.legend()
-        ax_v.grid(True)
-        ax_v.set_ylim(0, 3)
-        fig_v.savefig(f"Results/velocity_{tag}.png", dpi=300, bbox_inches="tight")
-        print(f"  Saved: Results/velocity_{tag}.png")
-
-    fig_vel_all, ax_vel_all = plt.subplots(1, 1, figsize=figsize)
-    for err in gen_errors:
-        vd = err[5]
-        if (
-            "reconstruction_hip" in vd
-            and len(vd["reconstruction_hip"]["velocities"]) > 0
-        ):
-            ax_vel_all.plot(
-                vd["reconstruction_hip"]["timestamps"] / 1000.0,
-                vd["reconstruction_hip"]["velocities"],
-                alpha=0.3,
-                linewidth=0.6,
-            )
-    ax_vel_all.set_title("Walking speed – All captures")
-    ax_vel_all.set_xlabel("Time (s)")
-    ax_vel_all.set_ylabel("Speed (m/s)")
-    ax_vel_all.grid(True)
-    ax_vel_all.set_ylim(0, 3)
-    fig_vel_all.savefig("Results/velocity_all.png", dpi=300, bbox_inches="tight")
-    print("  Saved: Results/velocity_all.png")
-
-    # Bland-Altman
-    fig_ba, axs_ba = plt.subplots(1, 3, figsize=(15, 5))
-    fig_ba.suptitle("Bland-Altman: Reconstruction vs Ground Truth (mean capture)")
-    for ax_i, ax_name in enumerate(axis_labels):
-        ba = ba_data[ax_name]
-        axs_ba[ax_i].scatter(ba["mean"], ba["diff"], alpha=0.15, s=3, color="steelblue")
-        axs_ba[ax_i].axhline(
-            ba["bias"],
-            color="red",
-            linestyle="-",
-            linewidth=1.5,
-            label=f"Bias: {ba['bias']:.4f} m",
-        )
-        axs_ba[ax_i].axhline(
-            ba["upper_loa"],
-            color="gray",
-            linestyle="--",
-            linewidth=1,
-            label=f"+1.96σ: {ba['upper_loa']:.4f} m",
-        )
-        axs_ba[ax_i].axhline(
-            ba["lower_loa"],
-            color="gray",
-            linestyle="--",
-            linewidth=1,
-            label=f"-1.96σ: {ba['lower_loa']:.4f} m",
-        )
-        axs_ba[ax_i].set_xlabel(f"Mean {ax_name} (m)")
-        axs_ba[ax_i].set_ylabel(f"Difference {ax_name} (m)")
-        axs_ba[ax_i].set_title(f"Axis {ax_name}")
-        axs_ba[ax_i].legend(fontsize=7)
-        axs_ba[ax_i].grid(True, alpha=0.3)
-    fig_ba.tight_layout()
-    fig_ba.savefig("Results/bland_altman.png", dpi=300, bbox_inches="tight")
-    print("  Saved: Results/bland_altman.png")
-
-    # Knee ROM
-    kr_mean = gen_errors[mean_idx][6]["knee_rom"]
-    fig_rom, axs_rom = plt.subplots(1, 2, figsize=(12, 5))
-    fig_rom.suptitle("Knee angle – Mean capture")
-    for s_i, side in enumerate(["r", "l"]):
-        side_label = "Right" if side == "r" else "Left"
-        rec_key = f"reconstruction_{side}"
-        aruco_key = f"aruco_{side}"
-        hom_key = f"homogeneous_mcd_{side}"
-        if hom_key in kr_mean and aruco_key in kr_mean:
-            axs_rom[s_i].plot(
-                kr_mean[hom_key]["angles"],
-                label="Reconstruction",
-                color="blue",
-                alpha=0.8,
-            )
-            axs_rom[s_i].plot(
-                kr_mean[aruco_key]["angles"], label="ArUco (GT)", color="red", alpha=0.8
-            )
-        elif rec_key in kr_mean:
-            axs_rom[s_i].plot(
-                kr_mean[rec_key]["angles"],
-                label="Reconstruction",
-                color="blue",
-                alpha=0.8,
-            )
-        axs_rom[s_i].set_title(f"{side_label} knee")
-        axs_rom[s_i].set_xlabel("Sample")
-        axs_rom[s_i].set_ylabel("Flexion angle (°)")
-        axs_rom[s_i].legend()
-        axs_rom[s_i].grid(True, alpha=0.3)
-    fig_rom.tight_layout()
-    fig_rom.savefig("Results/knee_rom.png", dpi=300, bbox_inches="tight")
-    print("  Saved: Results/knee_rom.png")
-
-    print()
-    print("═" * W)
-    print("  Processing complete.")
-    print("═" * W)
-
-    process_files(target_files[best_idx], use_3d=True)
-
-    # Interactive 3D animation of the mean capture; it runs until its window is closed,
-    # so skip it with a non-interactive backend (e.g. MPLBACKEND=Agg, or no display).
-    if plt.get_backend().lower() not in ("agg", "pdf", "ps", "svg", "cairo", "template"):
-        animation(gen_errors[mean_idx][2], gen_errors[mean_idx][3], "mean")

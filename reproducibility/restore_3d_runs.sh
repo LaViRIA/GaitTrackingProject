@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copy the released trained runs of the paper (released_runs/3d/, see reproducibility/package_3d_runs.py)
+# Copy the released trained runs of the paper (released_runs/3d/, README "Released networks")
 # to runs/3d/, where the revision scripts look for them. A run that already exists in runs/3d/
 # (for example one you retrained) is left untouched.
 # Usage: reproducibility/restore_3d_runs.sh

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Screening of the input low-pass cutoff of TCN Lite (Sec. III-F; "Input cutoff of
-# the networks"; revision/cutoff_check.py). TCN Lite is retrained with input cutoffs of
+# Screening of the input low-pass cutoff of TCN Lite (Sec. III-F: moving the 7 Hz cutoff within
+# 5-13 Hz; revision/cutoff_check.py). TCN Lite is retrained with input cutoffs of
 # 5, 7, 9, 11 and 13 Hz, seeds 42 and 1, with the settings of train_all.sh and the 3D runs
 # (full-3D targets, 15 deg rotation augmentation) except a shortened training of 90 epochs
 # (the end of the second cosine cycle): 10 runs, ~35 min with 5 trainings in parallel on an
@@ -16,7 +16,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 CUTOFFS="${CUTOFFS:-5 7 9 11 13}"
 SEEDS="${SEEDS:-42 1}"
-OUTDIR="$RUNS_DIR/cutoff_check"
+OUTDIR="$REPO/runs/cutoff_check"
 STEPS=("$@")
 [ ${#STEPS[@]} -eq 0 ] && STEPS=(train score)
 mkdir -p "$OUTDIR"

@@ -1,5 +1,5 @@
 """
-Re-tuning of the analytical pipeline against the full-3D reference (3D switch, Phase 2).
+Tuning of the analytical pipeline against the 3D reference (Sec. III-E).
 
 Coordinate descent over the hyperparameter grid (plus the hip-separation mode), on the 80
 training trials only, minimising the global MPJPE (P95-trimmed, as in Table III) against
@@ -8,7 +8,7 @@ parameter is swept with the others fixed and set to its best value; rounds repea
 no parameter changes (at most 4 rounds). The test trials are not used.
 
 Usage (3D mode, the default): .venv/bin/python -m revision.tune3d
-Writes runs/revision3d/tune3d.json and .md.
+Writes runs/revision3d_leg/tune3d.json and .md.
 """
 import json
 
@@ -16,7 +16,7 @@ import process_all as pa
 from revision.common import ANA_CFG, GT_MODE, OUT, build_trials, fmt_table, metrics
 
 # Start of the search: the initial configuration, with the deployable 3D hips.
-START = {**pa.ANALYTICAL_CFG["sagittal"], "hip_sep_mode": ANA_CFG["hip_sep_mode"]}
+START = {**pa.ANALYTICAL_CFG["initial"], "hip_sep_mode": ANA_CFG["hip_sep_mode"]}
 
 GRID = {
     "cutoff_freq": [7, 9, 11, 13],
@@ -62,14 +62,14 @@ def main():
                 changed = True
         if not changed:
             break
-    final = build_trials(ana_cfgs={"final": as_cfg(cur), "first_submission": as_cfg({k: START[k] for k in GRID} | {"hip_sep_mode": "tape"})},
+    final = build_trials(ana_cfgs={"final": as_cfg(cur), "initial": as_cfg({k: START[k] for k in GRID} | {"hip_sep_mode": "tape"})},
                          nets=(), split_subset="train_subjects")
     summary = {"selected": cur, "rounds": rnd, "train_final": metrics(final, "final"),
-               "train_first_submission_cfg": metrics(final, "first_submission"), "history": history}
+               "train_initial_cfg": metrics(final, "initial"), "history": history}
     (OUT / "tune3d.json").write_text(json.dumps(summary, indent=1, default=str))
     md = ["# Analytical pipeline re-tuned on the 3D reference (80 training trials)\n",
           f"Selected: `{cur}` after {rnd} round(s). Training MPJPE {summary['train_final']['MPJPE']:.4f} m "
-          f"(initial configuration with tape hip width: {summary['train_first_submission_cfg']['MPJPE']:.4f} m).\n",
+          f"(initial configuration with tape hip width: {summary['train_initial_cfg']['MPJPE']:.4f} m).\n",
           fmt_table([h for h in history if h["round"] == rnd], ["parameter", "value", "MPJPE", "RelMPJPE", "selected"])]
     (OUT / "tune3d.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))

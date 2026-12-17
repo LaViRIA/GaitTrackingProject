@@ -2,7 +2,7 @@
 Score the TransPose-style runs against TCN Lite with the metrics of the paper.
 
 Run from the code repository root:
-  GAIT_GT_MODE=3d GAIT_MAIN_TAG=leg .venv/bin/python -m revision.eval_transpose [val|test]
+  GAIT_GT_MODE=3d .venv/bin/python -m revision.eval_transpose [val|test]
   TP_FUSION=ve ...   velocity network (Trans-B2) only, without the supporting-foot branch
   TP_FUSION=foot ... supporting-foot branch (Trans-B1) only, without the velocity network
 

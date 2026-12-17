@@ -1,6 +1,5 @@
 import json
 import random
-import os
 
 
 def generate_split(total_subjects=30, train_size=20, val_size=5, test_size=5):

@@ -2,17 +2,16 @@
 """Aggregate evaluate_full_neural_vs_analytical.py logs over several training seeds.
 
 Usage (from the repository root):
-    .venv/bin/python reproducibility/aggregate_seeds.py runs/3d_eval_leg/slot* \
-        [--diverged-above 0.5] [--json runs/aggregate.json]
+    .venv/bin/python reproducibility/aggregate_seeds.py runs/3d_eval_leg/slot[0-9]* \
+        [--json runs/revision3d_leg/aggregate3d.json]
 
 Each run directory must contain eval.log (as produced by revision/eval_seeds3d.py in
-runs/3d_eval_leg/slot<k>/).
-
-A network whose global MPJPE exceeds --diverged-above metres in a run is treated as a
-diverged training run: it is listed, and excluded from that network's mean/SD and from
-the Welch tests between networks. Pass --diverged-above inf to keep every run.
+runs/3d_eval_leg/slot<k>/). The divergence rule of the paper (validation loss, Sec. III-G) is
+applied before, when revision/eval_seeds3d.py assembles the slots, so every run is kept here.
+--diverged-above <m> additionally excludes a network's run whose global test MPJPE exceeds <m>
+metres (not used for the paper).
 """
-import sys, re, json, glob, argparse
+import re, json, argparse
 from pathlib import Path
 import numpy as np
 
@@ -56,8 +55,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("dirs", nargs="+")
     ap.add_argument("--json")
-    ap.add_argument("--diverged-above", type=float, default=0.5,
-                    help="global MPJPE (m) above which a network's run counts as diverged (default 0.5)")
+    ap.add_argument("--diverged-above", type=float, default=float("inf"),
+                    help="exclude a network's run whose global MPJPE (m) exceeds this (default: keep every run)")
     a = ap.parse_args()
 
     runs = {}
@@ -130,17 +129,22 @@ def main():
     except Exception as e:
         ttest_ind = None
         print("  (stats unavailable:", e, ")")
-    print("\n== Differences between networks (global MPJPE, Welch t-test over runs) ==")
-    for a_, b_ in (("TCN Lite", "Transformer"), ("TCN Lite", "TTL Lite"), ("Transformer", "TTL Lite")):
-        xa = np.array([runs[s]["mpjpe"][a_] for s in kept(a_)])
-        xb = np.array([runs[s]["mpjpe"][b_] for s in kept(b_)])
-        if len(xa) > 1 and len(xb) > 1 and ttest_ind is not None:
-            p = ttest_ind(xa, xb, equal_var=False).pvalue
-            print(f"  {a_} − {b_}: {100 * (xa.mean() - xb.mean()):+.2f} cm (n = {len(xa)}, {len(xb)}), Welch p = {p:.3f}")
+    for blk, label in (("mpjpe", "global MPJPE"), ("rel_mpjpe", "pelvis-relative MPJPE")):
+        print(f"\n== Differences between networks ({label}, Welch t-test over runs) ==")
+        for a_, b_ in (("TCN Lite", "Transformer"), ("TCN Lite", "TTL Lite"), ("Transformer", "TTL Lite")):
+            xa = np.array([runs[s][blk][a_] for s in kept(a_)])
+            xb = np.array([runs[s][blk][b_] for s in kept(b_)])
+            if len(xa) > 1 and len(xb) > 1 and ttest_ind is not None:
+                p = ttest_ind(xa, xb, equal_var=False).pvalue
+                print(f"  {a_} − {b_}: {100 * (xa.mean() - xb.mean()):+.2f} cm (n = {len(xa)}, {len(xb)}), Welch p = {p:.3g}")
 
     print("\n== Best epochs per seed ==")
     for s in seeds:
         print(f"  {s}: " + ", ".join(f"{k} {v}" for k, v in runs[s]["epochs"].items()) + f" | PivotNet acc {runs[s]['pivot_acc']}%")
+    acc = np.array([runs[s]["pivot_acc"] for s in seeds if runs[s]["pivot_acc"] is not None])
+    if len(acc) > 1:
+        summary["pivot_acc"] = {"values": acc.tolist(), "mean": acc.mean(), "sd": acc.std(ddof=1)}
+        print(f"  PivotNet test accuracy over runs: {acc.mean():.1f} ± {acc.std(ddof=1):.1f} % (mean ± SD)")
 
     if a.json:
         Path(a.json).write_text(json.dumps({"seeds": seeds, "runs": runs, "summary": summary}, indent=2, default=float))

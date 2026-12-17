@@ -151,7 +151,7 @@ def transpose_loss(pred_pose, pred_disp, target_pose, target_disp, anthropometri
     z = 0.0
     return total, {"total": total.item(), "mse_pose": l_s2.item(), "mse_disp": l_b2.item(),
                    "mse_speed": z, "mse_traj": l_b2.item(), "mse_bias": z, "mse_height": z,
-                   "mse_global": z, "bone": l_s1.item(), "smooth": l_b1.item()}
+                   "bone": l_s1.item(), "smooth": l_b1.item()}
 
 
 STAGE_LOSS = {"s1": "bone", "s2": "pose", "b1": "smooth", "b2": "disp"}  # keys of validate_multitask

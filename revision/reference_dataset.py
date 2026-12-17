@@ -176,23 +176,6 @@ def main():
     ages = [subj[s]['age'] for s in subj if subj[s]['age']]
     md.append(f"- Participants: height {ms(hts)} m; age {ms(ages,1)} years; anthropometric femur {ms([subj[s]['femur_anthro'] for s in subj],3)} m, tibia {ms([subj[s]['tibia_anthro'] for s in subj],3)} m, hip width {ms([subj[s]['hip_width'] for s in subj],3)} m.")
     split = json.loads((ROOT / "data_split.json").read_text())
-    split_rows = []
-    for label, sids in (
-        (f"All ({len(subj)})", sorted(subj, key=int)),
-        (f"Training ({len(split['train_subjects'])})", [str(x) for x in split["train_subjects"]]),
-        (f"Validation ({len(split['val_subjects'])})", [str(x) for x in split["val_subjects"]]),
-        (f"Test ({len(split['test_subjects'])})", [str(x) for x in split["test_subjects"]]),
-    ):
-        split_rows.append({
-            "subset": label,
-            "age (years)": ms([subj[s]["age"] for s in sids], 1),
-            "height (m)": ms([subj[s]["height"] for s in sids], 2),
-            "femur (m)": ms([subj[s]["femur_anthro"] for s in sids], 3),
-            "tibia (m)": ms([subj[s]["tibia_anthro"] for s in sids], 3),
-            "hip breadth (m)": ms([subj[s]["hip_width"] for s in sids], 3),
-        })
-    md.append("\n### Anthropometry by split (additional results, not in the paper)\n")
-    md.append(fmt_table(split_rows, list(split_rows[0].keys())) + "\n")
     test = {str(x) for x in split["test_subjects"]}
     for lab, rs in (("all trials", R), ("test trials", [r for r in R if r["subject"] in test])):
         n, k = sum(r["acc_samples"] for r in rs), sum(r["acc_saturated_samples"] for r in rs)
@@ -214,7 +197,7 @@ def main():
     md.append("\nA rigid segment has constant length, so the length SD bounds the combined error of two markers plus skin motion. Under independent errors the per-marker uncertainty is about SD/√2.")
     md.append("\n## IMU–camera synchronisation check\n")
     lag = np.array(g("sync_lag_ms"), float)
-    md.append(f"Lag that maximises the correlation between the optical knee angle and the IMU-only analytical knee angle (near leg, ±300 ms search): {ms(lag,1)} ms; median {np.nanmedian(lag):.0f} ms; |lag| ≤ 30 ms in {np.mean(np.abs(lag)<=30)*100:.0f} % of trials; peak correlation {ms(g('sync_peak_r'),2)}.")
+    md.append(f"Lag that maximises the correlation between the optical knee angle and the IMU-only analytical knee angle (near leg, ±300 ms search): {ms(lag,1)} ms; median {np.nanmedian(lag):.0f} ms; |lag| ≤ 30 ms in {int(np.sum(np.abs(lag)<=30))} of {len(lag)} trials ({np.mean(np.abs(lag)<=30)*100:.0f} %); peak correlation {ms(g('sync_peak_r'),2)}.")
     (OUT / "reference_dataset.md").write_text("\n".join(md) + "\n")
     (OUT / "reference_dataset.json").write_text(json.dumps(R, indent=1, default=float))
     print("\n".join(md))

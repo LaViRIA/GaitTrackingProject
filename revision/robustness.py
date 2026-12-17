@@ -1,6 +1,5 @@
 """
-Robustness and deployment realism (the two
-"remain to be quantified" limitations of the Discussion).
+Robustness and deployment realism (Sec. IV-G).
 
   * simulated mounting misalignment: the raw accelerometer and gyroscope data of
     the sensors are rotated by a fixed angle (all four sensors about the same sensor

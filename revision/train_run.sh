@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Trainings of the 3D switch (full-3D reference, models/targets3d.py) on one machine.
+# Trainings of the networks (full-3D reference, models/targets3d.py) on one machine.
 # Each run trains one network with one seed in its own snapshot of the package:
-#   runs/3d/<net>_aug<deg>_s<seed>/   (DONE marker written on success; finished runs are skipped,
+#   runs/3d/<net>_aug<deg>[_<TAG>]_s<seed>/   (DONE marker written on success; finished runs are skipped,
 #                                      so the script can simply be restarted after an outage)
 #
-# Usage: revision/train_monster.sh JOBS "NETS" "AUGS" "SEEDS" [extra env assignments...]
-#   e.g. revision/train_monster.sh 3 "tcn" "0 15" "42 1 2"
-#        revision/train_monster.sh 3 "pivot static tcn ttl trans" "15" "42 1 2 3 4"
+# Usage: revision/train_run.sh JOBS "NETS" "AUGS" "SEEDS" [extra env assignments...]
+#   e.g. revision/train_run.sh 3 "tcn" "0 15" "42 1 2"
+#        revision/train_run.sh 3 "pivot static tcn ttl trans" "15" "42 1 2 3 4"
 #   extra env, e.g. TCN_LOSS_ZERO=bone, is passed to the training and appended to the run name
 #   via TAG (e.g. TAG=nobone).
 # GPU: all jobs share CUDA device 0 (each TCN/TTL/Transformer job needs about 1.1 GB).
@@ -14,7 +14,7 @@ set -euo pipefail
 # Run from a private copy, so that editing this file while it runs cannot break it.
 if [ -z "${_TM_COPY:-}" ]; then
   REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-  tmp="$(mktemp /tmp/train_monster.XXXXXX.sh)"
+  tmp="$(mktemp /tmp/train_run.XXXXXX.sh)"
   cp "${BASH_SOURCE[0]}" "$tmp"
   _TM_COPY=1 REPO="$REPO" exec bash "$tmp" "$@"
 else
@@ -37,7 +37,8 @@ run_one() {
   if [ -f "$d/DONE" ]; then echo "[$(date +%T)] skip  $name"; return 0; fi
   rm -rf "$d"; mkdir -p "$d"
   tar -C "$REPO" -cf - --exclude=./.git --exclude=./.venv --exclude=./runs --exclude=./DataSet \
-      --exclude='__pycache__' --exclude=./DataSet_GaitFromIMU.zip --exclude=./released_runs . | tar -C "$d" -xf -
+      --exclude='__pycache__' --exclude=./DataSet_GaitFromIMU.zip --exclude=./DataSet_Final \
+      --exclude=./reference_results --exclude=./released_runs . | tar -C "$d" -xf -
   cd "$d"
   echo "[$(date +%T)] start $name"
   if env GAIT_GT_MODE=3d GAIT_ROT_AUG_DEG="$aug" $EXTRA OMP_NUM_THREADS="$THREADS" MKL_NUM_THREADS="$THREADS" \

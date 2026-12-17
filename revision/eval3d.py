@@ -1,11 +1,12 @@
 """
-Evaluation against the 3D optical reference (revision/gt3d.py), Sec. IV-G:
+Evaluation against the 3D optical reference (revision/gt3d.py), Secs. III-B, III-D, IV-A and IV-G:
 
   * reference quality (hip-centre separation, within-trial SD of the segment lengths), over the
-    100 trials of the training and test subjects;
+    100 trials of the training and test subjects, and the hip-separation ratio kappa = median
+    s / d_h over the 80 training trials (Sec. III-D; models/targets3d.K_HIP);
   * the five main seeds of TCN Lite and the Transformer and the analytical pipeline, anchored at
-    the first frame and additionally yaw-aligned, with per-axis errors and the lateral pelvis ATE;
-  * the sensitivity of the results to the joint-centre insets of the reference (d_knee, d_ankle).
+    the first frame (also on the frames common to all methods) and additionally yaw-aligned,
+    with per-axis errors and the lateral pelvis ATE.
 
 Metrics as in the paper: MPJPE (P95-trimmed, as in Table III), pelvis-relative MPJPE, untrimmed MPJPE.
 
@@ -17,30 +18,9 @@ import json
 import numpy as np
 
 import revision.common as C
+from models.targets3d import K_HIP
 from revision.common import GT_MODE, OUT, build_trials, metrics, fmt_table
 from revision.gt3d import build_gt3d
-
-
-def to3d(trials, **kw):
-    """Copies of the trials with the 3D reference and the predictions re-anchored at frame 0."""
-    out = []
-    for t in trials:
-        r = build_gt3d(t["mcd_path"], t["aruco_path"], **kw)
-        g3 = r["gt"]
-        if len(g3) != len(t["gt"]):
-            raise ValueError(f"{t['id']}: length mismatch")
-        u = copy.copy(t)
-        u["gt_sag"] = t["gt"]
-        u["gt"] = g3
-        u["observed"] = r["observed"]
-        u["preds"] = {}
-        shift = g3[0, :2].mean(0) - t["gt"][0, :2].mean(0)
-        for k, p in t["preds"].items():
-            u["preds"][k] = p if k.endswith("_rel") else p + shift
-        u["valid"] = dict(t["valid"])
-        out.append(u)
-    return out
-
 
 
 def yaw_align(trials):
@@ -122,8 +102,10 @@ def reference_quality():
              "SD": float(np.std([r[k] for r in rows if k in r])),
              "max": float(np.max([r[k] for r in rows if k in r]))} for k in sorted({k for r in rows for k in r} - {"subset", "hip_sep", "hip_width"})]
     ratio = np.array([r["hip_sep"] / r["hip_width"] for r in rows])
+    train = np.array([r["hip_sep"] / r["hip_width"] for r in rows if r["subset"] == "train_subjects"])
     return rows, summ, {"hip_sep_over_hip_width_mean": float(ratio.mean()), "sd": float(ratio.std()),
-                        "hip_sep_cm_mean": float(np.mean([r["hip_sep"] for r in rows]) * 100)}
+                        "hip_sep_cm_mean": float(np.mean([r["hip_sep"] for r in rows]) * 100),
+                        "kappa_train_median": float(np.median(train)), "kappa_train_trials": int(len(train))}
 
 
 def main3d():
@@ -171,24 +153,17 @@ def main3d():
         yaws[key] = np.abs([t["yaw"][m] for t in tya for m in t.get("yaw", {}) if m.startswith(pre)])
     gt_heading = np.array([np.degrees(np.arctan(np.polyfit(t["gt"][:, :2].mean(1)[:, 0], t["gt"][:, :2].mean(1)[:, 1], 1)[0]))
                            for t in tr])
-    sens = []
-    st, sr = C.released_seed("tcn"), C.released_seed("trans")
-    rep = {"analytical": "Analytical", runs[f"tcnmain_s{st}"]: f"TCN Lite s{st} (released)",
-           runs[f"transmain_s{sr}"]: f"Transformer s{sr} (released)"}
-    for dk, da in ((0.0, 0.0), (0.03, 0.02), (0.05, 0.035), (0.07, 0.05)):
-        t2 = to3d(tr, d_knee=dk, d_ankle=da)
-        sens.append({"inset knee/ankle (cm)": f"{dk*100:.0f} / {da*100:.1f}",
-                     **{lab: metrics(t2, m)["MPJPE"] for m, lab in rep.items()}})
-    from revision.gt3d import D_KNEE, D_ANKLE
     qrows, qsumm, qhip = reference_quality()
 
-    md = ["# 3D reference: quality, heading and per-axis errors (3D switch)\n",
+    md = ["# 3D reference: quality, heading and per-axis errors\n",
           "Reference: `revision/gt3d.py` (joint centres from the ArUco marker poses; far hip constructed from the near hip marker). "
           "Metrics in m. MPJPE and RelMPJPE are P95-trimmed per joint as in Table III; per-axis errors, lateral pelvis ATE and the "
           "observed-only MPJPE are untrimmed means. Networks: the five main seeds (divergence rule applied) of TCN Lite and the "
           "Transformer, trained on the 3D reference with ±15° rotation augmentation.\n",
           "## Reference quality (all 100 trials)\n",
           f"Hip-joint-centre separation {qhip['hip_sep_cm_mean']:.1f} cm on average, {qhip['hip_sep_over_hip_width_mean']:.3f} ± {qhip['sd']:.3f} of the tape hip width. "
+          f"Median ratio s / d_h over the {qhip['kappa_train_trials']} training trials (kappa of Sec. III-D): {qhip['kappa_train_median']:.3f} "
+          f"(value used by the analytical pipeline, models/targets3d.K_HIP: {K_HIP}). "
           "Within-trial SD of segment lengths on frames where both markers were detected (a rigid segment would give 0):\n",
           fmt_table(qsumm, ["quantity", "mean", "SD", "max"], "{:.2f}"),
           "\n## Anchored at frame 0 (translation only; primary)\n",
@@ -199,12 +174,10 @@ def main3d():
           f"Walking-path heading of the reference relative to the camera X axis (line fit of the pelvis path): {gt_heading.mean():.2f} ± {gt_heading.std():.2f}° "
           f"(range {gt_heading.min():.1f} to {gt_heading.max():.1f}°). Fitted |yaw| correction per trial: "
           + "; ".join(f"{k} {v.mean():.1f}° (max {v.max():.1f}°)" for k, v in yaws.items()) + ".\n",
-          fmt_table(rows_yaw, cols),
-          f"\n## Sensitivity to the marker-to-joint-centre inset (MPJPE, m; main setting {D_KNEE*100:.1f} / {D_ANKLE*100:.1f} cm)\n",
-          fmt_table(sens, ["inset knee/ankle (cm)"] + list(rep.values()))]
+          fmt_table(rows_yaw, cols)]
     (OUT / "eval3d.md").write_text("\n".join(md) + "\n")
     (OUT / "eval3d.json").write_text(json.dumps({"rows": rows, "rows_common_frames": rows_cf, "frames_common": n_cf, "rows_yaw": rows_yaw, "gt_heading_deg": gt_heading.tolist(),
-                                                 "inset": sens, "reference_quality": qsumm, "hip": qhip,
+                                                 "reference_quality": qsumm, "hip": qhip,
                                                  "yaw_abs_deg": {k: v.tolist() for k, v in yaws.items()}}, indent=1, default=str))
     print("\n".join(md))
 

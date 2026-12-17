@@ -2,11 +2,11 @@
 # One command for a whole reproduction. Choose a mode (README, "Choosing how far to reproduce"):
 #
 #   released  evaluate the released networks of the paper: every table and figure       CPU, ~30 min
-#             (restore_3d_runs.sh, test_networks.sh, tables_figures.sh; the architecture-search tables (Secs. III-F and IV-G) and figure (not in the paper) from
-#             our architecture-search scores in reference_results/revision3d_leg/)
+#             (restore_3d_runs.sh, test_networks.sh, tables_figures.sh; the architecture-search tables
+#             (Secs. III-F and IV-G) come from our scores in reference_results/revision3d_leg/)
 #   retrain   retrain every network of the paper with the architectures it reports, then evaluate:
 #             train_networks.sh, ablations.sh, cutoff_check.sh, test_networks.sh, tables_figures.sh
-#                                                                                  GPU, ~10.5 h
+#                                                                                  GPU, ~9.5 h
 #   full      as retrain, plus the architecture search (Secs. III-F and IV-G; arch_search.sh)  GPU, ~25-30 h
 #
 # (durations for one machine with an RTX 5070 running 6 trainings in parallel; option A on a 10-core laptop CPU)
@@ -23,7 +23,7 @@ mkdir -p runs
 exec > >(tee -a "runs/reproduce_$MODE.log") 2>&1
 echo "[$(date '+%F %T')] reproduce_all.sh $MODE"
 [ -x .venv/bin/python ] || "$HERE/setup_env.sh"
-[ -d "${DATASET:-DataSet}" ] || "$HERE/get_dataset.sh"
+[ -d DataSet ] || "$HERE/get_dataset.sh"
 
 if [ "$MODE" = released ]; then
   "$HERE/restore_3d_runs.sh"

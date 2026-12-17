@@ -17,8 +17,8 @@ Output directory: nn-results/ttl_lite/
 Checkpoints: nn-results/ttl_lite/checkpoints/best_ttl_lite.pt
 
 Usage:
-    python -m models.nn_ttl_lite                         # Training + evaluation
-    python -m models.nn_ttl_lite --eval-only             # Evaluation only
+    python -m models.nn_ttl_lite                  # Training (settings of the paper: train_all.sh)
+    (test-set evaluation: evaluate_full_neural_vs_analytical.py)
 
 Author: GaitTracking Project
 """
@@ -33,28 +33,25 @@ import argparse
 from pathlib import Path
 
 import numpy as np
-import matplotlib
-import matplotlib.pyplot as plt
 from scipy.interpolate import interp1d
-from scipy.stats import pearsonr
 
 import torch
-from models.targets3d import GT_MODE, ROT_AUG_DEG, apply_gt3d, rotate_sensors, config_tags, add_leg_scale, apply_leg_scale, arch_overrides
+from models.targets3d import (
+    ROT_AUG_DEG,
+    apply_gt3d,
+    rotate_sensors,
+    config_tags,
+    add_leg_scale,
+    apply_leg_scale,
+    arch_overrides,
+)
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.data import Dataset, DataLoader
 from torch.amp import autocast, GradScaler
 
 # Import the existing data-loading utilities
-from process_all import (
-    read_mcd_file,
-    read_aruco_file,
-    adjust_aruco_data,
-    measures_calculation,
-    process_files,
-    low_pass_filter,
-    split_char,
-)
+from process_all import read_mcd_file, read_aruco_file, adjust_aruco_data
 
 # ═══════════════════════════════════════════════════════════════════════
 #  CONFIGURATION
@@ -97,9 +94,6 @@ GRAD_CLIP = 1.0
 BONE_LOSS_WEIGHT = 0.1
 SMOOTH_LOSS_WEIGHT = 0.01
 HEIGHT_LOSS_WEIGHT = 0.02
-GLOBAL_JOINT_LOSS_WEIGHT = (
-    0.0  # Disabled: redundant with mse_pose + mse_traj (avoids cross noise)
-)
 DISP_LOSS_WEIGHT = (
     0.5  # Recalibrated with the dm scale (x10) to balance pose/disp gradients
 )
@@ -202,24 +196,6 @@ def prepare_capture(
             "ankle_l": aruco_data["L_ankle_position"],
         }
 
-        # Noise filtering of the depth (Y axis)
-        t_aruco = aruco_processed["hip"]["time"]
-        if len(t_aruco) > 1:
-            # Compute the mean sampling frequency (fs) in Hz
-            fs_aruco = 1000.0 / max(np.mean(np.diff(t_aruco)), 1.0)
-            for key in aruco_processed:
-                y_data = aruco_processed[key]["data"][:, 1]
-                # Low-pass filter to smooth the noisy depth
-                try:
-                    y_filtered = low_pass_filter(
-                        y_data, cutoff_freq=2.0, fs=fs_aruco, order=3
-                    )
-                    aruco_processed[key]["data"][:, 1] = y_filtered
-                except Exception:
-                    pass  # In case there are too few samples for the filter
-
-        # (The femur and tibia bone lengths are computed from the real 3D distances between markers)
-
         # ── Stack the sensor channels: [N, 24] ───────────────────────
         mcd_time = mcd_data["time"]
         N = len(mcd_time)
@@ -229,7 +205,7 @@ def prepare_capture(
             sensor_data[:, idx * 6 : idx * 6 + 3] = mcd_data[f"acceleration_{imu}"]
             sensor_data[:, idx * 6 + 3 : idx * 6 + 6] = mcd_data[f"gyro_{imu}"]
 
-        # ── Interpolate the ArUco positions to the MCD timestamps ────
+        # ── Valid time range of the markers on the MCD timestamps ────
         # Find the valid time range where ALL ArUco joints
         # (hip centre, knees and ankles) have data available
         aruco_raw_keys = ["hip", "knee_r", "knee_l", "ankle_r", "ankle_l"]
@@ -247,126 +223,13 @@ def prepare_capture(
         if n_valid < window_size:
             return None
 
-        valid_mcd_time = mcd_time[valid_time_mask]
-
-        # Interpolate the ArUco hip centre
-        hip_t = aruco_processed["hip"]["time"].astype(float)
-        hip_pos = aruco_processed["hip"]["data"]
-        hip_interp = [interp1d(hip_t, hip_pos[:, i], kind="linear") for i in range(3)]
-        hip_at_mcd = np.column_stack([hip_interp[i](valid_mcd_time) for i in range(3)])
-
-        # Interpolate knees and ankles to the MCD timestamps
-        joints_at_mcd = {}
-        for key in ["knee_r", "knee_l", "ankle_r", "ankle_l"]:
-            aruco_t = aruco_processed[key]["time"].astype(float)
-            aruco_pos = aruco_processed[key]["data"]
-
-            joint_interp = [
-                interp1d(aruco_t, aruco_pos[:, i], kind="linear") for i in range(3)
-            ]
-            joints_at_mcd[key] = np.column_stack(
-                [joint_interp[i](valid_mcd_time) for i in range(3)]
-            )
-
-        # ── Depth in straight walking: hip centre Y=0 and sagittal planes ±1/2 hip_width ──
-        # Get the anthropometric hip width from the MCD measurements
-        raw_hw = float(mcd_data["measures"].get("hip_width", 0.25))
-        hip_width = raw_hw  # if raw_hw > 0.05 else 0.25
-        half_hw = hip_width / 2.0
-
-        # Sign of Y according to the walking direction ('L' -> hip_r at +Y, 'R' -> hip_r at -Y)
-        side_sign = +1.0 if direction == "L" else -1.0
-        half_hw_r = +half_hw * side_sign
-        half_hw_l = -half_hw * side_sign
-
-        # Fix the pelvic centre at Y = 0.0 (walking in the sagittal plane)
-        hip_at_mcd[:, 1] = 0.0
-
-        # ── Build the relative GT with 6 joints ──────────────────────
-        # Order: hip_r, hip_l, knee_r, knee_l, ankle_r, ankle_l
-        gt_relative = np.zeros((N, N_JOINTS * N_COORDS))
-
-        knee_r_at_mcd = joints_at_mcd["knee_r"]
-        knee_l_at_mcd = joints_at_mcd["knee_l"]
-        ankle_r_at_mcd = joints_at_mcd["ankle_r"]
-        ankle_l_at_mcd = joints_at_mcd["ankle_l"]
-
-        # Positions relative to the hip centre [0, 0, 0]
-        hip_r_rel = np.column_stack(
-            [np.zeros(n_valid), np.full(n_valid, half_hw_r), np.zeros(n_valid)]
-        )
-        hip_l_rel = np.column_stack(
-            [np.zeros(n_valid), np.full(n_valid, half_hw_l), np.zeros(n_valid)]
-        )
-
-        knee_r_rel = np.column_stack(
-            [
-                knee_r_at_mcd[:, 0] - hip_at_mcd[:, 0],
-                np.full(n_valid, half_hw_r),
-                knee_r_at_mcd[:, 2] - hip_at_mcd[:, 2],
-            ]
-        )
-        knee_l_rel = np.column_stack(
-            [
-                knee_l_at_mcd[:, 0] - hip_at_mcd[:, 0],
-                np.full(n_valid, half_hw_l),
-                knee_l_at_mcd[:, 2] - hip_at_mcd[:, 2],
-            ]
-        )
-
-        ankle_r_rel = np.column_stack(
-            [
-                ankle_r_at_mcd[:, 0] - hip_at_mcd[:, 0],
-                np.full(n_valid, half_hw_r),
-                ankle_r_at_mcd[:, 2] - hip_at_mcd[:, 2],
-            ]
-        )
-        ankle_l_rel = np.column_stack(
-            [
-                ankle_l_at_mcd[:, 0] - hip_at_mcd[:, 0],
-                np.full(n_valid, half_hw_l),
-                ankle_l_at_mcd[:, 2] - hip_at_mcd[:, 2],
-            ]
-        )
-
-        all_rel_joints = [
-            hip_r_rel,
-            hip_l_rel,
-            knee_r_rel,
-            knee_l_rel,
-            ankle_r_rel,
-            ankle_l_rel,
-        ]
-
-        for j_idx, rel_pos in enumerate(all_rel_joints):
-            gt_relative[valid_time_mask, j_idx * 3 : (j_idx + 1) * 3] = rel_pos
-
-        # ── Estimate bone lengths (femur and tibia) directly from the 3D distances between markers ──
-        femur_r_dists = np.linalg.norm(knee_r_rel - hip_r_rel, axis=1)
-        femur_l_dists = np.linalg.norm(knee_l_rel - hip_l_rel, axis=1)
-        tibia_r_dists = np.linalg.norm(ankle_r_rel - knee_r_rel, axis=1)
-        tibia_l_dists = np.linalg.norm(ankle_l_rel - knee_l_rel, axis=1)
-
-        femur_length = float(np.mean(np.concatenate([femur_r_dists, femur_l_dists])))
-        tibia_length = float(np.mean(np.concatenate([tibia_r_dists, tibia_l_dists])))
-
-        # Store the absolute hip position (pelvic centre Y=0)
-        gt_hip = np.zeros((N, 3))
-        gt_hip[valid_time_mask] = hip_at_mcd
-
-        # Per-frame hip displacement (discrete velocity)
-        gt_hip_disp = np.zeros((N, 3))
-        hip_disp_valid = np.diff(hip_at_mcd, axis=0)
-        hip_disp_valid[:, 1] = 0.0  # No lateral Y displacement for straight walking
-        valid_indices = np.where(valid_time_mask)[0]
-        if len(valid_indices) > 1:
-            gt_hip_disp[valid_indices[1:]] = hip_disp_valid
+        # Anthropometric hip width (tape), an input of the network
+        hip_width = float(mcd_data["measures"].get("hip_width", 0.25))
 
         # 3D targets: joint centres from the ArUco marker poses (models/targets3d.py).
-        if GT_MODE == "3d":
-            _t3 = apply_gt3d(mcd_path, aruco_path, valid_time_mask)
-            gt_relative, gt_hip, gt_hip_disp = _t3["gt_relative"], _t3["gt_hip"], _t3["gt_hip_disp"]
-            femur_length, tibia_length = _t3["femur_length"], _t3["tibia_length"]
+        _t3 = apply_gt3d(mcd_path, aruco_path, valid_time_mask)
+        gt_relative, gt_hip, gt_hip_disp = _t3["gt_relative"], _t3["gt_hip"], _t3["gt_hip_disp"]
+        femur_length, tibia_length = _t3["femur_length"], _t3["tibia_length"]
 
         # Crop to the valid region for training efficiency
         if crop:
@@ -878,7 +741,6 @@ def deep_multitask_loss(
     disp_weight: float = DISP_LOSS_WEIGHT,
     traj_weight: float = TRAJ_LOSS_WEIGHT,
     height_weight: float = HEIGHT_LOSS_WEIGHT,
-    global_weight: float = GLOBAL_JOINT_LOSS_WEIGHT,
     speed_weight: float = SPEED_LOSS_WEIGHT,
     bias_weight: float = BIAS_LOSS_WEIGHT,
     disp_scale: float = DISP_SCALE_FACTOR,
@@ -944,18 +806,7 @@ def deep_multitask_loss(
     pred_disp_z_cumsum = pred_hip_cumsum[:, :, 2]
     mse_height = F.mse_loss(pred_disp_z_cumsum, target_h_kin_rel)
 
-    # 7. Optional global 3D loss (disabled by default to decouple noisy gradients)
-    if global_weight > 0.0:
-        pred_j = pred_pose.view(
-            pred_pose.shape[0], pred_pose.shape[1], N_JOINTS, N_COORDS
-        )
-        pred_hip_exp = pred_hip_cumsum.unsqueeze(2)
-        target_hip_exp = target_hip_cumsum.unsqueeze(2)
-        mse_global = F.mse_loss(pred_j + pred_hip_exp, target_j + target_hip_exp)
-    else:
-        mse_global = torch.tensor(0.0, device=pred_pose.device)
-
-    # 8. Physical constraints
+    # 7. Physical constraints
     bone = bone_length_loss(pred_pose, anthropometric)
     smooth = smoothness_loss(pred_pose) + smoothness_loss(pred_disp)
 
@@ -966,7 +817,6 @@ def deep_multitask_loss(
         + traj_weight * mse_traj
         + bias_weight * mse_bias
         + height_weight * mse_height
-        + global_weight * mse_global
         + bone_weight * bone
         + smooth_weight * smooth
     )
@@ -979,7 +829,6 @@ def deep_multitask_loss(
         "mse_traj": mse_traj.item(),
         "mse_bias": mse_bias.item(),
         "mse_height": mse_height.item(),
-        "mse_global": mse_global.item(),
         "bone": bone.item(),
         "smooth": smooth.item(),
     }
@@ -1006,7 +855,6 @@ def train_multitask_epoch(
     total_disp = 0.0
     total_traj = 0.0
     total_height = 0.0
-    total_global = 0.0
     total_bone = 0.0
     total_smooth = 0.0
     total_bias = 0.0
@@ -1038,7 +886,6 @@ def train_multitask_epoch(
         total_disp += loss_dict["mse_disp"]
         total_traj += loss_dict["mse_traj"]
         total_height += loss_dict["mse_height"]
-        total_global += loss_dict["mse_global"]
         total_bone += loss_dict["bone"]
         total_smooth += loss_dict["smooth"]
         total_bias += loss_dict["mse_bias"]
@@ -1062,7 +909,6 @@ def train_multitask_epoch(
         "disp": total_disp / n_batches,
         "traj": total_traj / n_batches,
         "height": total_height / n_batches,
-        "global": total_global / n_batches,
         "bone": total_bone / n_batches,
         "smooth": total_smooth / n_batches,
         "bias": total_bias / n_batches,
@@ -1078,7 +924,6 @@ def validate_multitask(model: nn.Module, loader: DataLoader) -> dict:
     total_disp = 0.0
     total_traj = 0.0
     total_height = 0.0
-    total_global = 0.0
     total_bone = 0.0
     total_smooth = 0.0
     total_bias = 0.0
@@ -1101,7 +946,6 @@ def validate_multitask(model: nn.Module, loader: DataLoader) -> dict:
         total_disp += loss_dict["mse_disp"]
         total_traj += loss_dict["mse_traj"]
         total_height += loss_dict["mse_height"]
-        total_global += loss_dict["mse_global"]
         total_bone += loss_dict["bone"]
         total_smooth += loss_dict["smooth"]
         total_bias += loss_dict["mse_bias"]
@@ -1114,7 +958,6 @@ def validate_multitask(model: nn.Module, loader: DataLoader) -> dict:
             "disp": 0,
             "traj": 0,
             "height": 0,
-            "global": 0,
             "bone": 0,
             "smooth": 0,
             "bias": 0,
@@ -1126,7 +969,6 @@ def validate_multitask(model: nn.Module, loader: DataLoader) -> dict:
         "disp": total_disp / n_batches,
         "traj": total_traj / n_batches,
         "height": total_height / n_batches,
-        "global": total_global / n_batches,
         "bone": total_bone / n_batches,
         "smooth": total_smooth / n_batches,
         "bias": total_bias / n_batches,
@@ -1333,849 +1175,9 @@ def predict_full_sequence_multitask(
 # ═══════════════════════════════════════════════════════════════════════
 
 
-def compute_mpjpe(
-    predictions: np.ndarray, targets: np.ndarray, percentile: float = 100.0
-) -> dict[str, float]:
-    """
-    Mean Per Joint Position Error (MPJPE) in metres.
-
-    Args:
-        predictions: [N, 18] predicted positions (relative or global)
-        targets: [N, 18] GT positions
-        percentile: Upper percentile to evaluate (default: 100.0 for the whole set; 95.0 to trim outliers)
-
-    Returns:
-        dict with the MPJPE per joint and the overall mean.
-    """
-    pred = predictions.reshape(-1, N_JOINTS, N_COORDS)
-    tgt = targets.reshape(-1, N_JOINTS, N_COORDS)
-
-    # Euclidean error per joint: [N, N_JOINTS]
-    per_joint_error = np.linalg.norm(pred - tgt, axis=-1)
-
-    result = {}
-    for j, name in enumerate(JOINT_NAMES):
-        err = per_joint_error[:, j]
-        if percentile is not None and percentile < 100.0:
-            threshold = np.percentile(err, percentile)
-            err = err[err <= threshold]
-        result[name] = float(np.mean(err))
-    result["mean"] = float(np.mean([result[name] for name in JOINT_NAMES]))
-
-    return result
-
-
-def compute_mae_per_joint(
-    predictions: np.ndarray, targets: np.ndarray, percentile: float = 100.0
-) -> dict[str, float]:
-    """MAE (Mean Absolute Error) per joint in metres."""
-    pred = predictions.reshape(-1, N_JOINTS, N_COORDS)
-    tgt = targets.reshape(-1, N_JOINTS, N_COORDS)
-
-    result = {}
-    for j, name in enumerate(JOINT_NAMES):
-        abs_diff = np.abs(pred[:, j, :] - tgt[:, j, :]).flatten()
-        if percentile is not None and percentile < 100.0:
-            threshold = np.percentile(abs_diff, percentile)
-            abs_diff = abs_diff[abs_diff <= threshold]
-        mae = float(np.mean(abs_diff))
-        result[name] = mae
-    result["mean"] = float(np.mean([result[name] for name in JOINT_NAMES]))
-
-    return result
-
-
-def compute_rmse_per_joint(
-    predictions: np.ndarray, targets: np.ndarray, percentile: float = 100.0
-) -> dict[str, float]:
-    """RMSE per joint in metres."""
-    pred = predictions.reshape(-1, N_JOINTS, N_COORDS)
-    tgt = targets.reshape(-1, N_JOINTS, N_COORDS)
-
-    result = {}
-    for j, name in enumerate(JOINT_NAMES):
-        diff_sq = ((pred[:, j, :] - tgt[:, j, :]) ** 2).flatten()
-        if percentile is not None and percentile < 100.0:
-            threshold = np.percentile(diff_sq, percentile)
-            diff_sq = diff_sq[diff_sq <= threshold]
-        rmse = float(np.sqrt(np.mean(diff_sq)))
-        result[name] = rmse
-    result["mean"] = float(np.mean([result[name] for name in JOINT_NAMES]))
-
-    return result
-
-
-def compute_pearson_per_joint(
-    predictions: np.ndarray, targets: np.ndarray
-) -> dict[str, dict[str, float]]:
-    """Pearson correlation per joint and axis."""
-    pred = predictions.reshape(-1, N_JOINTS, N_COORDS)
-    tgt = targets.reshape(-1, N_JOINTS, N_COORDS)
-    axis_labels = ["X", "Y", "Z"]
-
-    result = {}
-    for j, name in enumerate(JOINT_NAMES):
-        joint_corr = {}
-        for ax_i, ax_name in enumerate(axis_labels):
-            p = pred[:, j, ax_i]
-            t = tgt[:, j, ax_i]
-            if np.std(p) > 1e-10 and np.std(t) > 1e-10:
-                r_val, p_val = pearsonr(p, t)
-            else:
-                r_val, p_val = 0.0, 1.0
-            joint_corr[ax_name] = {"r": float(r_val), "p_value": float(p_val)}
-        result[name] = joint_corr
-
-    return result
-
-
-def compute_bland_altman(
-    predictions: np.ndarray, targets: np.ndarray
-) -> dict[str, dict[str, float]]:
-    """Bland-Altman analysis per axis."""
-    axis_labels = ["X", "Y", "Z"]
-    result = {}
-
-    for ax_i, ax_name in enumerate(axis_labels):
-        pred_ax = predictions[:, ax_i::3]  # All joints, axis ax_i
-        tgt_ax = targets[:, ax_i::3]
-
-        pred_flat = pred_ax.flatten()
-        tgt_flat = tgt_ax.flatten()
-
-        mean_vals = (pred_flat + tgt_flat) / 2.0
-        diff_vals = pred_flat - tgt_flat
-
-        bias = float(np.mean(diff_vals))
-        std_diff = float(np.std(diff_vals))
-        result[ax_name] = {
-            "bias": bias,
-            "std_diff": std_diff,
-            "upper_loa": bias + 1.96 * std_diff,
-            "lower_loa": bias - 1.96 * std_diff,
-        }
-
-    return result
-
-
-def compute_displacement_metrics(
-    all_pred_hip: np.ndarray,
-    all_gt_hip: np.ndarray,
-    all_pred_disp: np.ndarray,
-    all_gt_disp: np.ndarray,
-    epe_list: list[float],
-) -> dict:
-    """
-    Error metrics for the autonomous pelvic displacement (ATE & EPE).
-
-    Returns:
-        dict with ATE, EPE, Pearson r per axis and speed RMSE.
-    """
-    hip_diff = all_pred_hip - all_gt_hip  # [N, 3]
-    ate_per_frame = np.linalg.norm(hip_diff, axis=1)  # [N]
-
-    ate_mean = float(np.mean(ate_per_frame))
-    ate_std = float(np.std(ate_per_frame))
-    ate_max = float(np.max(ate_per_frame))
-
-    ate_x = float(np.mean(np.abs(hip_diff[:, 0])))
-    ate_y = float(np.mean(np.abs(hip_diff[:, 1])))
-    ate_z = float(np.mean(np.abs(hip_diff[:, 2])))
-
-    epe_mean = float(np.mean(epe_list)) if len(epe_list) > 0 else 0.0
-    epe_max = float(np.max(epe_list)) if len(epe_list) > 0 else 0.0
-
-    disp_diff = all_pred_disp - all_gt_disp
-    disp_rmse = float(np.sqrt(np.mean(disp_diff**2)))
-
-    corr_dict = {}
-    for i, ax in enumerate(["X", "Y", "Z"]):
-        if np.std(all_pred_hip[:, i]) > 1e-6 and np.std(all_gt_hip[:, i]) > 1e-6:
-            r_val, _ = pearsonr(all_pred_hip[:, i], all_gt_hip[:, i])
-        else:
-            r_val = 0.0
-        corr_dict[ax] = float(r_val)
-
-    return {
-        "ate_mean": ate_mean,
-        "ate_std": ate_std,
-        "ate_max": ate_max,
-        "ate_x": ate_x,
-        "ate_y": ate_y,
-        "ate_z": ate_z,
-        "epe_mean": epe_mean,
-        "epe_max": epe_max,
-        "disp_rmse": disp_rmse,
-        "pearson": corr_dict,
-    }
-
-
-def evaluate_on_captures(
-    model: nn.Module,
-    captures: list[dict],
-    norm_stats: dict,
-    label: str = "Test",
-    file_paths: list[tuple[str, str]] | None = None,
-    window_size: int = WINDOW_SIZE,
-) -> dict:
-    """
-    Evaluate the multi-task network on a list of complete captures.
-    If file_paths are given, also produce the full comparison
-    with the analytical pipeline for every metric.
-
-    Returns:
-        dict with all the evaluation metrics (NN and analytical).
-    """
-    all_predictions = []
-    all_targets = []
-    all_hip_preds = []
-    all_hip_gts = []
-    all_disp_preds = []
-    all_disp_gts = []
-    epe_list = []
-
-    # For the analytical pipeline
-    all_ana_predictions = []
-    all_ana_hip_preds = []
-    all_ana_disp_preds = []
-    epe_list_ana = []
-
-    for idx, cap in enumerate(captures):
-        anthropometric = np.array(
-            [
-                cap["femur_length"] / GaitDataset.BONE_NORM,
-                cap["tibia_length"] / GaitDataset.BONE_NORM,
-                cap["hip_width"] / GaitDataset.BONE_NORM,
-                1.0 if cap["direction"] == "R" else 0.0,
-            ],
-            dtype=np.float32,
-        )
-
-        pred_pose, pred_disp, pred_hip_global, valid = predict_full_sequence_multitask(
-            model,
-            cap["sensor_data"],
-            anthropometric,
-            norm_stats,
-            window_size=window_size,
-            initial_hip=cap["gt_hip"],
-        )
-
-        # Use only timesteps with valid GT and prediction
-        mask = cap["gt_mask"] & valid
-        if np.sum(mask) < 10:
-            continue
-
-        pred_valid = pred_pose[mask]
-        gt_valid = cap["gt_relative"][mask]
-
-        hip_pred_valid = pred_hip_global[mask]
-        hip_gt_valid = cap["gt_hip"][mask]
-
-        disp_pred_valid = pred_disp[mask]
-        disp_gt_valid = cap["gt_hip_disp"][mask]
-
-        all_predictions.append(pred_valid)
-        all_targets.append(gt_valid)
-        all_hip_preds.append(hip_pred_valid)
-        all_hip_gts.append(hip_gt_valid)
-        all_disp_preds.append(disp_pred_valid)
-        all_disp_gts.append(disp_gt_valid)
-
-        final_diff = float(np.linalg.norm(hip_pred_valid[-1] - hip_gt_valid[-1]))
-        epe_list.append(final_diff)
-
-        # Analytical inference if the files are available
-        if file_paths is not None and idx < len(file_paths):
-            mcd_path, aruco_path = file_paths[idx]
-            try:
-                ana_res = process_files((mcd_path, aruco_path), use_3d=False)
-                if ana_res is not None:
-                    rec = ana_res[2]
-                    hip_center = (rec["hip_r"] + rec["hip_l"]) / 2.0
-                    first_valid = cap.get("first_valid", 0)
-                    cap_len = len(cap["sensor_data"])
-
-                    ana_rel_cap = np.zeros((cap_len, N_JOINTS * N_COORDS))
-                    for j_idx, j_name in enumerate(JOINT_NAMES):
-                        ana_rel_cap[:, j_idx * 3 : (j_idx + 1) * 3] = (
-                            rec[j_name] - hip_center
-                        )[first_valid : first_valid + cap_len]
-
-                    ana_hip_global_cap = hip_center[first_valid : first_valid + cap_len]
-                    if len(ana_hip_global_cap) > 0 and len(cap["gt_hip"]) > 0:
-                        ana_offset = cap["gt_hip"][0] - ana_hip_global_cap[0]
-                        ana_hip_global_cap = ana_hip_global_cap + ana_offset
-
-                    ana_disp_cap = np.zeros((cap_len, 3))
-                    ana_disp_diff = np.diff(ana_hip_global_cap, axis=0)
-                    if len(ana_disp_diff) > 0:
-                        ana_disp_cap[1:] = ana_disp_diff
-
-                    all_ana_predictions.append(ana_rel_cap[mask])
-                    all_ana_hip_preds.append(ana_hip_global_cap[mask])
-                    all_ana_disp_preds.append(ana_disp_cap[mask])
-                    epe_list_ana.append(
-                        float(
-                            np.linalg.norm(
-                                ana_hip_global_cap[mask][-1] - hip_gt_valid[-1]
-                            )
-                        )
-                    )
-            except Exception:
-                pass
-
-    if len(all_predictions) == 0:
-        print(f"  [WARN] No valid predictions for {label}")
-        return {}
-
-    # Concatenate all the NN predictions
-    all_pred = np.concatenate(all_predictions, axis=0)
-    all_tgt = np.concatenate(all_targets, axis=0)
-    all_hip_p = np.concatenate(all_hip_preds, axis=0)
-    all_hip_g = np.concatenate(all_hip_gts, axis=0)
-    all_disp_p = np.concatenate(all_disp_preds, axis=0)
-    all_disp_g = np.concatenate(all_disp_gts, axis=0)
-
-    # ── Global 3D reconstruction (real-world space) ───────────────────
-    all_pred_global = np.zeros_like(all_pred)
-    all_tgt_global = np.zeros_like(all_tgt)
-    for j in range(N_JOINTS):
-        all_pred_global[:, j * 3 : (j + 1) * 3] = (
-            all_pred[:, j * 3 : (j + 1) * 3] + all_hip_p
-        )
-        all_tgt_global[:, j * 3 : (j + 1) * 3] = (
-            all_tgt[:, j * 3 : (j + 1) * 3] + all_hip_g
-        )
-
-    # NN metrics - relative pose (pelvis at [0, 0, 0])
-    mpjpe = compute_mpjpe(all_pred, all_tgt, percentile=100.0)
-    mpjpe_p95 = compute_mpjpe(all_pred, all_tgt, percentile=95.0)
-    mae = compute_mae_per_joint(all_pred, all_tgt, percentile=100.0)
-    mae_p95 = compute_mae_per_joint(all_pred, all_tgt, percentile=95.0)
-    rmse = compute_rmse_per_joint(all_pred, all_tgt, percentile=100.0)
-    rmse_p95 = compute_rmse_per_joint(all_pred, all_tgt, percentile=95.0)
-    pearson = compute_pearson_per_joint(all_pred, all_tgt)
-    bland_altman = compute_bland_altman(all_pred, all_tgt)
-    displacement_metrics = compute_displacement_metrics(
-        all_hip_p, all_hip_g, all_disp_p, all_disp_g, epe_list
-    )
-
-    # NN metrics - global 3D pose (camera / real-world space with odometry)
-    global_mpjpe_100 = compute_mpjpe(all_pred_global, all_tgt_global, percentile=100.0)
-    global_mpjpe_p95 = compute_mpjpe(all_pred_global, all_tgt_global, percentile=95.0)
-    global_mae_100 = compute_mae_per_joint(
-        all_pred_global, all_tgt_global, percentile=100.0
-    )
-    global_mae_p95 = compute_mae_per_joint(
-        all_pred_global, all_tgt_global, percentile=95.0
-    )
-    global_rmse_100 = compute_rmse_per_joint(
-        all_pred_global, all_tgt_global, percentile=100.0
-    )
-    global_rmse_p95 = compute_rmse_per_joint(
-        all_pred_global, all_tgt_global, percentile=95.0
-    )
-
-    # Analytical metrics (if available)
-    has_ana = (
-        len(all_ana_predictions) == len(all_predictions)
-        and len(all_ana_predictions) > 0
-    )
-    if has_ana:
-        all_ana_pred = np.concatenate(all_ana_predictions, axis=0)
-        all_ana_hip_p = np.concatenate(all_ana_hip_preds, axis=0)
-        all_ana_disp_p = np.concatenate(all_ana_disp_preds, axis=0)
-
-        all_ana_global = np.zeros_like(all_ana_pred)
-        for j in range(N_JOINTS):
-            all_ana_global[:, j * 3 : (j + 1) * 3] = (
-                all_ana_pred[:, j * 3 : (j + 1) * 3] + all_ana_hip_p
-            )
-
-        mpjpe_ana = compute_mpjpe(all_ana_pred, all_tgt, percentile=100.0)
-        mpjpe_ana_p95 = compute_mpjpe(all_ana_pred, all_tgt, percentile=95.0)
-        mae_ana = compute_mae_per_joint(all_ana_pred, all_tgt, percentile=100.0)
-        mae_ana_p95 = compute_mae_per_joint(all_ana_pred, all_tgt, percentile=95.0)
-        rmse_ana = compute_rmse_per_joint(all_ana_pred, all_tgt, percentile=100.0)
-        rmse_ana_p95 = compute_rmse_per_joint(all_ana_pred, all_tgt, percentile=95.0)
-        pearson_ana = compute_pearson_per_joint(all_ana_pred, all_tgt)
-        bland_altman_ana = compute_bland_altman(all_ana_pred, all_tgt)
-        displacement_metrics_ana = compute_displacement_metrics(
-            all_ana_hip_p, all_hip_g, all_ana_disp_p, all_disp_g, epe_list_ana
-        )
-
-        global_mpjpe_ana_100 = compute_mpjpe(
-            all_ana_global, all_tgt_global, percentile=100.0
-        )
-        global_mpjpe_ana_p95 = compute_mpjpe(
-            all_ana_global, all_tgt_global, percentile=95.0
-        )
-        global_mae_ana_100 = compute_mae_per_joint(
-            all_ana_global, all_tgt_global, percentile=100.0
-        )
-        global_mae_ana_p95 = compute_mae_per_joint(
-            all_ana_global, all_tgt_global, percentile=95.0
-        )
-        global_rmse_ana_100 = compute_rmse_per_joint(
-            all_ana_global, all_tgt_global, percentile=100.0
-        )
-        global_rmse_ana_p95 = compute_rmse_per_joint(
-            all_ana_global, all_tgt_global, percentile=95.0
-        )
-    else:
-        mpjpe_ana = mpjpe_ana_p95 = mae_ana = mae_ana_p95 = rmse_ana = rmse_ana_p95 = (
-            pearson_ana
-        ) = bland_altman_ana = displacement_metrics_ana = None
-        global_mpjpe_ana_100 = global_mpjpe_ana_p95 = global_mae_ana_100 = (
-            global_mae_ana_p95
-        ) = global_rmse_ana_100 = global_rmse_ana_p95 = None
-
-    # Print the results
-    print()
-    print("═" * W)
-    title_label = (
-        f"  COMPARATIVE EVALUATION – {label} (NN vs analytical pipeline)"
-        if has_ana
-        else f"  EVALUATION – {label}"
-    )
-    print(title_label)
-    print("═" * W)
-
-    print(f"\n  1) MPJPE relative pose (pelvis fixed at [0, 0, 0])")
-    print(f"  {'─' * 76}")
-    if has_ana:
-        print(
-            f"     {'Joint':<14}  {'NN (100%)':>10}  {'NN (P95%)':>10}  {'Analytical(100%)':>16}  {'Analytical(P95%)':>16}  {'Winner':>9}"
-        )
-        print(
-            f"     {'─' * 14}  {'─' * 10}  {'─' * 10}  {'─' * 16}  {'─' * 16}  {'─' * 9}"
-        )
-        win_m = "NN" if mpjpe_p95["mean"] < mpjpe_ana_p95["mean"] else "Analytical"
-        print(
-            f"     {'General':<14}  {mpjpe['mean']:>8.4f} m  {mpjpe_p95['mean']:>8.4f} m  {mpjpe_ana['mean']:>14.4f} m  {mpjpe_ana_p95['mean']:>14.4f} m  {win_m:>9}"
-        )
-        for name in JOINT_NAMES:
-            win_j = "NN" if mpjpe_p95[name] < mpjpe_ana_p95[name] else "Analytical"
-            print(
-                f"     {name:<14}  {mpjpe[name]:>8.4f} m  {mpjpe_p95[name]:>8.4f} m  {mpjpe_ana[name]:>14.4f} m  {mpjpe_ana_p95[name]:>14.4f} m  {win_j:>9}"
-            )
-    else:
-        print(
-            f"     Overall MPJPE:  {mpjpe['mean']:.4f} m  (95th percentile: {mpjpe_p95['mean']:.4f} m)"
-        )
-        for name in JOINT_NAMES:
-            print(
-                f"     {name:<14}  {mpjpe[name]:.4f} m  (P95: {mpjpe_p95[name]:.4f} m)"
-            )
-
-    print(f"\n  2) MAE relative pose per joint")
-    print(f"  {'─' * 76}")
-    if has_ana:
-        print(
-            f"     {'Joint':<14}  {'NN (100%)':>10}  {'NN (P95%)':>10}  {'Analytical(100%)':>16}  {'Analytical(P95%)':>16}  {'Winner':>9}"
-        )
-        print(
-            f"     {'─' * 14}  {'─' * 10}  {'─' * 10}  {'─' * 16}  {'─' * 16}  {'─' * 9}"
-        )
-        win_mae = "NN" if mae_p95["mean"] < mae_ana_p95["mean"] else "Analytical"
-        print(
-            f"     {'General':<14}  {mae['mean']:>8.4f} m  {mae_p95['mean']:>8.4f} m  {mae_ana['mean']:>14.4f} m  {mae_ana_p95['mean']:>14.4f} m  {win_mae:>9}"
-        )
-        for name in JOINT_NAMES:
-            win_j = "NN" if mae_p95[name] < mae_ana[name] else "Analytical"
-            print(
-                f"     {name:<14}  {mae[name]:>8.4f} m  {mae_p95[name]:>8.4f} m  {mae_ana[name]:>14.4f} m  {mae_ana_p95[name]:>14.4f} m  {win_j:>9}"
-            )
-    else:
-        print(
-            f"     Overall MAE:    {mae['mean']:.4f} m  (95th percentile: {mae_p95['mean']:.4f} m)"
-        )
-        for name in JOINT_NAMES:
-            print(f"     {name:<14}  {mae[name]:.4f} m  (P95: {mae_p95[name]:.4f} m)")
-
-    print(f"\n  3) RMSE relative pose per joint")
-    print(f"  {'─' * 76}")
-    if has_ana:
-        print(
-            f"     {'Joint':<14}  {'NN (100%)':>10}  {'NN (P95%)':>10}  {'Analytical(100%)':>16}  {'Analytical(P95%)':>16}  {'Winner':>9}"
-        )
-        print(
-            f"     {'─' * 14}  {'─' * 10}  {'─' * 10}  {'─' * 16}  {'─' * 16}  {'─' * 9}"
-        )
-        win_r = "NN" if rmse_p95["mean"] < rmse_ana_p95["mean"] else "Analytical"
-        print(
-            f"     {'General':<14}  {rmse['mean']:>8.4f} m  {rmse_p95['mean']:>8.4f} m  {rmse_ana['mean']:>14.4f} m  {rmse_ana_p95['mean']:>14.4f} m  {win_r:>9}"
-        )
-        for name in JOINT_NAMES:
-            win_j = "NN" if rmse_p95[name] < rmse_ana[name] else "Analytical"
-            print(
-                f"     {name:<14}  {rmse[name]:>8.4f} m  {rmse_p95[name]:>8.4f} m  {rmse_ana[name]:>14.4f} m  {rmse_ana_p95[name]:>14.4f} m  {win_j:>9}"
-            )
-    else:
-        print(
-            f"     Overall RMSE:   {rmse['mean']:.4f} m  (95th percentile: {rmse_p95['mean']:.4f} m)"
-        )
-        for name in JOINT_NAMES:
-            print(f"     {name:<14}  {rmse[name]:.4f} m  (P95: {rmse_p95[name]:.4f} m)")
-
-    print(f"\n  4) Pearson correlation r (pose per axis)")
-    print(f"  {'─' * 76}")
-    if has_ana:
-        print(
-            f"     {'Joint':<14}  {'NN (r_X / r_Y / r_Z)':>26}  {'Analytical (r_X / r_Y / r_Z)':>26}"
-        )
-        print(f"     {'─' * 14}  {'─' * 26}  {'─' * 26}")
-        for name in JOINT_NAMES:
-            rx_nn, ry_nn, rz_nn = (
-                pearson[name]["X"]["r"],
-                pearson[name]["Y"]["r"],
-                pearson[name]["Z"]["r"],
-            )
-            rx_an, ry_an, rz_an = (
-                pearson_ana[name]["X"]["r"],
-                pearson_ana[name]["Y"]["r"],
-                pearson_ana[name]["Z"]["r"],
-            )
-            print(
-                f"     {name:<14}  {rx_nn:>7.4f} / {ry_nn:>6.4f} / {rz_nn:>6.4f}  {rx_an:>7.4f} / {ry_an:>6.4f} / {rz_an:>6.4f}"
-            )
-    else:
-        print(f"     {'Joint':<12}  {'r_X':>8}  {'r_Y':>8}  {'r_Z':>8}")
-        print(f"     {'─' * 12}  {'─' * 8}  {'─' * 8}  {'─' * 8}")
-        for name in JOINT_NAMES:
-            rx = pearson[name]["X"]["r"]
-            ry = pearson[name]["Y"]["r"]
-            rz = pearson[name]["Z"]["r"]
-            print(f"     {name:<12}  {rx:>8.4f}  {ry:>8.4f}  {rz:>8.4f}")
-
-    print(f"\n  5) Bland-Altman (bias ± LoA per axis)")
-    print(f"  {'─' * 76}")
-    for ax_name in ["X", "Y", "Z"]:
-        ba_nn = bland_altman[ax_name]
-        if has_ana:
-            ba_an = bland_altman_ana[ax_name]
-            print(
-                f"     Axis {ax_name}:  NN = {ba_nn['bias']:+.4f}m (LoA [{ba_nn['lower_loa']:+.4f}, {ba_nn['upper_loa']:+.4f}]) │ "
-                f"Analytical = {ba_an['bias']:+.4f}m (LoA [{ba_an['lower_loa']:+.4f}, {ba_an['upper_loa']:+.4f}])"
-            )
-        else:
-            print(
-                f"     Axis {ax_name}:  Bias = {ba_nn['bias']:.4f} m,  "
-                f"LoA = [{ba_nn['lower_loa']:.4f}, {ba_nn['upper_loa']:.4f}] m"
-            )
-
-    print(f"\n  6) Autonomous pelvic displacement (global hip)")
-    print(f"  {'─' * 76}")
-    if has_ana:
-        d_nn = displacement_metrics
-        d_an = displacement_metrics_ana
-        print(
-            f"     {'Metric':<30}  {'NN (m)':>12}  {'Analytical (m)':>15}  {'Winner':>12}"
-        )
-        print(f"     {'─' * 30}  {'─' * 12}  {'─' * 15}  {'─' * 12}")
-        w_ate = "NN" if d_nn["ate_mean"] < d_an["ate_mean"] else "Analytical"
-        print(
-            f"     {'ATE Global':<30}  {d_nn['ate_mean']:>12.4f}  {d_an['ate_mean']:>15.4f}  {w_ate:>12}"
-        )
-        w_x = "NN" if d_nn["ate_x"] < d_an["ate_x"] else "Analytical"
-        print(
-            f"     {'ATE X axis (forward progression)':<30}  {d_nn['ate_x']:>12.4f}  {d_an['ate_x']:>15.4f}  {w_x:>12}"
-        )
-        w_y = "NN" if d_nn["ate_y"] < d_an["ate_y"] else "Analytical"
-        print(
-            f"     {'ATE Y axis (lateral displ.)':<30}  {d_nn['ate_y']:>12.4f}  {d_an['ate_y']:>15.4f}  {w_y:>12}"
-        )
-        w_z = "NN" if d_nn["ate_z"] < d_an["ate_z"] else "Analytical"
-        print(
-            f"     {'ATE Z axis (vertical osc.)':<30}  {d_nn['ate_z']:>12.4f}  {d_an['ate_z']:>15.4f}  {w_z:>12}"
-        )
-        w_epe = "NN" if d_nn["epe_mean"] < d_an["epe_mean"] else "Analytical"
-        print(
-            f"     {'EPE (final drift)':<30}  {d_nn['epe_mean']:>12.4f}  {d_an['epe_mean']:>15.4f}  {w_epe:>12}"
-        )
-        w_rx = (
-            "NN" if d_nn["pearson"]["X"] > d_an["pearson"]["X"] else "Analytical"
-        )
-        print(
-            f"     {'Correlation r (forward X)':<30}  {d_nn['pearson']['X']:>12.4f}  {d_an['pearson']['X']:>15.4f}  {w_rx:>12}"
-        )
-        w_rz = (
-            "NN" if d_nn["pearson"]["Z"] > d_an["pearson"]["Z"] else "Analytical"
-        )
-        print(
-            f"     {'Correlation r (oscillation Z)':<30}  {d_nn['pearson']['Z']:>12.4f}  {d_an['pearson']['Z']:>15.4f}  {w_rz:>12}"
-        )
-    else:
-        print(
-            f"     ATE (Absolute Trajectory Error): {displacement_metrics['ate_mean'] * 100:.2f} cm ± {displacement_metrics['ate_std'] * 100:.2f} cm"
-        )
-        print(
-            f"     ATE X axis (forward progression): {displacement_metrics['ate_x'] * 100:.2f} cm"
-        )
-        print(
-            f"     ATE Y axis (lateral displ.):      {displacement_metrics['ate_y'] * 100:.2f} cm"
-        )
-        print(
-            f"     ATE Z axis (vertical oscillation): {displacement_metrics['ate_z'] * 100:.2f} cm"
-        )
-        print(
-            f"     EPE (final drift at the end):     {displacement_metrics['epe_mean'] * 100:.2f} cm (Max: {displacement_metrics['epe_max'] * 100:.2f} cm)"
-        )
-        print(
-            f"     Correlation r (forward X axis):   {displacement_metrics['pearson']['X']:.4f}"
-        )
-        print(
-            f"     Correlation r (oscillation Z axis): {displacement_metrics['pearson']['Z']:.4f}"
-        )
-
-    # ── 7) Global 3D MPJPE (real-world space) ─────────────────────────
-    print(
-        f"\n  7) Global 3D MPJPE (real-world space / with accumulated displacement)"
-    )
-    print(f"  {'─' * 76}")
-    if has_ana:
-        print(
-            f"     {'Joint':<14}  {'NN (100%)':>10}  {'NN (P95%)':>10}  {'Analytical(100%)':>16}  {'Analytical(P95%)':>16}  {'Winner':>9}"
-        )
-        print(
-            f"     {'─' * 14}  {'─' * 10}  {'─' * 10}  {'─' * 16}  {'─' * 16}  {'─' * 9}"
-        )
-        win_gm = (
-            "NN"
-            if global_mpjpe_p95["mean"] < global_mpjpe_ana_p95["mean"]
-            else "Analytical"
-        )
-        print(
-            f"     {'General':<14}  {global_mpjpe_100['mean']:>8.4f} m  {global_mpjpe_p95['mean']:>8.4f} m  {global_mpjpe_ana_100['mean']:>14.4f} m  {global_mpjpe_ana_p95['mean']:>14.4f} m  {win_gm:>9}"
-        )
-        for name in JOINT_NAMES:
-            win_gj = (
-                "NN"
-                if global_mpjpe_p95[name] < global_mpjpe_ana_p95[name]
-                else "Analytical"
-            )
-            print(
-                f"     {name:<14}  {global_mpjpe_100[name]:>8.4f} m  {global_mpjpe_p95[name]:>8.4f} m  {global_mpjpe_ana_100[name]:>14.4f} m  {global_mpjpe_ana_p95[name]:>14.4f} m  {win_gj:>9}"
-            )
-    else:
-        print(
-            f"     Overall global MPJPE:  {global_mpjpe_100['mean']:.4f} m  (95th percentile: {global_mpjpe_p95['mean']:.4f} m)"
-        )
-        for name in JOINT_NAMES:
-            print(
-                f"     {name:<14}  {global_mpjpe_100[name]:.4f} m  (P95: {global_mpjpe_p95[name]:.4f} m)"
-            )
-
-    # ── 8) Global 3D MAE and RMSE ─────────────────────────────────────
-    print(f"\n  8) Global 3D MAE and RMSE (real-world space)")
-    print(f"  {'─' * 76}")
-    if has_ana:
-        print(
-            f"     Overall global MAE:   NN = {global_mae_100['mean']:.4f} m (P95: {global_mae_p95['mean']:.4f} m) │ "
-            f"Analytical = {global_mae_ana_100['mean']:.4f} m (P95: {global_mae_ana_p95['mean']:.4f} m)"
-        )
-        print(
-            f"     Overall global RMSE:  NN = {global_rmse_100['mean']:.4f} m (P95: {global_rmse_p95['mean']:.4f} m) │ "
-            f"Analytical = {global_rmse_ana_100['mean']:.4f} m (P95: {global_rmse_ana_p95['mean']:.4f} m)"
-        )
-    else:
-        print(
-            f"     Overall global MAE:   {global_mae_100['mean']:.4f} m  (95th percentile: {global_mae_p95['mean']:.4f} m)"
-        )
-        print(
-            f"     Overall global RMSE:  {global_rmse_100['mean']:.4f} m  (95th percentile: {global_rmse_p95['mean']:.4f} m)"
-        )
-
-    print("═" * W)
-
-    return {
-        "mpjpe": mpjpe,
-        "mpjpe_p95": mpjpe_p95,
-        "mae": mae,
-        "mae_p95": mae_p95,
-        "rmse": rmse,
-        "rmse_p95": rmse_p95,
-        "global_mpjpe": global_mpjpe_100,
-        "global_mpjpe_p95": global_mpjpe_p95,
-        "global_mae": global_mae_100,
-        "global_mae_p95": global_mae_p95,
-        "global_rmse": global_rmse_100,
-        "global_rmse_p95": global_rmse_p95,
-        "pearson": pearson,
-        "bland_altman": bland_altman,
-        "displacement": displacement_metrics,
-        "mpjpe_ana": mpjpe_ana,
-        "mpjpe_ana_p95": mpjpe_ana_p95 if has_ana else None,
-        "mae_ana": mae_ana,
-        "mae_ana_p95": mae_ana_p95 if has_ana else None,
-        "rmse_ana": rmse_ana,
-        "rmse_ana_p95": rmse_ana_p95 if has_ana else None,
-        "global_mpjpe_ana": global_mpjpe_ana_100 if has_ana else None,
-        "global_mpjpe_ana_p95": global_mpjpe_ana_p95 if has_ana else None,
-        "global_mae_ana": global_mae_ana_100 if has_ana else None,
-        "global_mae_ana_p95": global_mae_ana_p95 if has_ana else None,
-        "global_rmse_ana": global_rmse_ana_100 if has_ana else None,
-        "global_rmse_ana_p95": global_rmse_ana_p95 if has_ana else None,
-        "pearson_ana": pearson_ana,
-        "bland_altman_ana": bland_altman_ana,
-        "displacement_ana": displacement_metrics_ana,
-        "all_predictions": all_pred,
-        "all_targets": all_tgt,
-        "all_pred_global": all_pred_global,
-        "all_tgt_global": all_tgt_global,
-        "all_hip_preds": all_hip_preds,
-        "all_hip_gts": all_hip_gts,
-    }
-
-
 # ═══════════════════════════════════════════════════════════════════════
 #  COMPARISON WITH THE ANALYTICAL PIPELINE
 # ═══════════════════════════════════════════════════════════════════════
-
-
-def compare_with_analytical(
-    model: nn.Module,
-    test_captures: list[dict],
-    test_file_paths: list[tuple[str, str]],
-    norm_stats: dict,
-    window_size: int = WINDOW_SIZE,
-) -> dict:
-    """
-    Compare the multi-task network predictions with the existing analytical
-    reconstruction (process_all.py), using ArUco as ground truth.
-
-    Returns:
-        dict with comparative metrics.
-    """
-    print()
-    print("═" * W)
-    print("  COMPARISON: multi-task neural network vs analytical pipeline")
-    print("═" * W)
-
-    nn_errors = []
-    analytical_errors = []
-    capture_labels = []
-
-    for cap, (mcd_path, aruco_path) in zip(test_captures, test_file_paths):
-        label = f"{Path(mcd_path).parent.name}/{Path(mcd_path).name}"
-
-        # ── Multi-task NN prediction ─────────────────────────────────
-        anthropometric = np.array(
-            [
-                cap["femur_length"] / GaitDataset.BONE_NORM,
-                cap["tibia_length"] / GaitDataset.BONE_NORM,
-                cap["hip_width"] / GaitDataset.BONE_NORM,
-                1.0 if cap["direction"] == "R" else 0.0,
-            ],
-            dtype=np.float32,
-        )
-
-        nn_pred_pose, nn_pred_disp, nn_hip_global, nn_valid = (
-            predict_full_sequence_multitask(
-                model,
-                cap["sensor_data"],
-                anthropometric,
-                norm_stats,
-                window_size=window_size,
-                initial_hip=cap["gt_hip"],
-            )
-        )
-        nn_pred = nn_pred_pose
-
-        # ── Analytical reconstruction ────────────────────────────────
-        try:
-            analytical_result = process_files((mcd_path, aruco_path), use_3d=False)
-            if analytical_result is None:
-                continue
-        except Exception as e:
-            print(f"  [SKIP] Analytical failed for {label}: {e}")
-            continue
-
-        _, _, reconstruction, aruco_processed, homogeneous_data, _, _ = (
-            analytical_result
-        )
-
-        # Convert the analytical reconstruction to hip-relative positions
-        hip_center = (reconstruction["hip_r"] + reconstruction["hip_l"]) / 2.0
-
-        analytical_relative = {}
-        for j_name in JOINT_NAMES:
-            analytical_relative[j_name] = reconstruction[j_name] - hip_center
-
-        # Compare at the valid timestamps
-        mask = cap["gt_mask"] & nn_valid
-        n_valid = int(np.sum(mask))
-        if n_valid < 10:
-            continue
-
-        # Relative GT
-        gt_rel = cap["gt_relative"][mask]
-
-        # Relative NN
-        nn_rel = nn_pred[mask]
-
-        # Relative analytical (synchronized with the first_valid offset)
-        first_valid = cap.get("first_valid", 0)
-        cap_len = len(cap["sensor_data"])
-        analytical_rel = np.zeros_like(nn_rel)
-
-        for j_idx, j_name in enumerate(JOINT_NAMES):
-            analytic_slice = analytical_relative[j_name][
-                first_valid : first_valid + cap_len
-            ]
-            if len(analytic_slice) == cap_len:
-                analytical_rel[:, j_idx * 3 : (j_idx + 1) * 3] = analytic_slice[mask]
-
-        # MPJPE
-        nn_mpjpe = compute_mpjpe(nn_rel, gt_rel)["mean"]
-        analytical_mpjpe = compute_mpjpe(analytical_rel, gt_rel)["mean"]
-
-        nn_errors.append(nn_mpjpe)
-        analytical_errors.append(analytical_mpjpe)
-        capture_labels.append(label)
-
-        print(
-            f"  {label:<30}  "
-            f"NN: {nn_mpjpe:.4f} m  │  "
-            f"Analytical: {analytical_mpjpe:.4f} m  │  "
-            f"{'NN' if nn_mpjpe < analytical_mpjpe else 'Analytical'}"
-        )
-
-    if len(nn_errors) == 0:
-        print("  [WARN] No captures could be compared")
-        return {}
-
-    nn_errors = np.array(nn_errors)
-    analytical_errors = np.array(analytical_errors)
-
-    print()
-    print(f"  {'─' * 50}")
-    print(
-        f"  Mean NN MPJPE:             {np.mean(nn_errors):.4f} "
-        f"± {np.std(nn_errors):.4f} m"
-    )
-    print(
-        f"  Mean analytical MPJPE:     {np.mean(analytical_errors):.4f} "
-        f"± {np.std(analytical_errors):.4f} m"
-    )
-    nn_wins = int(np.sum(nn_errors < analytical_errors))
-    print(f"  NN wins in:                {nn_wins}/{len(nn_errors)} captures")
-    improvement = (
-        (np.mean(analytical_errors) - np.mean(nn_errors))
-        / np.mean(analytical_errors)
-        * 100
-    )
-    print(f"  Relative improvement:      {improvement:+.1f}%")
-    print("═" * W)
-
-    return {
-        "nn_errors": nn_errors,
-        "analytical_errors": analytical_errors,
-        "labels": capture_labels,
-        "nn_mean": float(np.mean(nn_errors)),
-        "analytical_mean": float(np.mean(analytical_errors)),
-        "improvement_pct": float(improvement),
-    }
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -2183,567 +1185,15 @@ def compare_with_analytical(
 # ═══════════════════════════════════════════════════════════════════════
 
 
-def plot_training_curves(history: dict, save_dir: Path):
-    """Plot the training curves."""
-    fig, axes = plt.subplots(1, 3, figsize=(18, 5))
-
-    # Loss total
-    axes[0].plot(history["train_loss"], label="Train", color="#4472C4", alpha=0.8)
-    axes[0].plot(history["val_loss"], label="Validation", color="#ED7D31", alpha=0.8)
-    axes[0].set_title("Total loss", fontweight="bold")
-    axes[0].set_xlabel("Epoch")
-    axes[0].set_ylabel("Loss")
-    axes[0].legend()
-    axes[0].grid(True, alpha=0.3)
-    axes[0].set_yscale("log")
-
-    # Pose Loss / MSE
-    pose_tr_key = "train_pose" if "train_pose" in history else "train_mse"
-    pose_va_key = "val_pose" if "val_pose" in history else "val_mse"
-    if pose_tr_key in history and len(history[pose_tr_key]) > 0:
-        axes[1].plot(
-            history[pose_tr_key], label="Train Pose", color="#4472C4", alpha=0.8
-        )
-        axes[1].plot(history[pose_va_key], label="Val Pose", color="#ED7D31", alpha=0.8)
-    axes[1].set_title("Joint pose MSE", fontweight="bold")
-    axes[1].set_xlabel("Epoch")
-    axes[1].set_ylabel("MSE")
-    axes[1].legend()
-    axes[1].grid(True, alpha=0.3)
-    axes[1].set_yscale("log")
-
-    # Learning rate
-    axes[2].plot(history["lr"], color="#70AD47")
-    axes[2].set_title("Learning Rate", fontweight="bold")
-    axes[2].set_xlabel("Epoch")
-    axes[2].set_ylabel("LR")
-    axes[2].grid(True, alpha=0.3)
-    axes[2].set_yscale("log")
-
-    plt.suptitle(
-        "Training curves – reconstruction neural network",
-        fontsize=14,
-        fontweight="bold",
-    )
-    plt.tight_layout()
-    fig.savefig(save_dir / "training_curves.png", dpi=200, bbox_inches="tight")
-    plt.close(fig)
-    print(f"  Saved: {save_dir / 'training_curves.png'}")
-
-
-def plot_mpjpe_comparison(eval_metrics: dict, save_dir: Path):
-    """Boxplot of the MPJPE per joint."""
-    if "per_capture_mpjpe" not in eval_metrics:
-        return
-
-    per_capture = eval_metrics["per_capture_mpjpe"]
-
-    fig, ax = plt.subplots(figsize=(10, 6))
-
-    data_per_joint = {}
-    for name in JOINT_NAMES:
-        data_per_joint[name] = [cap[name] for cap in per_capture]
-
-    positions = list(range(len(JOINT_NAMES)))
-    bp = ax.boxplot(
-        [data_per_joint[name] for name in JOINT_NAMES],
-        positions=positions,
-        patch_artist=True,
-        widths=0.6,
-    )
-    ax.set_xticks(positions)
-    ax.set_xticklabels([n.replace("_", " ").title() for n in JOINT_NAMES])
-
-    colors = ["#4472C4", "#ED7D31", "#A5A5A5", "#FFC000"]
-    for patch, color in zip(bp["boxes"], colors):
-        patch.set_facecolor(color)
-        patch.set_alpha(0.7)
-
-    ax.set_title("MPJPE per joint (test set)", fontsize=14, fontweight="bold")
-    ax.set_ylabel("MPJPE (m)")
-    ax.grid(True, alpha=0.3, axis="y")
-
-    # Global mean line
-    global_mean = eval_metrics["mpjpe"]["mean"]
-    ax.axhline(
-        global_mean,
-        color="red",
-        linestyle="--",
-        alpha=0.7,
-        label=f"Global mean: {global_mean:.4f} m",
-    )
-    ax.legend()
-
-    plt.tight_layout()
-    fig.savefig(save_dir / "mpjpe_boxplot.png", dpi=200, bbox_inches="tight")
-    plt.close(fig)
-    print(f"  Saved: {save_dir / 'mpjpe_boxplot.png'}")
-
-
-def plot_trajectory_comparison(
-    capture: dict,
-    nn_pred: np.ndarray,
-    nn_valid: np.ndarray,
-    save_dir: Path,
-    capture_label: str = "sample",
-):
-    """Plot comparative trajectories (NN vs GT) in the sagittal plane."""
-    mask = capture["gt_mask"] & nn_valid
-    if np.sum(mask) < 10:
-        return
-
-    gt = capture["gt_relative"][mask]
-    pred = nn_pred[mask]
-    time_s = (capture["timestamps"][mask] - capture["timestamps"][mask][0]) / 1000.0
-
-    fig, axes = plt.subplots(2, 2, figsize=(14, 10))
-    fig.suptitle(
-        f"Relative trajectories – {capture_label}",
-        fontsize=14,
-        fontweight="bold",
-    )
-
-    for j_idx, (j_name, ax) in enumerate(zip(JOINT_NAMES, axes.flatten())):
-        gt_x = gt[:, j_idx * 3]
-        gt_z = gt[:, j_idx * 3 + 2]
-        pred_x = pred[:, j_idx * 3]
-        pred_z = pred[:, j_idx * 3 + 2]
-
-        ax.plot(time_s, gt_x, label="GT X", color="#4472C4", alpha=0.8)
-        ax.plot(
-            time_s, pred_x, label="NN X", color="#4472C4", linestyle="--", alpha=0.6
-        )
-        ax.plot(time_s, gt_z, label="GT Z", color="#ED7D31", alpha=0.8)
-        ax.plot(
-            time_s, pred_z, label="NN Z", color="#ED7D31", linestyle="--", alpha=0.6
-        )
-
-        ax.set_title(j_name.replace("_", " ").title(), fontweight="bold")
-        ax.set_xlabel("Time (s)")
-        ax.set_ylabel("Relative position (m)")
-        ax.legend(fontsize=8)
-        ax.grid(True, alpha=0.3)
-
-    plt.tight_layout()
-    fig.savefig(
-        save_dir / f"trajectory_{capture_label}.png",
-        dpi=200,
-        bbox_inches="tight",
-    )
-    plt.close(fig)
-    print(f"  Saved: {save_dir / f'trajectory_{capture_label}.png'}")
-
-
-def plot_nn_vs_analytical(comparison: dict, save_dir: Path):
-    """Bar chart comparing NN vs analytical."""
-    if not comparison or len(comparison.get("nn_errors", [])) == 0:
-        return
-
-    fig, axes = plt.subplots(1, 2, figsize=(14, 6))
-
-    # Bars per capture
-    n = len(comparison["nn_errors"])
-    x = np.arange(n)
-    width = 0.35
-
-    axes[0].bar(
-        x - width / 2,
-        comparison["nn_errors"],
-        width,
-        label="Neural network",
-        color="#4472C4",
-        alpha=0.8,
-    )
-    axes[0].bar(
-        x + width / 2,
-        comparison["analytical_errors"],
-        width,
-        label="Analytical",
-        color="#ED7D31",
-        alpha=0.8,
-    )
-    axes[0].set_xlabel("Capture")
-    axes[0].set_ylabel("MPJPE (m)")
-    axes[0].set_title("MPJPE per capture", fontweight="bold")
-    axes[0].legend()
-    axes[0].grid(True, alpha=0.3, axis="y")
-    if n <= 20:
-        axes[0].set_xticks(x)
-        axes[0].set_xticklabels(
-            [label.split("/")[-1] for label in comparison["labels"]],
-            rotation=45,
-            ha="right",
-            fontsize=7,
-        )
-
-    # Summary
-    methods = ["Neural network", "Analytical"]
-    means = [comparison["nn_mean"], comparison["analytical_mean"]]
-    colors = ["#4472C4", "#ED7D31"]
-    bars = axes[1].bar(methods, means, color=colors, alpha=0.8, width=0.5)
-    axes[1].set_ylabel("Mean MPJPE (m)")
-    axes[1].set_title("Global comparison", fontweight="bold")
-    axes[1].grid(True, alpha=0.3, axis="y")
-    for bar, val in zip(bars, means):
-        axes[1].text(
-            bar.get_x() + bar.get_width() / 2,
-            bar.get_height() + 0.001,
-            f"{val:.4f}",
-            ha="center",
-            fontweight="bold",
-        )
-
-    plt.suptitle(
-        "Comparison: neural network vs analytical pipeline",
-        fontsize=14,
-        fontweight="bold",
-    )
-    plt.tight_layout()
-    fig.savefig(save_dir / "nn_vs_analytical.png", dpi=200, bbox_inches="tight")
-    plt.close(fig)
-    print(f"  Saved: {save_dir / 'nn_vs_analytical.png'}")
-
-
-def plot_bland_altman_nn(eval_metrics: dict, save_dir: Path):
-    """Bland-Altman plots for the neural network."""
-    if "bland_altman" not in eval_metrics:
-        return
-
-    ba = eval_metrics["bland_altman"]
-    pred = eval_metrics["all_predictions"]
-    tgt = eval_metrics["all_targets"]
-
-    axis_labels = ["X", "Y", "Z"]
-
-    fig, axes = plt.subplots(1, 3, figsize=(16, 5))
-    fig.suptitle(
-        "Bland-Altman: neural network vs ground truth",
-        fontsize=14,
-        fontweight="bold",
-    )
-
-    for ax_i, ax_name in enumerate(axis_labels):
-        pred_ax = pred[:, ax_i::3].flatten()
-        tgt_ax = tgt[:, ax_i::3].flatten()
-
-        mean_vals = (pred_ax + tgt_ax) / 2.0
-        diff_vals = pred_ax - tgt_ax
-        ba_info = ba[ax_name]
-
-        axes[ax_i].scatter(mean_vals, diff_vals, alpha=0.05, s=2, color="steelblue")
-        axes[ax_i].axhline(
-            ba_info["bias"],
-            color="red",
-            linestyle="-",
-            linewidth=1.5,
-            label=f"Bias: {ba_info['bias']:.4f} m",
-        )
-        axes[ax_i].axhline(
-            ba_info["upper_loa"],
-            color="gray",
-            linestyle="--",
-            linewidth=1,
-            label=f"+1.96σ: {ba_info['upper_loa']:.4f} m",
-        )
-        axes[ax_i].axhline(
-            ba_info["lower_loa"],
-            color="gray",
-            linestyle="--",
-            linewidth=1,
-            label=f"-1.96σ: {ba_info['lower_loa']:.4f} m",
-        )
-        axes[ax_i].set_xlabel(f"Mean {ax_name} (m)")
-        axes[ax_i].set_ylabel(f"Difference {ax_name} (m)")
-        axes[ax_i].set_title(f"Axis {ax_name}")
-        axes[ax_i].legend(fontsize=7)
-        axes[ax_i].grid(True, alpha=0.3)
-
-    plt.tight_layout()
-    fig.savefig(save_dir / "bland_altman_nn.png", dpi=200, bbox_inches="tight")
-    plt.close(fig)
-    print(f"  Saved: {save_dir / 'bland_altman_nn.png'}")
-
-
-def plot_error_heatmap(eval_metrics: dict, save_dir: Path):
-    """Heatmap of the RMSE per joint and axis."""
-    if "all_predictions" not in eval_metrics:
-        return
-
-    pred = eval_metrics["all_predictions"].reshape(-1, N_JOINTS, N_COORDS)
-    tgt = eval_metrics["all_targets"].reshape(-1, N_JOINTS, N_COORDS)
-    axis_labels = ["X", "Y", "Z"]
-
-    # RMSE matrix: [n_joints, 3]
-    rmse_matrix = np.zeros((N_JOINTS, N_COORDS))
-    for j in range(N_JOINTS):
-        for ax in range(N_COORDS):
-            diff = pred[:, j, ax] - tgt[:, j, ax]
-            rmse_matrix[j, ax] = np.sqrt(np.mean(diff**2))
-
-    fig, ax = plt.subplots(figsize=(8, 5))
-    im = ax.imshow(rmse_matrix, aspect="auto", cmap="YlOrRd")
-    ax.set_xticks(range(N_COORDS))
-    ax.set_xticklabels(axis_labels)
-    ax.set_yticks(range(N_JOINTS))
-    ax.set_yticklabels([n.replace("_", " ").title() for n in JOINT_NAMES])
-    ax.set_xlabel("Axis")
-    ax.set_ylabel("Joint")
-    ax.set_title("RMSE per joint and axis (m)", fontweight="bold")
-
-    for i in range(N_JOINTS):
-        for j in range(N_COORDS):
-            ax.text(
-                j,
-                i,
-                f"{rmse_matrix[i, j]:.4f}",
-                ha="center",
-                va="center",
-                color=(
-                    "white" if rmse_matrix[i, j] > np.median(rmse_matrix) else "black"
-                ),
-                fontweight="bold",
-            )
-
-    plt.colorbar(im, ax=ax, label="RMSE (m)")
-    plt.tight_layout()
-    fig.savefig(save_dir / "rmse_heatmap.png", dpi=200, bbox_inches="tight")
-    plt.close(fig)
-    print(f"  Saved: {save_dir / 'rmse_heatmap.png'}")
-
-
-def create_3d_animation(
-    capture: dict,
-    nn_pred: np.ndarray,
-    nn_valid: np.ndarray,
-    save_path: Path,
-    nn_hip_global: np.ndarray = None,
-    title: str = "3D reconstruction: neural network vs ArUco ground truth",
-    step_subsample: int = 2,
-    interactive: bool = False,
-):
-    """
-    Create and save/show a frame-by-frame comparative 3D animation
-    of the lower-limb skeleton reconstructed by the neural network vs ArUco (GT).
-
-    Args:
-        capture: capture dict with gt_relative, gt_hip, gt_mask, timestamps
-        nn_pred: np.ndarray [N, 18] relative positions predicted by the network
-        nn_valid: np.ndarray [N] bool with prediction validity
-        save_path: Output path for the animation file (.gif)
-        nn_hip_global: np.ndarray [N, 3] autonomous global hip predicted by the network
-        title: Plot title
-        step_subsample: Frame subsampling (default: 2, 50fps if fs=100Hz)
-        interactive: If True, show the interactive animation with plt.show()
-    """
-    from matplotlib.animation import FuncAnimation, PillowWriter
-
-    mask = capture["gt_mask"] & nn_valid
-    if np.sum(mask) < 10:
-        print("  [WARN] Not enough valid samples for the 3D animation")
-        return
-
-    valid_indices = np.where(mask)[0][::step_subsample]
-    n_frames = len(valid_indices)
-
-    gt_rel = capture["gt_relative"][valid_indices]  # [n_frames, 18]
-    pred_rel = nn_pred[valid_indices]  # [n_frames, 18]
-    gt_hip = capture["gt_hip"][valid_indices]  # [n_frames, 3]
-
-    pred_j = pred_rel.reshape(n_frames, N_JOINTS, N_COORDS)
-    gt_j = gt_rel.reshape(n_frames, N_JOINTS, N_COORDS)
-
-    # 6 joints: ankle_r, knee_r, hip_r, hip_l, knee_l, ankle_l
-    # Indices: hip_r=0, hip_l=1, knee_r=2, knee_l=3, ankle_r=4, ankle_l=5
-    nn_skeleton = np.zeros((n_frames, 6, 3))
-    gt_skeleton = np.zeros((n_frames, 6, 3))
-
-    for f in range(n_frames):
-        hip_gt = gt_hip[f]
-        hip_nn = (
-            nn_hip_global[valid_indices[f]] if nn_hip_global is not None else hip_gt
-        )
-
-        # NN — use the predicted hip_r/hip_l directly
-        nn_hip_r = pred_j[f, 0] + hip_nn
-        nn_hip_l = pred_j[f, 1] + hip_nn
-        nn_knee_r = pred_j[f, 2] + hip_nn
-        nn_knee_l = pred_j[f, 3] + hip_nn
-        nn_ankle_r = pred_j[f, 4] + hip_nn
-        nn_ankle_l = pred_j[f, 5] + hip_nn
-
-        nn_skeleton[f] = np.array(
-            [nn_ankle_r, nn_knee_r, nn_hip_r, nn_hip_l, nn_knee_l, nn_ankle_l]
-        )
-
-        # GT (ArUco) — use the hip_r/hip_l estimated from the GT
-        gt_hip_r = gt_j[f, 0] + hip_gt
-        gt_hip_l = gt_j[f, 1] + hip_gt
-        gt_knee_r = gt_j[f, 2] + hip_gt
-        gt_knee_l = gt_j[f, 3] + hip_gt
-        gt_ankle_r = gt_j[f, 4] + hip_gt
-        gt_ankle_l = gt_j[f, 5] + hip_gt
-
-        gt_skeleton[f] = np.array(
-            [gt_ankle_r, gt_knee_r, gt_hip_r, gt_hip_l, gt_knee_l, gt_ankle_l]
-        )
-
-    fig = plt.figure(figsize=(10, 8))
-    ax = fig.add_subplot(111, projection="3d")
-
-    (line_nn,) = ax.plot(
-        [],
-        [],
-        [],
-        "o-",
-        label="Neural network (NN)",
-        color="#1F77B4",
-        linewidth=3,
-        markersize=6,
-    )
-    (line_gt,) = ax.plot(
-        [],
-        [],
-        [],
-        "o-",
-        label="ArUco (Ground Truth)",
-        color="#D62728",
-        linewidth=3,
-        markersize=6,
-        alpha=0.7,
-    )
-
-    time_text = ax.text2D(
-        0.05, 0.95, "", transform=ax.transAxes, fontsize=11, fontweight="bold"
-    )
-
-    ax.set_xlabel("X - Displacement (m)", labelpad=10)
-    ax.set_ylabel("Y - Lateral (m)", labelpad=10)
-    ax.set_zlabel("Z - Height (m)", labelpad=10)
-    ax.set_title(title, fontsize=13, fontweight="bold", pad=15)
-    ax.legend(loc="upper right", fontsize=10)
-    ax.grid(True, alpha=0.3)
-
-    def init():
-        line_nn.set_data_3d([], [], [])
-        line_gt.set_data_3d([], [], [])
-        time_text.set_text("")
-        return line_nn, line_gt, time_text
-
-    def update(frame):
-        nn_pose = nn_skeleton[frame]
-        gt_pose = gt_skeleton[frame]
-
-        line_nn.set_data_3d(nn_pose[:, 0], nn_pose[:, 1], nn_pose[:, 2])
-        line_gt.set_data_3d(gt_pose[:, 0], gt_pose[:, 1], gt_pose[:, 2])
-
-        hip_x = gt_hip[frame, 0]
-        ax.set_xlim(hip_x - 0.6, hip_x + 0.6)
-        ax.set_ylim(-0.5, 0.5)
-        ax.set_zlim(-0.1, 1.1)
-
-        t_sec = frame * step_subsample * 0.01
-        time_text.set_text(f"Frame: {frame+1}/{n_frames}  │  Time: {t_sec:.2f} s")
-        return line_nn, line_gt, time_text
-
-    anim = FuncAnimation(
-        fig, update, init_func=init, frames=n_frames, interval=30, blit=False
-    )
-
-    save_path.parent.mkdir(parents=True, exist_ok=True)
-    print(f"  Rendering and saving the 3D GIF animation to {save_path}...")
-    try:
-        writer = PillowWriter(fps=25)
-        anim.save(str(save_path), writer=writer)
-        print(f"  3D animation saved successfully: {save_path}")
-    except Exception as e:
-        print(f"  [ERROR] Could not save the GIF file: {e}")
-
-    if interactive:
-        try:
-            plt.show()
-        except Exception as e:
-            print(f"  [INFO] Could not open an interactive window: {e}")
-
-    plt.close(fig)
-
-
 # ═══════════════════════════════════════════════════════════════════════
 #  PIPELINE PRINCIPAL
 # ═══════════════════════════════════════════════════════════════════════
 
 
-def plot_displacement_analysis(eval_metrics: dict, save_dir: Path):
-    """Plot the error analysis of the autonomous pelvic displacement."""
-    if "displacement" not in eval_metrics or len(eval_metrics["all_hip_preds"]) == 0:
-        return
-
-    disp = eval_metrics["displacement"]
-    all_hip_p = eval_metrics["all_hip_preds"]
-    all_hip_g = eval_metrics["all_hip_gts"]
-
-    fig, axes = plt.subplots(1, 2, figsize=(14, 5))
-
-    # Example: first capture of the test set
-    hip_p_cap = all_hip_p[0]
-    hip_g_cap = all_hip_g[0]
-    time_axis = np.arange(len(hip_p_cap)) * 0.01  # 100 Hz
-
-    # Subplot 1: X axis (forward progression)
-    axes[0].plot(
-        time_axis, hip_g_cap[:, 0], "k-", linewidth=2, label="ArUco Ground Truth"
-    )
-    axes[0].plot(
-        time_axis, hip_p_cap[:, 0], "r--", linewidth=2, label="Neural network (autonomous)"
-    )
-    axes[0].set_xlabel("Time (s)")
-    axes[0].set_ylabel("X position (m)")
-    axes[0].set_title(
-        f"Forward displacement (X axis) — ATE: {disp['ate_x']*100:.2f} cm",
-        fontweight="bold",
-    )
-    axes[0].legend()
-    axes[0].grid(True, alpha=0.3)
-
-    # Subplot 2: Z axis (vertical oscillation)
-    axes[1].plot(
-        time_axis, hip_g_cap[:, 2], "k-", linewidth=2, label="ArUco Ground Truth"
-    )
-    axes[1].plot(
-        time_axis, hip_p_cap[:, 2], "b--", linewidth=2, label="Neural network (autonomous)"
-    )
-    axes[1].set_xlabel("Time (s)")
-    axes[1].set_ylabel("Z position (m)")
-    axes[1].set_title(
-        f"Vertical oscillation (Z axis) — ATE: {disp['ate_z']*100:.2f} cm",
-        fontweight="bold",
-    )
-    axes[1].legend()
-    axes[1].grid(True, alpha=0.3)
-
-    plt.suptitle(
-        f"Pelvic displacement analysis — global ATE: {disp['ate_mean']*100:.2f} cm │ final EPE drift: {disp['epe_mean']*100:.2f} cm",
-        fontsize=13,
-        fontweight="bold",
-    )
-    plt.tight_layout()
-    fig.savefig(save_dir / "displacement_analysis.png", dpi=200, bbox_inches="tight")
-    plt.close(fig)
-    print(f"  Saved: {save_dir / 'displacement_analysis.png'}")
-
-
 def main():
     parser = argparse.ArgumentParser(
-        description="Gait reconstruction with neural networks"
-    )
-    parser.add_argument(
-        "--eval-only",
-        action="store_true",
-        help="Evaluation only, with the saved model",
-    )
-    parser.add_argument(
-        "--animate",
-        action="store_true",
-        help="Generate a comparative 3D animation (NN vs ArUco)",
+        description="Train the network on the training subjects of data_split.json "
+        "(the paper's settings are in train_all.sh)"
     )
     parser.add_argument("--epochs", type=int, default=EPOCHS)
     parser.add_argument("--batch-size", type=int, default=BATCH_SIZE)
@@ -2757,66 +1207,16 @@ def main():
         help="Path to the dataset",
     )
     parser.add_argument(
-        "--n-val-subjects",
-        type=int,
-        default=3,
-        help="Number of subjects in the validation set (default: 3)",
-    )
-    parser.add_argument(
-        "--n-test-subjects",
-        type=int,
-        default=5,
-        help="Number of subjects in the test set (default: 5)",
-    )
-    parser.add_argument(
-        "--val-subjects",
-        nargs="+",
-        type=str,
-        default=None,
-        help="List of specific subject IDs for validation (e.g. 25 26 27)",
-    )
-    parser.add_argument(
-        "--test-subjects",
-        nargs="+",
-        type=str,
-        default=None,
-        help="List of specific subject IDs for test (e.g. 28 29 30)",
-    )
-    parser.add_argument(
         "--patience",
         type=int,
         default=PATIENCE,
         help=f"Training patience (default: {PATIENCE})",
     )
     parser.add_argument(
-        "--checkpoint",
-        type=str,
-        default=None,
-        help="Path to the model checkpoint",
-    )
-    parser.add_argument(
-        "--shuffle-subjects",
-        action="store_true",
-        default=True,
-        help="Randomly shuffle the subjects before splitting into train/val/test (default: True)",
-    )
-    parser.add_argument(
-        "--no-shuffle-subjects",
-        dest="shuffle_subjects",
-        action="store_false",
-        help="Disable the random subject shuffle (use numeric order by ID)",
-    )
-    parser.add_argument(
         "--seed",
         type=int,
         default=42,
-        help="Random seed for the subject shuffle and reproducibility (default: 42)",
-    )
-    parser.add_argument(
-        "--checkpoint-tag",
-        type=str,
-        default="",
-        help="Tag to identify the checkpoint (default: '')",
+        help="Random seed (default: 42)",
     )
     parser.add_argument(
         "--data-split",
@@ -2900,63 +1300,29 @@ def main():
         print("  [ERROR] At least 3 subjects are needed for train/val/test")
         sys.exit(1)
 
-    # ── 3. Split by subject (configurable + data_split.json + shuffle) ──
-    split_path = Path(args.data_split) if args.data_split else None
-    if (
-        split_path
-        and split_path.exists()
-        and args.test_subjects is None
-        and args.val_subjects is None
-    ):
-        with open(split_path, "r") as f:
-            split_info = json.load(f)
-        train_subjects = [
-            str(s)
-            for s in split_info.get("train_subjects", [])
-            if str(s) in subjects_data
-        ]
-        val_subjects = [
-            str(s)
-            for s in split_info.get("val_subjects", [])
-            if str(s) in subjects_data
-        ]
-        test_subjects = [
-            str(s)
-            for s in split_info.get("test_subjects", [])
-            if str(s) in subjects_data
-        ]
-        print(f"\n  Data split loaded from {split_path}:")
-        print(f"    Train ({len(train_subjects)} subjects):      {train_subjects}")
-        print(f"    Validation ({len(val_subjects)} subjects): {val_subjects}")
-        print(f"    Test ({len(test_subjects)} subjects):       {test_subjects}")
-    else:
-        subjects_pool = list(all_subjects)
-        if args.shuffle_subjects:
-            rng = random.Random(args.seed)
-            rng.shuffle(subjects_pool)
-
-        if args.test_subjects is not None:
-            test_subjects = [s for s in args.test_subjects if s in subjects_data]
-        else:
-            n_test = min(args.n_test_subjects, max(1, len(subjects_pool) - 2))
-            test_subjects = subjects_pool[-n_test:]
-
-        remaining_subjects = [s for s in subjects_pool if s not in test_subjects]
-
-        if args.val_subjects is not None:
-            val_subjects = [s for s in args.val_subjects if s in remaining_subjects]
-        else:
-            n_val = min(args.n_val_subjects, max(1, len(remaining_subjects) - 1))
-            val_subjects = remaining_subjects[-n_val:]
-
-        train_subjects = [s for s in remaining_subjects if s not in val_subjects]
-
-        print(
-            f"\n  Data split (Shuffle={args.shuffle_subjects}, Seed={args.seed}):"
-        )
-        print(f"    Train ({len(train_subjects)} subjects):      {train_subjects}")
-        print(f"    Validation ({len(val_subjects)} subjects): {val_subjects}")
-        print(f"    Test ({len(test_subjects)} subjects):       {test_subjects}")
+    # ── 3. Split by subject (data_split.json) ───────────────────────
+    split_path = Path(args.data_split)
+    with open(split_path, "r") as f:
+        split_info = json.load(f)
+    train_subjects = [
+        str(s)
+        for s in split_info.get("train_subjects", [])
+        if str(s) in subjects_data
+    ]
+    val_subjects = [
+        str(s)
+        for s in split_info.get("val_subjects", [])
+        if str(s) in subjects_data
+    ]
+    test_subjects = [
+        str(s)
+        for s in split_info.get("test_subjects", [])
+        if str(s) in subjects_data
+    ]
+    print(f"\n  Data split loaded from {split_path}:")
+    print(f"    Train ({len(train_subjects)} subjects):      {train_subjects}")
+    print(f"    Validation ({len(val_subjects)} subjects): {val_subjects}")
+    print(f"    Test ({len(test_subjects)} subjects):       {test_subjects}")
 
     train_captures = []
     for s in train_subjects:
@@ -3029,199 +1395,66 @@ def main():
 
     print_model_summary(model)
 
-    # ── 6. Train or load the checkpoint ──────────────────────────────
-    checkpoint_path = (
-        Path(args.checkpoint)
-        if args.checkpoint
-        else (
-            CHECKPOINT_DIR / f"best_ttl_lite_{args.checkpoint_tag}.pt"
-            if args.checkpoint_tag
-            else CHECKPOINT_PATH
-        )
-    )
-
-    history = None
-    if args.eval_only:
-        if not checkpoint_path.exists():
-            print(f"  [ERROR] No checkpoint found at {checkpoint_path}")
-            sys.exit(1)
-        print(
-            f"\n  Loading GaitMultiTaskNetTTLLite (TTL Lite) from {checkpoint_path}"
-        )
-        checkpoint = torch.load(
-            checkpoint_path, map_location=DEVICE, weights_only=False
-        )
-        model.load_state_dict(checkpoint["model_state_dict"])
-    else:
-        history = train_multitask_model(
-            model,
-            train_loader,
-            val_loader,
-            epochs=args.epochs,
-            lr=args.lr,
-            patience=args.patience,
-            checkpoint_tag=args.checkpoint_tag,
-        )
-
-        stats_to_save = {
-            "mean": norm_stats["mean"].tolist(),
-            "std": norm_stats["std"].tolist(),
-        }
-        with open(CHECKPOINT_DIR / "norm_stats.json", "w") as f:
-            json.dump(stats_to_save, f)
-
-        # Save norm_stats and the actual configuration inside the .pt checkpoint (avoids float64 bugs)
-        ckpt_path = (
-            CHECKPOINT_DIR / f"best_ttl_lite_{args.checkpoint_tag}.pt"
-            if args.checkpoint_tag
-            else CHECKPOINT_PATH
-        )
-        if ckpt_path.exists():
-            ckpt = torch.load(ckpt_path, map_location=DEVICE, weights_only=False)
-            ckpt["norm_stats"] = {"mean": norm_stats["mean"], "std": norm_stats["std"]}
-            ckpt["config"] = {
-                **config_tags(),
-                "window_size": args.window_size,
-                "window_stride": args.window_stride,
-                "batch_size": args.batch_size,
-                "lr": args.lr,
-                "epochs": args.epochs,
-                "patience": args.patience,
-                "seed": args.seed,
-                "cutoff_freq": CUTOFF_FREQ,
-                "filter_order": FILTER_ORDER,
-                "train_subjects": train_subjects,
-                "val_subjects": val_subjects,
-                "test_subjects": test_subjects,
-                "arch": ARCH,
-                "tcn_channels": TCN_CHANNELS,
-                "tcn_kernel_sizes": TCN_KERNEL_SIZES,
-                "tcn_dilations": TCN_DILATIONS,
-                "lstm_hidden": LSTM_HIDDEN,
-                "lstm_layers": LSTM_LAYERS,
-                "n_heads": N_ATTENTION_HEADS,
-                "n_attn_layers": N_ATTENTION_LAYERS,
-                "head_hidden_dim": HEAD_HIDDEN_DIM,
-                "dropout": DROPOUT,
-            }
-            torch.save(ckpt, ckpt_path)
-
-        # Save the history
-        history_to_save = {k: [float(v) for v in vals] for k, vals in history.items()}
-        with open(RESULTS_DIR / "training_history.json", "w") as f:
-            json.dump(history_to_save, f, indent=2)
-
-    # ── 7. Evaluation on the test set ────────────────────────────────
-    print("\n  Evaluating on the test set...")
-    eval_metrics = evaluate_on_captures(
+    # ── 6. Train ─────────────────────────────────────────────────────
+    history = train_multitask_model(
         model,
-        test_captures,
-        norm_stats,
-        label="Test Set",
-        file_paths=test_file_paths,
-        window_size=args.window_size,
+        train_loader,
+        val_loader,
+        epochs=args.epochs,
+        lr=args.lr,
+        patience=args.patience,
     )
 
-    # ── 8. Comparison with the analytical pipeline ───────────────────
-    print("\n  Comparing with the analytical pipeline...")
-    comparison = compare_with_analytical(
-        model,
-        test_captures,
-        test_file_paths,
-        norm_stats,
-        window_size=args.window_size,
-    )
+    stats_to_save = {
+        "mean": norm_stats["mean"].tolist(),
+        "std": norm_stats["std"].tolist(),
+    }
+    with open(CHECKPOINT_DIR / "norm_stats.json", "w") as f:
+        json.dump(stats_to_save, f)
 
-    # ── 9. Evaluation plots ──────────────────────────────────────────
-    print("\n  Generating evaluation plots...")
-    if not args.eval_only and history:
-        plot_training_curves(history, RESULTS_DIR)
-    if eval_metrics:
-        plot_mpjpe_comparison(eval_metrics, RESULTS_DIR)
-        plot_bland_altman_nn(eval_metrics, RESULTS_DIR)
-        plot_error_heatmap(eval_metrics, RESULTS_DIR)
-        plot_displacement_analysis(eval_metrics, RESULTS_DIR)
-
-    if comparison:
-        plot_nn_vs_analytical(comparison, RESULTS_DIR)
-
-    # Example trajectories and 3D animation (first capture of the test set)
-    if len(test_captures) > 0:
-        sample_subject = test_subjects[0]
-        cap = test_captures[0]
-        anthropometric = np.array(
-            [
-                cap["femur_length"] / GaitDataset.BONE_NORM,
-                cap["tibia_length"] / GaitDataset.BONE_NORM,
-                cap["hip_width"] / GaitDataset.BONE_NORM,
-                1.0 if cap["direction"] == "R" else 0.0,
-            ],
-            dtype=np.float32,
-        )
-        pred_pose, pred_disp, pred_hip_global, nn_valid = (
-            predict_full_sequence_multitask(
-                model,
-                cap["sensor_data"],
-                anthropometric,
-                norm_stats,
-                window_size=args.window_size,
-                initial_hip=cap["gt_hip"],
-            )
-        )
-        plot_trajectory_comparison(
-            cap,
-            pred_pose,
-            nn_valid,
-            RESULTS_DIR,
-            capture_label=f"test_{sample_subject}_0",
-        )
-
-        anim_gif_path = (
-            RESULTS_DIR / f"3d_animation_nn_vs_aruco_subject_{sample_subject}.gif"
-        )
-        create_3d_animation(
-            cap,
-            pred_pose,
-            nn_valid,
-            anim_gif_path,
-            nn_hip_global=pred_hip_global,
-            title=f"Autonomous 3D reconstruction (neural network vs ArUco) – Subject {sample_subject}",
-            interactive=args.animate,
-        )
-
-    # ── 10. Save final metrics ───────────────────────────────────────
-    final_metrics = {}
-    if eval_metrics:
-        final_metrics["mpjpe"] = eval_metrics.get("mpjpe", {})
-        final_metrics["mae"] = eval_metrics.get("mae", {})
-        final_metrics["rmse"] = eval_metrics.get("rmse", {})
-        final_metrics["bland_altman"] = eval_metrics.get("bland_altman", {})
-        final_metrics["displacement"] = eval_metrics.get("displacement", {})
-        final_metrics["global_mpjpe"] = eval_metrics.get("global_mpjpe", {})
-        final_metrics["global_mpjpe_p95"] = eval_metrics.get("global_mpjpe_p95", {})
-    if comparison:
-        final_metrics["comparison"] = {
-            "nn_mean_mpjpe": comparison.get("nn_mean", 0),
-            "analytical_mean_mpjpe": comparison.get("analytical_mean", 0),
-            "improvement_pct": comparison.get("improvement_pct", 0),
+    # Save norm_stats and the actual configuration inside the .pt checkpoint
+    ckpt_path = CHECKPOINT_PATH
+    if ckpt_path.exists():
+        ckpt = torch.load(ckpt_path, map_location=DEVICE, weights_only=False)
+        ckpt["norm_stats"] = {"mean": norm_stats["mean"], "std": norm_stats["std"]}
+        ckpt["config"] = {
+            **config_tags(),
+            "window_size": args.window_size,
+            "window_stride": args.window_stride,
+            "batch_size": args.batch_size,
+            "lr": args.lr,
+            "epochs": args.epochs,
+            "patience": args.patience,
+            "seed": args.seed,
+            "cutoff_freq": CUTOFF_FREQ,
+            "filter_order": FILTER_ORDER,
+            "train_subjects": train_subjects,
+            "val_subjects": val_subjects,
+            "test_subjects": test_subjects,
+            "arch": ARCH,
+            "tcn_channels": TCN_CHANNELS,
+            "tcn_kernel_sizes": TCN_KERNEL_SIZES,
+            "tcn_dilations": TCN_DILATIONS,
+            "lstm_hidden": LSTM_HIDDEN,
+            "lstm_layers": LSTM_LAYERS,
+            "n_heads": N_ATTENTION_HEADS,
+            "n_attn_layers": N_ATTENTION_LAYERS,
+            "head_hidden_dim": HEAD_HIDDEN_DIM,
+            "dropout": DROPOUT,
         }
+        torch.save(ckpt, ckpt_path)
 
-    with open(RESULTS_DIR / "final_metrics.json", "w") as f:
-        json.dump(final_metrics, f, indent=2, default=str)
+    # Save the history
+    history_to_save = {k: [float(v) for v in vals] for k, vals in history.items()}
+    with open(RESULTS_DIR / "training_history.json", "w") as f:
+        json.dump(history_to_save, f, indent=2)
 
     # ── Final summary ────────────────────────────────────────────────
     print()
     print("═" * W)
-    print("  PROCESSING COMPLETE")
+    print("  TRAINING COMPLETE")
     print("═" * W)
-    print(f"  Results saved to:          {RESULTS_DIR.resolve()}")
     print(f"  Model saved to:            {CHECKPOINT_DIR.resolve()}")
-    if eval_metrics:
-        print(f"  MPJPE (test):              " f"{eval_metrics['mpjpe']['mean']:.4f} m")
-    if comparison:
-        print(f"  MPJPE NN:                  {comparison['nn_mean']:.4f} m")
-        print(f"  Analytical MPJPE:          " f"{comparison['analytical_mean']:.4f} m")
-        print(f"  Improvement:               " f"{comparison['improvement_pct']:+.1f}%")
     print("═" * W)
 
 

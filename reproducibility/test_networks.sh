@@ -12,20 +12,19 @@
 #              fused translation and with the velocity network only. Without the full-width runs (not
 #              released), only the quarter-width rows are computed.
 #              -> runs/revision3d_leg/transpose_{val,val_foot,val_ve,test,test_ve}.md
-#   pilot      augmentation pilot (additional results, not in the paper)                -> runs/revision3d/pilot3d.json
 # (The architecture search is scored by reproducibility/arch_search.sh.)
 #
 # Earlier results of these groups are recomputed (set KEEP=1 to keep finished seed slots, for
 # example after an interruption). Compare the outputs with reference_results/revision3d_leg/.
-# Usage: reproducibility/test_networks.sh [GROUP ...]      (default: main ablations transpose pilot)
+# Usage: reproducibility/test_networks.sh [GROUP ...]      (default: main ablations transpose)
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 cd "$REPO"
 [ "$(cd DataSet 2>/dev/null && pwd -P)" = "$DATASET" ] || {
   echo "The evaluation scripts read DataSet/ at the package root: link it there (ln -s \"$DATASET\" DataSet)." >&2; exit 1; }
-export GAIT_GT_MODE=3d GAIT_MAIN_TAG=leg MPLBACKEND=Agg
+export GAIT_GT_MODE=3d MPLBACKEND=Agg
 OUT=runs/revision3d_leg
-GROUPS_="${*:-main ablations transpose pilot}"
+GROUPS_="${*:-main ablations transpose}"
 for g in $GROUPS_; do
   case "$g" in
     main)
@@ -34,7 +33,7 @@ for g in $GROUPS_; do
       stamp "Table III: evaluation of the 5 seed slots"
       [ "${KEEP:-0}" = 1 ] || rm -rf runs/3d_eval_leg
       "$PYTHON" -m revision.eval_seeds3d
-      "$PYTHON" reproducibility/aggregate_seeds.py runs/3d_eval_leg/slot* --diverged-above inf --json "$OUT/aggregate3d.json" \
+      "$PYTHON" reproducibility/aggregate_seeds.py runs/3d_eval_leg/slot[0-9]* --json "$OUT/aggregate3d.json" \
         | tee "$OUT/aggregate3d.txt" ;;
     ablations)
       n=$(count_done '*_leg_abl_*_s*')
@@ -50,12 +49,7 @@ for g in $GROUPS_; do
       TP_FUSION=ve "$PYTHON" -m revision.eval_transpose val
       "$PYTHON" -m revision.eval_transpose test
       TP_FUSION=ve "$PYTHON" -m revision.eval_transpose test ;;
-    pilot)
-      n=$(( $(count_done 'tcn_aug0_s*') + $(count_done 'tcn_aug15_s*') ))
-      if [ "$n" -lt 6 ]; then stamp "skip pilot: $n of 6 runs found"; continue; fi
-      stamp "Augmentation pilot (additional results, not in the paper)"
-      GAIT_MAIN_TAG="" "$PYTHON" -m revision.pilot3d ;;
-    *) echo "unknown group $g (main, ablations, transpose, pilot)" >&2; exit 2 ;;
+    *) echo "unknown group $g (main, ablations, transpose)" >&2; exit 2 ;;
   esac
 done
 stamp "testing done: runs/revision3d_leg/ (compare with reference_results/revision3d_leg/)"

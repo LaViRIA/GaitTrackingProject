@@ -7,7 +7,7 @@ difference is taken against the main runs of the same seeds:
 Descriptive only; nothing here is used for selection. The divergence rule (best validation
 loss > 3x the median of the network's main runs) flags failed runs, which are excluded.
 
-Usage: GAIT_MAIN_TAG=leg .venv/bin/python -m revision.ablation4
+Usage: .venv/bin/python -m revision.ablation4
 Writes runs/revision3d_leg/ablation4.json and ablation4.md.
 """
 import json

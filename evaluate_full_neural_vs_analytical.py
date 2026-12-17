@@ -7,29 +7,23 @@ This script reconstructs the lower-limb kinematics by combining:
   1. Pivot-foot classifier network (GaitStaticPivotNet) -> predicts the stance foot
   2. Static reconstruction network (GaitStaticNet)      -> predicts relative 3D poses
   3. Step accumulation / global displacement in space
-and compares the results, quantitatively and visually, against:
+and compares the results against:
   - The traditional analytical method (Madgwick + pivot heuristic + kinematic chain)
   - The optical ground truth (ArUco with global displacement)
 
-Author: GaitTracking Project
+It also scores TCN Lite, TTL Lite and the Transformer on the same test trials. Called once
+per seed slot by revision/eval_seeds3d.py (Table III); its log is parsed by
+reproducibility/aggregate_seeds.py.
 """
 
-import sys
-import time
 import json
-import glob
 import random
 import argparse
 from pathlib import Path
 
 import numpy as np
-import matplotlib.pyplot as plt
-import matplotlib.animation as animation
-from scipy.interpolate import interp1d
 
 import torch
-import torch.nn as nn
-import torch.nn.functional as F
 
 # Import the existing models and utilities
 from models.nn_pivot_classifier import GaitStaticPivotNet
@@ -42,14 +36,7 @@ from models.nn_static_pivot import (
     N_JOINTS,
     N_COORDS,
 )
-from process_all import (
-    process_files,
-    analytical_cfg,
-    read_mcd_file,
-    read_aruco_file,
-    adjust_aruco_data,
-    low_pass_filter,
-)
+from process_all import process_files, analytical_cfg
 from models.nn_transformer_multitask import (
     GaitMultiTaskNet,
     predict_full_sequence_multitask as predict_trans,
@@ -72,7 +59,6 @@ BONE_NORM = GaitStaticDataset.BONE_NORM
 # ═══════════════════════════════════════════════════════════════════════
 
 DATASET_PATH = Path("DataSet")  # default: DataSet/ in the repository root (override with --dataset)
-RESULTS_DIR = Path("nn-results/full_neural_vs_analytical")
 PIVOT_CKPT_PATH = Path(
     "nn-results/pivot_classifier/checkpoints/best_pivot_classifier.pt"
 )
@@ -297,363 +283,6 @@ def load_pose_model(ckpt_path: Path):
 
 
 # ═══════════════════════════════════════════════════════════════════════
-#  PLOTTING AND VISUALIZATION
-# ═══════════════════════════════════════════════════════════════════════
-
-
-def plot_trajectory_2d_and_bars(
-    mpjpe_nn,
-    mpjpe_tcn,
-    mpjpe_ttl,
-    mpjpe_trans,
-    mpjpe_ana,
-    gt_sample,
-    nn_sample,
-    tcn_sample,
-    ttl_sample,
-    trans_sample,
-    ana_sample,
-    save_dir,
-    percentile: float = 95.0,
-):
-    """Plot the 2D ground trajectory (X vs Z) and the MPJPE error per joint."""
-    fig, axes = plt.subplots(1, 2, figsize=(15, 6))
-
-    # --- Plot 1: 2D hip trajectory (global displacement X vs Z) ---
-    gt_hip_x = (gt_sample[:, 0] + gt_sample[:, 3]) / 2.0
-    gt_hip_z = (gt_sample[:, 2] + gt_sample[:, 5]) / 2.0
-
-    nn_hip_x = (nn_sample[:, 0] + nn_sample[:, 3]) / 2.0
-    nn_hip_z = (nn_sample[:, 2] + nn_sample[:, 5]) / 2.0
-
-    axes[0].plot(
-        gt_hip_x, gt_hip_z, label="ArUco (Ground Truth)", color="#2CA02C", linewidth=2.5
-    )
-    axes[0].plot(
-        nn_hip_x,
-        nn_hip_z,
-        label="Static network",
-        color="#1F77B4",
-        linestyle="--",
-        linewidth=2,
-    )
-
-    if tcn_sample is not None:
-        tcn_hip_x = (tcn_sample[:, 0] + tcn_sample[:, 3]) / 2.0
-        tcn_hip_z = (tcn_sample[:, 2] + tcn_sample[:, 5]) / 2.0
-        axes[0].plot(
-            tcn_hip_x,
-            tcn_hip_z,
-            label="TCN Lite",
-            color="#9467BD",
-            linestyle="-.",
-            linewidth=2,
-        )
-
-    if ttl_sample is not None:
-        ttl_hip_x = (ttl_sample[:, 0] + ttl_sample[:, 3]) / 2.0
-        ttl_hip_z = (ttl_sample[:, 2] + ttl_sample[:, 5]) / 2.0
-        axes[0].plot(
-            ttl_hip_x,
-            ttl_hip_z,
-            label="TTL Lite",
-            color="#8C564B",
-            linestyle="-.",
-            linewidth=2,
-        )
-
-    if trans_sample is not None:
-        trans_hip_x = (trans_sample[:, 0] + trans_sample[:, 3]) / 2.0
-        trans_hip_z = (trans_sample[:, 2] + trans_sample[:, 5]) / 2.0
-        axes[0].plot(
-            trans_hip_x,
-            trans_hip_z,
-            label="Transformer",
-            color="#E377C2",
-            linestyle="-.",
-            linewidth=2,
-        )
-
-    if ana_sample is not None:
-        ana_hip_x = (ana_sample[:, 0] + ana_sample[:, 3]) / 2.0
-        ana_hip_z = (ana_sample[:, 2] + ana_sample[:, 5]) / 2.0
-        axes[0].plot(
-            ana_hip_x,
-            ana_hip_z,
-            label="Analytical method",
-            color="#FF7F0E",
-            linestyle=":",
-            linewidth=2,
-        )
-
-    axes[0].set_title(
-        "2D trajectory of the global hip displacement", fontweight="bold"
-    )
-    axes[0].set_xlabel("X position (m)")
-    axes[0].set_ylabel("Z position (m)")
-    axes[0].legend(loc="best")
-    axes[0].grid(True, alpha=0.3)
-
-    # --- Plot 2: global MPJPE error bars ---
-    labels = JOINT_NAMES + ["Overall mean"]
-    nn_vals = [mpjpe_nn[name] * 100 for name in JOINT_NAMES] + [mpjpe_nn["mean"] * 100]
-    tcn_vals = (
-        [mpjpe_tcn[name] * 100 for name in JOINT_NAMES] + [mpjpe_tcn["mean"] * 100]
-        if mpjpe_tcn
-        else [0] * len(labels)
-    )
-    ttl_vals = (
-        [mpjpe_ttl[name] * 100 for name in JOINT_NAMES] + [mpjpe_ttl["mean"] * 100]
-        if mpjpe_ttl
-        else [0] * len(labels)
-    )
-    trans_vals = (
-        [mpjpe_trans[name] * 100 for name in JOINT_NAMES] + [mpjpe_trans["mean"] * 100]
-        if mpjpe_trans
-        else [0] * len(labels)
-    )
-    ana_vals = (
-        [mpjpe_ana[name] * 100 for name in JOINT_NAMES] + [mpjpe_ana["mean"] * 100]
-        if mpjpe_ana
-        else [0] * len(labels)
-    )
-
-    x = np.arange(len(labels))
-    width = 0.15
-
-    rects1 = axes[1].bar(
-        x - 1.5 * width,
-        nn_vals,
-        width,
-        label="Static network",
-        color="#1F77B4",
-        alpha=0.9,
-    )
-    rects3 = axes[1].bar(
-        x - 0.5 * width, tcn_vals, width, label="TCN Lite", color="#9467BD", alpha=0.9
-    )
-    rects_ttl = axes[1].bar(
-        x + 0.5 * width, ttl_vals, width, label="TTL Lite", color="#8C564B", alpha=0.9
-    )
-    rects4 = axes[1].bar(
-        x + 1.5 * width,
-        trans_vals,
-        width,
-        label="Transformer",
-        color="#E377C2",
-        alpha=0.9,
-    )
-    if mpjpe_ana:
-        rects2 = axes[1].bar(
-            x + 2.5 * width,
-            ana_vals,
-            width,
-            label="Analytical method",
-            color="#FF7F0E",
-            alpha=0.9,
-        )
-
-    pct_label = f" (P{percentile:.0f}%)" if percentile < 100.0 else ""
-    axes[1].set_ylabel(f"Global MPJPE error{pct_label} (cm)", fontweight="bold")
-    axes[1].set_title(
-        f"Comparison of the global error per joint{pct_label}", fontweight="bold"
-    )
-    axes[1].set_xticks(x)
-    axes[1].set_xticklabels(labels, rotation=15, ha="right", fontweight="bold")
-    axes[1].legend(loc="upper left")
-    axes[1].grid(True, axis="y", alpha=0.3)
-
-    def autolabel(rects):
-        for rect in rects:
-            height = rect.get_height()
-            if height > 0:
-                axes[1].annotate(
-                    f"{height:.1f}",
-                    xy=(rect.get_x() + rect.get_width() / 2, height),
-                    xytext=(0, 3),
-                    textcoords="offset points",
-                    ha="center",
-                    va="bottom",
-                    fontsize=7,
-                    fontweight="bold",
-                    rotation=90,
-                )
-
-    autolabel(rects1)
-    autolabel(rects3)
-    autolabel(rects_ttl)
-    autolabel(rects4)
-    if mpjpe_ana:
-        autolabel(rects2)
-
-    plt.tight_layout()
-    save_path = save_dir / "global_trajectory_and_error.png"
-    fig.savefig(save_path, dpi=200, bbox_inches="tight")
-    plt.close(fig)
-    print(f"  Trajectory and global error plots saved to: {save_path}")
-
-
-def save_global_comparison_animation(
-    gt_pose: np.ndarray,
-    pred_nn_pose: np.ndarray,
-    tcn_pose: np.ndarray,
-    ttl_pose: np.ndarray,
-    trans_pose: np.ndarray,
-    ana_pose: np.ndarray,
-    save_path: str,
-    max_frames: int = 400,
-):
-    """Save a 3D animation of the skeleton MOVING along the walk in real space."""
-    n_frames = min(max_frames, len(gt_pose))
-    gt = gt_pose[:n_frames].reshape(-1, N_JOINTS, N_COORDS)
-    pred = pred_nn_pose[:n_frames].reshape(-1, N_JOINTS, N_COORDS)
-    tcn = (
-        tcn_pose[:n_frames].reshape(-1, N_JOINTS, N_COORDS)
-        if tcn_pose is not None
-        else None
-    )
-    ttl = (
-        ttl_pose[:n_frames].reshape(-1, N_JOINTS, N_COORDS)
-        if ttl_pose is not None
-        else None
-    )
-    trans = (
-        trans_pose[:n_frames].reshape(-1, N_JOINTS, N_COORDS)
-        if trans_pose is not None
-        else None
-    )
-    ana = (
-        ana_pose[:n_frames].reshape(-1, N_JOINTS, N_COORDS)
-        if ana_pose is not None
-        else None
-    )
-
-    fig = plt.figure(figsize=(10, 8))
-    ax = fig.add_subplot(111, projection="3d")
-
-    connections = [("pelvis", 0), ("pelvis", 1), (0, 2), (2, 4), (1, 3), (3, 5)]
-
-    def get_skeleton_lines(pose_frame):
-        pelvis = (pose_frame[0] + pose_frame[1]) / 2.0
-        pts = np.vstack([pose_frame, pelvis])
-        lines = []
-        for p1, p2 in connections:
-            i1 = 6 if p1 == "pelvis" else p1
-            i2 = 6 if p2 == "pelvis" else p2
-            lines.append(np.vstack([pts[i1], pts[i2]]))
-        return lines
-
-    x_all = np.concatenate([gt[:, :, 0].flatten(), pred[:, :, 0].flatten()])
-    z_all = np.concatenate([gt[:, :, 2].flatten(), pred[:, :, 2].flatten()])
-    x_min, x_max = x_all.min() - 0.3, x_all.max() + 0.3
-    z_min, z_max = z_all.min() - 0.3, z_all.max() + 0.3
-
-    def update(frame):
-        ax.clear()
-        ax.set_title(
-            f"3D reconstruction with global displacement - Frame {frame}",
-            fontweight="bold",
-        )
-        ax.set_xlabel("X (m)")
-        ax.set_ylabel("Y (m)")
-        ax.set_zlabel("Z (m)")
-
-        ax.view_init(elev=20, azim=-45)
-        ax.set_xlim([x_min, x_max])
-        ax.set_ylim([-1.5, 1.5])
-        ax.set_zlim([z_min, z_max])
-
-        lines_gt = get_skeleton_lines(gt[frame])
-        for line in lines_gt:
-            ax.plot(
-                line[:, 0],
-                line[:, 1] + 0.7,
-                line[:, 2],
-                color="#2CA02C",
-                linewidth=3,
-                label="ArUco" if line is lines_gt[0] else "",
-            )
-
-        lines_pred = get_skeleton_lines(pred[frame])
-        for line in lines_pred:
-            ax.plot(
-                line[:, 0],
-                line[:, 1] + 0.35,
-                line[:, 2],
-                color="#1F77B4",
-                linewidth=2,
-                linestyle="--",
-                label="Static" if line is lines_pred[0] else "",
-            )
-
-        if tcn is not None and frame < len(tcn):
-            lines_tcn = get_skeleton_lines(tcn[frame])
-            for line in lines_tcn:
-                ax.plot(
-                    line[:, 0],
-                    line[:, 1] + 0.0,
-                    line[:, 2],
-                    color="#9467BD",
-                    linewidth=2,
-                    linestyle="-.",
-                    label="TCN Lite" if line is lines_tcn[0] else "",
-                )
-
-        if ttl is not None and frame < len(ttl):
-            lines_ttl = get_skeleton_lines(ttl[frame])
-            for line in lines_ttl:
-                ax.plot(
-                    line[:, 0],
-                    line[:, 1] - 0.175,
-                    line[:, 2],
-                    color="#8C564B",
-                    linewidth=2,
-                    linestyle="-.",
-                    label="TTL Lite" if line is lines_ttl[0] else "",
-                )
-
-        if trans is not None and frame < len(trans):
-            lines_trans = get_skeleton_lines(trans[frame])
-            for line in lines_trans:
-                ax.plot(
-                    line[:, 0],
-                    line[:, 1] - 0.35,
-                    line[:, 2],
-                    color="#E377C2",
-                    linewidth=2,
-                    linestyle="-.",
-                    label="Transformer" if line is lines_trans[0] else "",
-                )
-
-        if ana is not None and frame < len(ana):
-            lines_ana = get_skeleton_lines(ana[frame])
-            for line in lines_ana:
-                x_offset = gt[0, 0, 0] - ana[0, 0, 0]
-                z_offset = gt[0, 0, 2] - ana[0, 0, 2]
-                ax.plot(
-                    line[:, 0] + x_offset,
-                    line[:, 1] - 0.7,
-                    line[:, 2] + z_offset,
-                    color="#FF7F0E",
-                    linewidth=2,
-                    linestyle=":",
-                    label="Analytical" if line is lines_ana[0] else "",
-                )
-
-        handles, labels = ax.get_legend_handles_labels()
-        by_label = dict(zip(labels, handles))
-        ax.legend(by_label.values(), by_label.keys(), loc="upper left")
-
-    ani = animation.FuncAnimation(fig, update, frames=n_frames, interval=50)
-    print(
-        f"\n  Generating 3D GIF animation with global displacement ({n_frames} frames)..."
-    )
-    ani.save(save_path, writer="pillow", fps=20)
-    plt.close(fig)
-    print(f"  Animation with displacement saved to: {save_path}")
-
-
-# ═══════════════════════════════════════════════════════════════════════
 #  MAIN PROGRAM
 # ═══════════════════════════════════════════════════════════════════════
 
@@ -670,9 +299,6 @@ def main():
         type=str,
         default="data_split.json",
         help="Path to the JSON file with the subject split (default: data_split.json)",
-    )
-    parser.add_argument(
-        "--n-test-subjects", type=int, default=5, help="Number of test subjects"
     )
     parser.add_argument(
         "--percentile",
@@ -698,12 +324,6 @@ def main():
         default=None,
         help="Window size for the Transformer (default: the one stored in the checkpoint, or 25)",
     )
-    parser.add_argument(
-        "--anim-frames",
-        type=int,
-        default=400,
-        help="Maximum number of frames for the 3D GIF animation (default: 400)",
-    )
     parser.add_argument("--seed", type=int, default=42, help="Random seed")
     args = parser.parse_args()
 
@@ -716,8 +336,6 @@ def main():
     print("  (PivotNet + PoseNet + step accumulation vs analytical vs real ArUco)")
     print("═" * 80)
 
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-
     # 1. Load the trained models
     print("\n  Loading the trained neural networks...")
     pivot_model, norm_stats_pivot = load_pivot_model(PIVOT_CKPT_PATH)
@@ -725,11 +343,6 @@ def main():
 
     # TCN Lite — load the checkpoint and normalization statistics
     tcn_ckpt_path = TCN_CKPT_PATH
-    if not tcn_ckpt_path.exists():
-        if (TCN_CKPT_PATH.parent / "best_tcn_lite_soup.pt").exists():
-            tcn_ckpt_path = TCN_CKPT_PATH.parent / "best_tcn_lite_soup.pt"
-        elif Path("nn-results/tcn_lite/checkpoints/best_tcn_lite.pt").exists():
-            tcn_ckpt_path = Path("nn-results/tcn_lite/checkpoints/best_tcn_lite.pt")
 
     ckpt_tcn = torch.load(tcn_ckpt_path, map_location=DEVICE, weights_only=False)
     check_gt_mode(ckpt_tcn, "TCN")
@@ -925,24 +538,13 @@ def main():
             file_paths_by_subject[subj].append((mcd_path, aruco_path))
 
     # Load the split from file
-    split_path = (
-        Path(args.data_split)
-        if getattr(args, "data_split", None)
-        else Path("data_split.json")
-    )
-    if split_path.exists():
-        with open(split_path, "r") as f:
-            split = json.load(f)
-        test_subjs = [
-            str(s) for s in split.get("test_subjects", []) if str(s) in subjects_data
-        ]
-        print(f"    Test subjects (from {split_path}): {test_subjs}")
-    else:
-        subjects = list(subjects_data.keys())
-        random.shuffle(subjects)
-        n_test = min(args.n_test_subjects, len(subjects))
-        test_subjs = subjects[-n_test:]
-        print(f"    Test subjects (random): {test_subjs}")
+    split_path = Path(args.data_split)
+    with open(split_path, "r") as f:
+        split = json.load(f)
+    test_subjs = [
+        str(s) for s in split.get("test_subjects", []) if str(s) in subjects_data
+    ]
+    print(f"    Test subjects (from {split_path}): {test_subjs}")
 
     print(f"    Test subjects ({len(test_subjs)}): {test_subjs}")
 
@@ -956,7 +558,6 @@ def main():
     )
     process_func = partial(
         process_files,
-        use_3d=False,
         **analytical_cfg(),
     )
     with Pool() as pool:
@@ -990,8 +591,6 @@ def main():
     all_gt_ttl_rel_targets = []
     all_gt_trans_rel_targets = []
     all_gt_ana_rel_targets = []
-
-    test_sample_for_anim = None
 
     print("\n  Running inference with displacement accumulation...")
 
@@ -1249,22 +848,6 @@ def main():
             if ana_global is not None and ana_rel_pose is not None:
                 all_ana_rel_preds.append(ana_rel_pose)
                 all_gt_ana_rel_targets.append(gt_rel_pelvis)
-
-            # Sample for the animation (uses the intersection, only for visualization)
-            valid_anim = valid_tcn & valid_ttl & valid_trans
-            n_valid_anim = int(np.sum(valid_anim))
-            if ana_global is not None and n_valid_anim > 0:
-                if test_sample_for_anim is None or n_valid_anim > len(
-                    test_sample_for_anim[0]
-                ):
-                    test_sample_for_anim = (
-                        gt_global[valid_anim],
-                        pred_global_nn[valid_anim],
-                        tcn_global[valid_anim],
-                        ttl_global[valid_anim],
-                        trans_global[valid_anim],
-                        ana_global[valid_anim],
-                    )
 
     if len(all_nn_global_preds) == 0:
         print("  [ERROR] The global inference did not complete.")
@@ -1609,39 +1192,6 @@ def main():
         print_improvement("Transformer", mpjpe_trans_global, mae_trans_global)
 
     print("═" * 85)
-
-    # 6. Generate plots and animations
-    print("═" * 95)
-
-    if test_sample_for_anim is not None:
-        gt_s, nn_s, tcn_s, ttl_s, trans_s, ana_s = test_sample_for_anim
-        plot_trajectory_2d_and_bars(
-            mpjpe_nn_global,
-            mpjpe_tcn_global,
-            mpjpe_ttl_global,
-            mpjpe_trans_global,
-            mpjpe_ana_global if has_ana else None,
-            gt_s,
-            nn_s,
-            tcn_s,
-            ttl_s,
-            trans_s,
-            ana_s,
-            RESULTS_DIR,
-            percentile=pct,
-        )
-        anim_path = RESULTS_DIR / "global_pipeline_comparison.gif"
-        save_global_comparison_animation(
-            gt_s,
-            nn_s,
-            tcn_s,
-            ttl_s,
-            trans_s,
-            ana_s,
-            str(anim_path),
-            max_frames=args.anim_frames,
-        )
-
     print()
 
 

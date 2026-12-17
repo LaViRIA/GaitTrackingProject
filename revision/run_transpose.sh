@@ -25,7 +25,8 @@ run_one() {
   esac
   rm -rf "$d"; mkdir -p "$d"
   tar -C "$REPO" -cf - --exclude=./.git --exclude=./.venv --exclude=./runs --exclude=./DataSet \
-      --exclude='__pycache__' --exclude=./DataSet_GaitFromIMU.zip --exclude='runs_*.out' --exclude=./released_runs . | tar -C "$d" -xf -
+      --exclude='__pycache__' --exclude=./DataSet_GaitFromIMU.zip --exclude=./DataSet_Final \
+      --exclude=./reference_results --exclude=./released_runs . | tar -C "$d" -xf -
     mkdir -p "$d/nn-results/train_logs"
   cd "$d"
   echo "[$(date +%T)] start $name"

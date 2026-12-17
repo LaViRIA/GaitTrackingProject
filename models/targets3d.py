@@ -1,10 +1,10 @@
 """
-Shared full-3D training targets and augmentation for the networks (revision, 3D switch).
+Shared full-3D training targets and augmentation for the networks.
 
-GT_MODE (env GAIT_GT_MODE, alias TCN_GT_MODE): the reference, always "3d": joint centres
-from the ArUco marker poses (revision/gt3d.py). It is stored in each checkpoint.
+GT_MODE (env GAIT_GT_MODE): the reference, always "3d": joint centres from the ArUco marker
+poses (revision/gt3d.py). It is stored in each checkpoint.
 
-ROT_AUG_DEG (env GAIT_ROT_AUG_DEG, alias TCN_ROT_AUG_DEG; default 0): simulated
+ROT_AUG_DEG (env GAIT_ROT_AUG_DEG; default 0, 15 in the paper): simulated
 sensor misplacement during training (random-axis rotation per window and sensor).
 
 LEG_SCALE (env GAIT_LEG_SCALE; default 1): leg-length-
@@ -21,23 +21,20 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 
-def _env(name, alias, default):
+def _env(name, default):
     v = os.environ.get(name)
-    if v is None or v == "":
-        v = os.environ.get(alias)
     return default if v is None or v == "" else v
 
 
-GT_MODE = _env("GAIT_GT_MODE", "TCN_GT_MODE", "3d")
+GT_MODE = _env("GAIT_GT_MODE", "3d")
 if GT_MODE != "3d":
-    # The sagittal-plane reference of an earlier draft is not part of the paper and is no longer supported.
     raise ValueError(f"GAIT_GT_MODE must be '3d' (the 3D reference of the paper), got {GT_MODE!r}")
-ROT_AUG_DEG = float(_env("GAIT_ROT_AUG_DEG", "TCN_ROT_AUG_DEG", "0"))
+ROT_AUG_DEG = float(_env("GAIT_ROT_AUG_DEG", "0"))
 # Hip-joint-centre separation of the analytical pipeline = K_HIP * tape hip width (median
 # s / hip_width over the 80 training trials of the 3D reference, revision/gt3d.py).
 K_HIP = 0.546
 N_IMU = 4
-LEG_SCALE = float(_env("GAIT_LEG_SCALE", "GAIT_LEG_SCALE", "1"))
+LEG_SCALE = float(_env("GAIT_LEG_SCALE", "1"))
 L_REF = 0.8  # m, fixed reference leg length (keeps the head output near its usual scale)
 BONE_NORM = 0.45  # anthropometric inputs are femur / BONE_NORM, tibia / BONE_NORM (columns -4, -3 of x)
 

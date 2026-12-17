@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Train the networks of one run in the current directory (same seed and same subject split).
-# Called by revision/train_monster.sh and revision/run_transpose.sh, which set the settings of the
+# Called by revision/train_run.sh, which sets the settings of the
 # paper (GAIT_GT_MODE=3d, GAIT_ROT_AUG_DEG=15, GAIT_LEG_SCALE=1); to reproduce the paper's networks,
 # use reproducibility/train_networks.sh rather than calling this script directly.
 #

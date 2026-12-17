@@ -6,15 +6,15 @@
 # Run it on an otherwise idle machine; it runs twice, and the two JSON files should agree within a few %.
 # Absolute times depend on the processor: compare the ratios between methods with the paper.
 # Usage:  reproducibility/timing.sh [extra benchmark_timing.py args]
-# Output: runs/timing/timing_<host>_run{1,2}.{json,log}
+# Output: runs/timing/timing_run{1,2}.{json,log}
 set -euo pipefail
 export GAIT_GT_MODE="${GAIT_GT_MODE:-3d}"
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
-out="$RUNS_DIR/timing"; mkdir -p "$out"
-snapshot_released_3d "$RUNS_DIR/timing_snapshot"
-cd "$RUNS_DIR/timing_snapshot"
+out="$REPO/runs/timing"; mkdir -p "$out"
+snapshot_released_3d "$REPO/runs/timing_snapshot"
+cd "$REPO/runs/timing_snapshot"
 for r in 1 2; do
-    f="$out/timing_$(hostname -s)_run$r"
+    f="$out/timing_run$r"
     echo "[$(date +%T)] timing run $r -> $f.json"
     "$PYTHON" benchmark_timing.py --dataset "$DATASET" --out "$f.json" "$@" 2>&1 | tee "$f.log"
 done

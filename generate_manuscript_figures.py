@@ -1,31 +1,27 @@
 """
 generate_manuscript_figures.py
 ==============================
-Generates publication-quality figures for the 'Results and Discussion'
-section of the manuscript (IEEE style).
+Generates Figs. 2-4 of the paper (IEEE style) and prints the values of Secs. IV-C, IV-D
+and IV-E and of the figure captions that come from them (captured in figs.log by
+reproducibility/figures.sh).
 Caches evaluated trial data in 'paper_output/figures/eval_cache.pkl' for
 instant regeneration of plots.
 
 Figures produced in paper_output/figures/ (filenames vs. figure numbers of the paper;
 Fig. 1 of the paper is the photograph of the device and is not produced here):
-  - Fig. 2: fig6_3d_joint_trajectories_en.png / .pdf
-      3D joint trajectories (ArUco GT vs TCN Lite) and pose snapshot at t = 2.25 s.
-  - fig2_temporal_error_comparison_en.png / .pdf (additional output, not in the paper)
-      Unified 3-panel figure: Best, Median, and Worst held-out trials (by analytical MPJPE).
-  - Fig. 3: fig3_statistical_error_distribution_en.png / .pdf
+  - Fig. 2: fig3_statistical_error_distribution_en.png / .pdf
       (a) Per-trial MPJPE boxplots across joints (Analytical vs TCN Lite, 20 test trials).
       (b) Empirical Cumulative Distribution Function (ECDF) of global 3D position error.
-  - Fig. 4: fig4_trajectory_and_drift_analysis_en.png / .pdf
-      (a) Side (X-Z) and (b) top (X-Y) pelvic trajectory views for S18_mcd-3 (median trial by analytical
-        MPJPE; also TCN Lite's best endpoint).
+  - Fig. 3: fig4_trajectory_and_drift_analysis_en.png / .pdf
+      (a) Side (X-Z) and (b) top (X-Y) pelvic trajectory views for the best case, the test trial
+        with TCN Lite's lowest pelvis endpoint error (S18_mcd-3).
       (c) Pelvis position error vs. walked distance.
-  - Fig. 5: fig5_biomechanical_agreement_en.png / .pdf
-      (a) Right knee flexion waveform over the first 2 s of S18_mcd-3.
+  - Fig. 4: fig5_biomechanical_agreement_en.png / .pdf
+      (a) Right knee flexion waveform over the first 2 s of the same trial.
       (b) Bland-Altman agreement plot along the forward (X) axis (TCN Lite vs Ground Truth).
 """
 
 import os
-import sys
 import json
 import pickle
 import argparse
@@ -36,8 +32,6 @@ from functools import partial
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib as mpl
-from mpl_toolkits.mplot3d import Axes3D
-from matplotlib.legend_handler import HandlerTuple
 from matplotlib.lines import Line2D
 import torch
 
@@ -145,7 +139,6 @@ def run_pipeline_evaluation(use_cache: bool = True):
     print(f"Executing Analytical Pipeline on {len(all_test_files)} test files...")
     process_func = partial(
         process_files,
-        use_3d=False,
         **analytical_cfg(),
     )
     with Pool() as pool:
@@ -384,93 +377,17 @@ def run_pipeline_evaluation(use_cache: bool = True):
     return trials_data, all_ana_arr, all_tcn_arr, all_static_arr
 
 
-def plot_fig2_temporal_error(trials_data):
-    """
-    Additional figure (not in the paper): error over time in the best, median, and worst trials of the analytical pipeline.
-
-    Drawn at its printed size (the full two-column page width, 7.2 in), with the three
-    panels in a row, so that the fonts are printed at their nominal size.
-    """
-    sorted_trials = sorted(trials_data, key=lambda x: x["mean_ana"])
-    best_trial = sorted_trials[0]
-    median_trial = sorted_trials[len(sorted_trials) // 2]
-    worst_trial = sorted_trials[-1]
-
-    cases = [
-        ("Best case", best_trial, "a"),
-        ("Median case", median_trial, "b"),
-        ("Worst case", worst_trial, "c"),
-    ]
-    label_ana = "Analytical pipeline"
-    label_tcn = "TCN Lite (proposed)"
-    label_excess = "Analytical excess error"
-    xlabel = "Time (s)"
-    ylabel = "Global MPJPE (m)"
-
-    fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.6), sharey=True)
-
-    for ax, (title, tr, panel_label) in zip(axes, cases):
-        t = tr["time_s"]
-        e_ana = tr["err_ana_frame"]
-        e_tcn = tr["err_tcn_frame"]
-
-        ax.plot(t, e_ana, label=label_ana, color=COLOR_ANA, linestyle="--", linewidth=1.4, alpha=0.95)
-        ax.plot(t, e_tcn, label=label_tcn, color=COLOR_TCN, linestyle="-", linewidth=1.6, alpha=0.95)
-        ax.fill_between(
-            t, e_tcn, e_ana, where=(e_ana >= e_tcn), color=COLOR_ANA, alpha=0.15, label=label_excess
-        )
-
-        trial_clean = tr["trial"].replace("mcd-", "Trial ")
-        ax.set_title(
-            f"({panel_label}) {title}: S{tr['subject']}, {trial_clean}",
-            fontsize=9,
-            loc="left",
-            pad=4,
-        )
-
-        delta = (tr["mean_ana"] - tr["mean_tcn"]) / tr["mean_ana"] * 100
-        stat_text = (
-            f"Analytical: {tr['mean_ana']*100:.1f} cm\n"
-            f"TCN Lite: {tr['mean_tcn']*100:.1f} cm\n"
-            f"$\\Delta$ = {delta:+.1f}%"
-        )
-        ax.text(
-            0.015,
-            0.93,
-            stat_text,
-            transform=ax.transAxes,
-            fontsize=8,
-            verticalalignment="top",
-            bbox=dict(boxstyle="round,pad=0.3", facecolor="white", edgecolor="#cccccc", alpha=0.9),
-        )
-
-        ax.set_xlim(0, max(t))
-        ax.set_ylim(0, 0.42)
-        ax.set_xlabel(xlabel, fontsize=9)
-        ax.tick_params(labelsize=8.5)
-
-    axes[0].set_ylabel(ylabel, fontsize=9)
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(
-        handles, labels, loc="upper center", ncol=3, fontsize=8.5, frameon=False,
-        bbox_to_anchor=(0.5, 1.0),
-    )
-
-    fig.tight_layout(rect=(0, 0, 1, 0.9), w_pad=0.8)
-    suffix = "_en"
-    out_png = OUTPUT_DIR / f"fig2_temporal_error_comparison{suffix}.png"
-    out_pdf = OUTPUT_DIR / f"fig2_temporal_error_comparison{suffix}.pdf"
-    fig.savefig(out_png, dpi=300, bbox_inches="tight")
-    fig.savefig(out_pdf, bbox_inches="tight")
-    plt.close(fig)
-    print(f"  Saved additional figure (not in the paper): {out_png}")
+def best_case_trial(trials_data):
+    """The best case of Secs. IV-D and IV-E (Figs. 3 and 4): the test trial with the lowest
+    TCN Lite pelvis endpoint error (on the frames common to all methods)."""
+    return min(trials_data, key=lambda tr: float(np.linalg.norm(tr["tcn_hip"][-1] - tr["gt_hip"][-1])))
 
 
 def plot_fig3_statistical_distribution(
     trials_data, all_ana, all_tcn, all_static
 ):
     """
-    Figure 3 of the paper: Cross-subject statistical distribution across holdout trials:
+    Fig. 2 of the paper: Cross-subject statistical distribution across holdout trials:
       (a) Boxplots of MPJPE by joint (Analytical vs TCN Lite).
       (b) Empirical Cumulative Distribution Function (ECDF) of global error.
     """
@@ -597,6 +514,15 @@ def plot_fig3_statistical_distribution(
     tcn_x, tcn_y = compute_ecdf(all_tcn)
     static_x, static_y = compute_ecdf(all_static)
 
+    # Values quoted in Sec. IV-C and in the caption of Fig. 2 (printed to figs.log)
+    q = np.arange(1, 1000) / 1000.0
+    lower = np.quantile(all_tcn, q) < np.quantile(all_ana, q)
+    cross = q[np.argmin(lower)] if not lower.all() else 1.0
+    print(f"  Fig. 2(b): {len(all_tcn)} frames per method; median error TCN Lite {100 * np.median(all_tcn):.1f} cm, "
+          f"analytical {100 * np.median(all_ana):.1f} cm; untrimmed P95 TCN Lite {100 * p95_tcn:.1f} cm, "
+          f"analytical {100 * p95_ana:.1f} cm")
+    print(f"  Fig. 2(b): TCN Lite error is below the analytical one up to the {100 * cross:.1f}th percentile")
+
     ax_ecdf.plot(tcn_x, tcn_y, label=lbl_tcn_ecdf, color=COLOR_TCN, linewidth=2.4)
     ax_ecdf.plot(
         ana_x, ana_y, label=lbl_ana_ecdf, color=COLOR_ANA, linewidth=2.0, linestyle="--"
@@ -654,15 +580,14 @@ def plot_fig3_statistical_distribution(
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)
-    print(f"  Saved Figure 3: {out_png}")
+    print(f"  Saved Fig. 2: {out_png}")
 
 
 def plot_fig4_trajectory_and_drift(trials_data):
     """
-    Figure 4 of the paper: Spatial pelvic trajectory reconstruction and drift progression over distance.
+    Fig. 3 of the paper: Spatial pelvic trajectory reconstruction and drift progression over distance.
     """
-    sorted_trials = sorted(trials_data, key=lambda x: x["mean_ana"])
-    median_trial = sorted_trials[len(sorted_trials) // 2]
+    best_trial = best_case_trial(trials_data)
 
     title_side = "(a) Pelvis, side view"
     title_top = "(b) Pelvis, top view"
@@ -681,10 +606,10 @@ def plot_fig4_trajectory_and_drift(trials_data):
     # Drawn at its printed size (full page width 7.2 in), panels in a row
     fig, (ax_traj, ax_top, ax_drift) = plt.subplots(1, 3, figsize=(7.2, 2.9))
 
-    gt_hip = median_trial["gt_hip"]
-    ana_hip = median_trial["ana_hip"]
-    tcn_hip = median_trial["tcn_hip"]
-    static_hip = median_trial["static_hip"]
+    gt_hip = best_trial["gt_hip"]
+    ana_hip = best_trial["ana_hip"]
+    tcn_hip = best_trial["tcn_hip"]
+    static_hip = best_trial["static_hip"]
 
     # ---------------- (a) side view (X-Z, sagittal) and (b) top view (X-Y) ----------------
     for ax, c2, ylabel, title in (
@@ -717,8 +642,12 @@ def plot_fig4_trajectory_and_drift(trials_data):
     drift_tcn = np.linalg.norm(tcn_hip - gt_hip, axis=1)
     drift_static = np.linalg.norm(static_hip - gt_hip, axis=1)
 
-    # Values quoted in Sec. IV-D for this trial (printed to figs.log)
-    print(f"  Sec. IV-D, pelvis of {median_trial['id']} (median trial by analytical error; also TCN Lite's best endpoint):")
+    # Values quoted in Sec. IV-D and in the caption of Fig. 3 for this trial (printed to figs.log)
+    ends = sorted(float(np.linalg.norm(tr["tcn_hip"][-1] - tr["gt_hip"][-1])) for tr in trials_data)
+    print(f"  Sec. IV-D, pelvis of {best_trial['id']} (best case: lowest TCN Lite endpoint error of the "
+          f"{len(trials_data)} test trials):")
+    print(f"    Fig. 3(c) end error on the frames common to all methods: TCN Lite {100 * drift_tcn[-1]:.1f} cm, "
+          f"analytical {100 * drift_ana[-1]:.1f} cm; TCN Lite cohort median {100 * np.median(ends):.1f} cm")
     for name, est in (("TCN Lite", tcn_hip), ("Analytical", ana_hip)):
         r = [np.corrcoef(gt_hip[:, c], est[:, c])[0, 1] for c in range(3)]
         print(f"    {name:<11} Pearson r vs GT: X {r[0]:.4f}, Y {r[1]:.2f}, Z {r[2]:.2f}; "
@@ -782,18 +711,17 @@ def plot_fig4_trajectory_and_drift(trials_data):
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)
-    print(f"  Saved Figure 4: {out_png}")
+    print(f"  Saved Fig. 3: {out_png}")
 
 
 def plot_fig5_biomechanical_and_bland_altman(trials_data):
     """
-    Figure 5 of the paper: Biomechanical ROM and Bland-Altman agreement.
+    Fig. 4 of the paper: Biomechanical ROM and Bland-Altman agreement.
     """
     # Drawn at its printed size (full page width 7.2 in), panels in a row
     fig, (ax_rom, ax_ba) = plt.subplots(1, 2, figsize=(7.2, 3.0))
 
-    sorted_trials = sorted(trials_data, key=lambda x: x["mean_ana"])
-    tr = sorted_trials[len(sorted_trials) // 2]
+    tr = best_case_trial(trials_data)
     gt_v = tr["gt_v"]
     tcn_v = tr["tcn_v"]
     ana_v = tr["ana_v"]
@@ -847,7 +775,7 @@ def plot_fig5_biomechanical_and_bland_altman(trials_data):
     )
 
     r_tcn = np.corrcoef(knee_gt[:n_pts], knee_tcn[:n_pts])[0, 1]
-    print(f"  Figure 5a, right knee of {tr['id']} (median trial by analytical error): "
+    print(f"  Fig. 4(a), right knee of {tr['id']} (best case): "
           f"r (TCN Lite vs GT, first {n_pts} samples) = {r_tcn:.3f}")
 
     ax_rom.set_title(title_rom.format(r=r_tcn), pad=4, fontsize=9.5, loc="left")
@@ -873,6 +801,9 @@ def plot_fig5_biomechanical_and_bland_altman(trials_data):
     std_diff = np.std(diff_x)
     loa_upper = bias + 1.96 * std_diff
     loa_lower = bias - 1.96 * std_diff
+
+    print(f"  Fig. 4(b): Bland-Altman statistics over {len(diff_x)} pairs (joints x frames), "
+          f"{min(len(diff_x), 3000)} points drawn")
 
     rng = np.random.default_rng(42)
     idx_sub = rng.choice(len(diff_x), size=min(len(diff_x), 3000), replace=False)
@@ -926,191 +857,7 @@ def plot_fig5_biomechanical_and_bland_altman(trials_data):
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)
-    print(f"  Saved Figure 5: {out_png}")
-
-
-def plot_fig6_3d_joint_trajectories(trials_data, frame=None, out_dir=None):
-    """
-    Figure 2 of the paper: 3D joint trajectories and intermediate gait pose reconstruction.
-      Global 3D perspective showing continuous trajectories for all 6 joints
-      (Optical ArUco Ground Truth vs TCN Lite) across the walking trial,
-      along with the lower-limb kinematic skeleton (pelvis, femurs, tibias)
-      at an intermediate gait pose (mid-stride).
-    """
-    sorted_trials = sorted(trials_data, key=lambda x: x["mean_ana"])
-    median_trial = sorted_trials[len(sorted_trials) // 2]
-
-    gt = median_trial["gt_v"]  # [N, 6, 3]
-    tcn = median_trial["tcn_v"]  # [N, 6, 3]
-    time_s = median_trial["time_s"]
-    N = len(time_s)
-
-    # Intermediate frame: t = 2.25 s, a step peak with the left foot forward
-    # (ankles 0.41 m apart). In this view the left leg is drawn to the right
-    # of the right leg, so at this phase the legs open into an inverted V
-    # instead of crossing in projection, as they do at the right-foot peaks.
-    if frame is None:
-        frame = int(np.argmin(np.abs(np.asarray(time_s) - 2.25)))
-    f_inter = frame
-    t_inter = time_s[f_inter]
-
-    # Kinematic connectivity of lower limb (pairs of joint indices)
-    # 0: hip_r, 1: hip_l, 2: knee_r, 3: knee_l, 4: ankle_r, 5: ankle_l
-    bones = [
-        (0, 1),  # Pelvis: hip_r - hip_l
-        (0, 2),  # Right Femur: hip_r - knee_r
-        (2, 4),  # Right Tibia: knee_r - ankle_r
-        (1, 3),  # Left Femur: hip_l - knee_l
-        (3, 5),  # Left Tibia: knee_l - ankle_l
-    ]
-
-    # Distinct color per joint (Right side: warm tones, Left side: cool tones)
-    joint_colors = [
-        "#D62728",  # Hip R (Crimson)
-        "#1F77B4",  # Hip L (Dark Blue)
-        "#FF7F0E",  # Knee R (Orange)
-        "#17BECF",  # Knee L (Teal)
-        "#D4AC0D",  # Ankle R (Gold)
-        "#9467BD",  # Ankle L (Purple)
-    ]
-
-    xlabel = "Longitudinal $X$ (m)"
-    ylabel = "Lateral $Y$ (m)"
-    zlabel = "Vertical $Z$ (m)"
-    lbl_gt_traj = "Ref. traj."
-    lbl_tcn_traj = "TCN traj."
-    lbl_gt_skel = "Ref. pose"
-    lbl_tcn_skel = "TCN pose"
-    joint_names = ["R hip", "L hip", "R knee", "L knee", "R ankle", "L ankle"]
-
-    # Drawn at its printed size (text width 5.5 in): the 3D axes fill the upper part of the
-    # figure and the two legends are stacked below
-    # (4.0 in wide at 412.5 dpi: same pixel size as 5.5 in at 300 dpi, with the text relatively larger,
-    # so that it stays legible when the figure is printed about 2 in wide)
-    fig = plt.figure(figsize=(4.0, 3.71), dpi=412.5)
-    ax = fig.add_axes((0.01, 0.08, 0.80, 0.94), projection="3d")
-
-    # 1. Trajectories
-    for j in range(6):
-        ax.plot(
-            gt[:, j, 0],
-            gt[:, j, 1],
-            gt[:, j, 2],
-            color=joint_colors[j],
-            linestyle="-",
-            linewidth=1.1,
-            alpha=0.6,
-        )
-        ax.plot(
-            tcn[:, j, 0],
-            tcn[:, j, 1],
-            tcn[:, j, 2],
-            color=joint_colors[j],
-            linestyle="--",
-            linewidth=1.0,
-            alpha=0.6,
-        )
-
-    # 2. Intermediate skeleton bones
-    for j1, j2 in bones:
-        ax.plot(
-            [gt[f_inter, j1, 0], gt[f_inter, j2, 0]],
-            [gt[f_inter, j1, 1], gt[f_inter, j2, 1]],
-            [gt[f_inter, j1, 2], gt[f_inter, j2, 2]],
-            color=COLOR_GT,
-            linewidth=2.4,
-            solid_capstyle="round",
-        )
-        ax.plot(
-            [tcn[f_inter, j1, 0], tcn[f_inter, j2, 0]],
-            [tcn[f_inter, j1, 1], tcn[f_inter, j2, 1]],
-            [tcn[f_inter, j1, 2], tcn[f_inter, j2, 2]],
-            color=COLOR_TCN,
-            linewidth=2.0,
-            linestyle="--",
-            solid_capstyle="round",
-        )
-
-    # 3. Joint markers plotted LAST (on top) with ax.plot so no line covers them
-    for j in range(6):
-        ax.plot(
-            [gt[f_inter, j, 0]],
-            [gt[f_inter, j, 1]],
-            [gt[f_inter, j, 2]],
-            marker="o",
-            markersize=6.0,
-            color=joint_colors[j],
-            markeredgecolor="black",
-            markeredgewidth=0.9,
-            linestyle="None",
-        )
-        ax.plot(
-            [tcn[f_inter, j, 0]],
-            [tcn[f_inter, j, 1]],
-            [tcn[f_inter, j, 2]],
-            marker="s",
-            markersize=5.6,
-            color=joint_colors[j],
-            markeredgecolor="black",
-            markeredgewidth=0.9,
-            linestyle="None",
-        )
-
-    ax.view_init(elev=20, azim=-62)
-    ax.set_box_aspect((2.8, 1.0, 1.0), zoom=1.0)
-    ax.set_yticks([-0.2, 0.2])
-    ax.set_xlabel(xlabel, fontsize=10, labelpad=7)
-    ax.set_ylabel(ylabel, fontsize=10, labelpad=-2)
-    ax.set_zlabel(zlabel, fontsize=10, labelpad=-3)
-    ax.tick_params(labelsize=9, pad=0)
-
-    # ---------------- Bottom Legends ----------------
-    # Left block: line style / marker = data source. Right block: color = joint.
-    # Line and marker are drawn side by side (tuple handle) so the marker
-    # does not hide whether the line is solid or dashed
-    marker_kw = dict(
-        linestyle="None", markerfacecolor="white", markeredgecolor="black"
-    )
-    source_elements = [
-        (
-            Line2D([0], [0], color="dimgray", linestyle="-", linewidth=1.4),
-            Line2D([0], [0], marker="o", markersize=5.5, **marker_kw),
-        ),
-        (
-            Line2D([0], [0], color="dimgray", linestyle="--", linewidth=1.4),
-            Line2D([0], [0], marker="s", markersize=5.0, **marker_kw),
-        ),
-        Line2D([0], [0], color=COLOR_GT, linewidth=2.4),
-        Line2D([0], [0], color=COLOR_TCN, linewidth=2.0, linestyle="--"),
-    ]
-    source_labels = [lbl_gt_traj, lbl_tcn_traj, lbl_gt_skel, lbl_tcn_skel]
-    # Order fills columns as Hip / Knee / Ankle with rows Right / Left
-    joint_elements = [
-        Line2D([0], [0], color=joint_colors[j], linewidth=2.2, label=joint_names[j])
-        for j in range(6)
-    ]
-
-    # One compact legend: the four source entries, then the six joint colors
-    all_elements = source_elements + joint_elements
-    all_labels = source_labels + joint_names
-    fig.legend(
-        handles=all_elements,
-        labels=all_labels,
-        handler_map={tuple: HandlerTuple(ndivide=None, pad=0.2)},
-        loc="lower center", bbox_to_anchor=(0.5, 0.0), ncol=5, fontsize=8,
-        frameon=False, borderpad=0.1, labelspacing=0.25, columnspacing=0.6,
-        handlelength=1.5, handletextpad=0.3, borderaxespad=0.0,
-    )
-
-    suffix = "_en"
-    out_dir = Path(out_dir) if out_dir else OUTPUT_DIR
-    out_png = out_dir / f"fig6_3d_joint_trajectories{suffix}.png"
-    out_pdf = out_dir / f"fig6_3d_joint_trajectories{suffix}.pdf"
-    # No tight bounding box: it leaves out the labels of the 3D axes; the layout above fits the page
-    fig.savefig(out_png, dpi=412.5)
-    fig.savefig(out_pdf)
-    plt.close(fig)
-    print(f"  Saved Figure 2: {out_png}")
+    print(f"  Saved Fig. 4: {out_png}")
 
 
 def compute_biomechanical_metrics(trials_data):
@@ -1118,7 +865,7 @@ def compute_biomechanical_metrics(trials_data):
     Computes and prints the biomechanical metrics reported in Sec. IV-E
     (Gait Parameters and Knee Kinematics) directly from the evaluated
     test-set trials. All values are reproducible from the same global-frame
-    joint positions used to generate Figure 5, so the numbers printed here
+    joint positions used to generate Fig. 4, so the numbers printed here
     match the manuscript.
 
     Metrics computed:
@@ -1313,11 +1060,9 @@ def main():
     )
 
     print("\nGenerating the publication figures...")
-    plot_fig2_temporal_error(trials_data)
     plot_fig3_statistical_distribution(trials_data, all_ana, all_tcn, all_static)
     plot_fig4_trajectory_and_drift(trials_data)
     plot_fig5_biomechanical_and_bland_altman(trials_data)
-    plot_fig6_3d_joint_trajectories(trials_data)
 
     # Print the Sec. IV-E biomechanical metrics
     compute_biomechanical_metrics(trials_data)

@@ -1,13 +1,13 @@
 """
 Per-seed evaluation of the networks of the paper (Table III).
 
-The 3D runs train one network per directory (revision/train_monster.sh). For each of the
-5 seed slots this script assembles runs/3d_eval/slot<k>/: a snapshot of the code plus the
+The 3D runs train one network per directory (revision/train_run.sh). For each of the
+5 seed slots this script assembles runs/3d_eval_leg/slot<k>/: a snapshot of the code plus the
 checkpoints of that slot's static network, pivot classifier, TCN Lite, TTL Lite and
 Transformer (after the divergence rule of revision/common.main_runs: a diverged run is
 replaced by the next spare seed), then runs evaluate_full_neural_vs_analytical.py there
 (GAIT_GT_MODE=3d) and writes eval.log. Aggregate with
-    .venv/bin/python reproducibility/aggregate_seeds.py runs/3d_eval_leg/slot* --diverged-above inf
+    .venv/bin/python reproducibility/aggregate_seeds.py runs/3d_eval_leg/slot[0-9]*
 
 Usage: .venv/bin/python -m revision.eval_seeds3d [--jobs 2]
 """
@@ -26,7 +26,7 @@ from revision.common import (DIVERGED_FACTOR, GT_MODE, MAIN_SEEDS, MAIN_TAG, ROO
 
 NET_DIRS = {"static": "static_pivot", "pivot": "pivot_classifier", "tcn": "tcn_lite",
             "ttl": "ttl_lite", "trans": "transformer_multitask"}
-OUT = ROOT / "runs" / ("3d_eval" + (f"_{MAIN_TAG}" if MAIN_TAG else ""))
+OUT = ROOT / "runs" / f"3d_eval_{MAIN_TAG}"
 
 
 def assemble(only=None):

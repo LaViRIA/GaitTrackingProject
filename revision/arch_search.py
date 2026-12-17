@@ -1,7 +1,7 @@
 """
 Scoring of the architecture search (revision/arch_grid.py) on the VALIDATION subjects.
 
-Selection protocol (fixed before any run; see the plan of the architecture search):
+Selection protocol (fixed before any run):
   * metric: global MPJPE (P95-trimmed, as in Table III) on the 5 validation subjects of
     data_split.json, mean over seeds; pelvis-relative MPJPE and divergences reported alongside;
   * divergence: a run whose best validation loss exceeds 3x the median of its family (all
@@ -16,7 +16,7 @@ run directory and its DONE time stamp), so the script can be rerun while runs fi
 
 Usage: .venv/bin/python -m revision.arch_search STAGE SEEDS IDS...
   e.g. .venv/bin/python -m revision.arch_search screen "42 1 2" stage1a tcn:base trans:base ttl:base
-Writes runs/revision3d_leg/arch_<stage>.json, .md and arch_<stage>_<family>.png.
+Writes runs/revision3d_leg/arch_<stage>.json and .md.
 """
 import argparse
 import json
@@ -25,7 +25,7 @@ from collections import defaultdict
 import numpy as np
 
 import revision.common as C
-from revision.arch_grid import BASE_EQUIV, NET, ids, is_base, n_params
+from revision.arch_grid import NET, ids, is_base, n_params
 
 DIVERGED_FACTOR = 3.0
 
@@ -140,28 +140,6 @@ def report(res, stage, split):
         md.append("")
     (C.OUT / f"arch_{stage}.md").write_text("\n".join(md))
     (C.OUT / f"arch_{stage}.json").write_text(json.dumps(res, indent=1, default=str))
-    try:
-        import matplotlib
-
-        matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
-
-        for family, r in res.items():
-            t = [x for x in r["table"] if np.isfinite(x["MPJPE"])]
-            fig, ax = plt.subplots(figsize=(6, 4))
-            ax.errorbar([x["params"] for x in t], [100 * x["MPJPE"] for x in t],
-                        yerr=[100 * (x["SD"] if np.isfinite(x["SD"]) else 0) for x in t], fmt="o", ms=4, capsize=2)
-            for x in t:
-                ax.annotate(x["id"].split(":", 1)[1], (x["params"], 100 * x["MPJPE"]), fontsize=6)
-            ax.set_xscale("log")
-            ax.set_xlabel("Trainable parameters")
-            ax.set_ylabel(f"MPJPE, {split.split('_')[0]} subjects (cm)")
-            ax.set_title(family)
-            fig.tight_layout()
-            fig.savefig(C.OUT / f"arch_{stage}_{family}.png", dpi=150)
-            plt.close(fig)
-    except Exception as e:  # pragma: no cover
-        print("plot skipped:", e)
     print("\n".join(md))
 
 

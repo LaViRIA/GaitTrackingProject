@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Trainings of the ablations (Secs. III-F and IV-G; GPU): 27 variants of TCN Lite and the Transformer
-# (8 loss terms each, plus design variants: no leg-length scaling, no rotation augmentation,
+# (8 loss-term variants each, plus design variants: no leg-length scaling, no rotation augmentation,
 # windows of 15 and 50 samples, no dilation / no self-attention / no BiLSTM), seeds 42 1 2:
 # 81 runs, ~6 h with 6 trainings in parallel on an RTX 5070.
 #   -> runs/3d/<net>_aug<deg>_leg_abl_<variant>_s<seed>/   (job list: revision/abl_jobs_stage4.txt)

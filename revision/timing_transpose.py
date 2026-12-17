@@ -7,7 +7,7 @@ time does not depend on the weights, so it is built untrained.
 The paper reports 0.33 ms (TCN Lite) and 1.23 ms (TransPose-style), a ratio of 3.8, on an Intel
 Core i7-13620H. Compare the ratio, not the absolute times, on other hardware.
 
-Usage: GAIT_GT_MODE=3d GAIT_MAIN_TAG=leg .venv/bin/python -m revision.timing_transpose
+Usage: GAIT_GT_MODE=3d .venv/bin/python -m revision.timing_transpose
 Needs the released TCN Lite run under runs/3d/ (reproducibility/restore_3d_runs.sh).
 """
 import platform
