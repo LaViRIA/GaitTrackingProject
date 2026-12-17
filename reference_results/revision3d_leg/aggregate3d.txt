@@ -1,4 +1,3 @@
-skip runs/3d_eval_leg/slots.json: no eval.log
 Runs aggregated (n=5): slot0, slot1, slot2, slot3, slot4
 
 == rel_mpjpe (m) ==
@@ -56,11 +55,17 @@ Transformer   +17.80 ± 12.41   [+1.4, +29.4, +8.3, +27.9, +22.0]
   TCN Lite − TTL Lite: -0.53 cm (n = 5, 5), Welch p = 0.234
   Transformer − TTL Lite: -0.55 cm (n = 5, 5), Welch p = 0.477
 
+== Differences between networks (pelvis-relative MPJPE, Welch t-test over runs) ==
+  TCN Lite − Transformer: -0.35 cm (n = 5, 5), Welch p = 3.64e-05
+  TCN Lite − TTL Lite: +0.01 cm (n = 5, 5), Welch p = 0.882
+  Transformer − TTL Lite: +0.35 cm (n = 5, 5), Welch p = 4.09e-05
+
 == Best epochs per seed ==
   slot0: PivotNet 32, Static 194, TCN Lite 200, TTL Lite 94, Transformer 132 | PivotNet acc 92.17%
   slot1: PivotNet 18, Static 131, TCN Lite 90, TTL Lite 62, Transformer 180 | PivotNet acc 92.09%
   slot2: PivotNet 24, Static 135, TCN Lite 181, TTL Lite 64, Transformer 270 | PivotNet acc 92.11%
   slot3: PivotNet 91, Static 129, TCN Lite 73, TTL Lite 57, Transformer 187 | PivotNet acc 92.49%
   slot4: PivotNet 41, Static 157, TCN Lite 86, TTL Lite 126, Transformer 217 | PivotNet acc 92.26%
+  PivotNet test accuracy over runs: 92.2 ± 0.2 % (mean ± SD)
 
 Saved runs/revision3d_leg/aggregate3d.json

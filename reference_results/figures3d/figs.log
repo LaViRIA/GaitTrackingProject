@@ -11,15 +11,17 @@ Loading TCN Lite model...
   Cached evaluation data to: paper_output/figures/eval_cache.pkl
 
 Generating the publication figures...
-  Saved additional figure (not in the paper): paper_output/figures/fig2_temporal_error_comparison_en.png
-  Saved Figure 3: paper_output/figures/fig3_statistical_error_distribution_en.png
-  Sec. IV-D, pelvis of S18_mcd-3 (median trial by analytical error; also TCN Lite's best endpoint):
+  Fig. 2(b): 7124 frames per method; median error TCN Lite 8.1 cm, analytical 11.1 cm; untrimmed P95 TCN Lite 29.1 cm, analytical 25.0 cm
+  Fig. 2(b): TCN Lite error is below the analytical one up to the 87.8th percentile
+  Saved Fig. 2: paper_output/figures/fig3_statistical_error_distribution_en.png
+  Sec. IV-D, pelvis of S18_mcd-3 (best case: lowest TCN Lite endpoint error of the 20 test trials):
+    Fig. 3(c) end error on the frames common to all methods: TCN Lite 3.5 cm, analytical 12.0 cm; TCN Lite cohort median 18.1 cm
     TCN Lite    Pearson r vs GT: X 0.9998, Y 0.82, Z 0.37; max |lateral offset| 6.3 cm; mean vertical offset -3.3 cm
     Analytical  Pearson r vs GT: X 0.9994, Y 0.53, Z 0.33; max |lateral offset| 14.6 cm; mean vertical offset -2.2 cm
-  Saved Figure 4: paper_output/figures/fig4_trajectory_and_drift_analysis_en.png
-  Figure 5a, right knee of S18_mcd-3 (median trial by analytical error): r (TCN Lite vs GT, first 200 samples) = 0.981
-  Saved Figure 5: paper_output/figures/fig5_biomechanical_agreement_en.png
-  Saved Figure 2: paper_output/figures/fig6_3d_joint_trajectories_en.png
+  Saved Fig. 3: paper_output/figures/fig4_trajectory_and_drift_analysis_en.png
+  Fig. 4(a), right knee of S18_mcd-3 (best case): r (TCN Lite vs GT, first 200 samples) = 0.981
+  Fig. 4(b): Bland-Altman statistics over 42744 pairs (joints x frames), 3000 points drawn
+  Saved Fig. 4: paper_output/figures/fig5_biomechanical_agreement_en.png
 
 ======================================================================
   BIOMECHANICAL METRICS (Sec. IV-E) — held-out test set
@@ -48,4 +50,3 @@ Generating the publication figures...
 ================================================================================
   All figures generated successfully in: paper_output/figures
 ================================================================================
-wrote fig8_architecture_search_2x2.png

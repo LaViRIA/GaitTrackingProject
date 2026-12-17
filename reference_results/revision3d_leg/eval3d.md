@@ -1,10 +1,10 @@
-# 3D reference: quality, heading and per-axis errors (3D switch)
+# 3D reference: quality, heading and per-axis errors
 
 Reference: `revision/gt3d.py` (joint centres from the ArUco marker poses; far hip constructed from the near hip marker). Metrics in m. MPJPE and RelMPJPE are P95-trimmed per joint as in Table III; per-axis errors, lateral pelvis ATE and the observed-only MPJPE are untrimmed means. Networks: the five main seeds (divergence rule applied) of TCN Lite and the Transformer, trained on the 3D reference with ±15° rotation augmentation.
 
 ## Reference quality (all 100 trials)
 
-Hip-joint-centre separation 16.6 cm on average, 0.540 ± 0.075 of the tape hip width. Within-trial SD of segment lengths on frames where both markers were detected (a rigid segment would give 0):
+Hip-joint-centre separation 16.6 cm on average, 0.540 ± 0.075 of the tape hip width. Median ratio s / d_h over the 80 training trials (kappa of Sec. III-D): 0.546 (value used by the analytical pipeline, models/targets3d.K_HIP: 0.546). Within-trial SD of segment lengths on frames where both markers were detected (a rigid segment would give 0):
 
 | quantity | mean | SD | max |
 |---|---|---|---|
@@ -70,12 +70,3 @@ Walking-path heading of the reference relative to the camera X axis (line fit of
 | Transformer s5 | 0.0772 | 0.0515 | 0.0869 | 0.0627 | 0.0318 | 0.0293 | 0.0224 | 0.0852 |
 | Transformer s4 | 0.0809 | 0.0515 | 0.0882 | 0.0625 | 0.0314 | 0.0316 | 0.0219 | 0.0863 |
 | Transformer, mean ± SD over 5 seeds | 0.0846 ± 0.0122 | 0.0514 ± 0.0009 | 0.0941 ± 0.0139 | 0.0711 ± 0.0157 | 0.0318 ± 0.0004 | 0.0287 ± 0.0025 | 0.0221 ± 0.0004 | 0.0925 ± 0.0141 |
-
-## Sensitivity to the marker-to-joint-centre inset (MPJPE, m; main setting 5.0 / 3.5 cm)
-
-| inset knee/ankle (cm) | Analytical | TCN Lite s42 (released) | Transformer s5 (released) |
-|---|---|---|---|
-| 0 / 0.0 | 0.1148 | 0.0972 | 0.0827 |
-| 3 / 2.0 | 0.1165 | 0.0970 | 0.0837 |
-| 5 / 3.5 | 0.1182 | 0.0978 | 0.0852 |
-| 7 / 5.0 | 0.1204 | 0.0993 | 0.0873 |

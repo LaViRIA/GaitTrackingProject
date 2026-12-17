@@ -20,7 +20,7 @@
   "MPJPE_untrimmed": 0.135589666945606,
   "frames": 31132
  },
- "train_first_submission_cfg": {
+ "train_initial_cfg": {
   "MPJPE": 0.13307571408503124,
   "MAE": 0.057704006877348314,
   "RMSE": 0.07460390716693004,

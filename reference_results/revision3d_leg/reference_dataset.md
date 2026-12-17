@@ -8,16 +8,6 @@
 - IMU sampling rate: 99.3 ± 0.7 (range 97.5–100.0) Hz; timestamp jitter SD 0.25 ± 0.34 (range 0.00–2.33) ms; intervals > 15 ms per trial: 0.0 ± 0.2 (range 0.0–2.0); longest gap 74 ms.
 - Camera (ArUco) frame rate: 30.3 ± 0.0 (range 30.3–30.3) fps; frames per trial 285 ± 26 (range 229–352).
 - Participants: height 1.68 ± 0.10 (range 1.50–1.87) m; age 24.6 ± 4.0 (range 20.0–33.0) years; anthropometric femur 0.465 ± 0.036 (range 0.390–0.550) m, tibia 0.394 ± 0.047 (range 0.310–0.540) m, hip width 0.306 ± 0.037 (range 0.240–0.390) m.
-
-### Anthropometry by split (additional results, not in the paper)
-
-| subset | age (years) | height (m) | femur (m) | tibia (m) | hip breadth (m) |
-|---|---|---|---|---|---|
-| All (30) | 24.6 ± 4.0 (range 20.0–33.0) | 1.68 ± 0.10 (range 1.50–1.87) | 0.465 ± 0.036 (range 0.390–0.550) | 0.394 ± 0.047 (range 0.310–0.540) | 0.306 ± 0.037 (range 0.240–0.390) |
-| Training (20) | 25.4 ± 4.1 (range 20.0–33.0) | 1.69 ± 0.10 (range 1.53–1.87) | 0.466 ± 0.033 (range 0.390–0.530) | 0.397 ± 0.047 (range 0.320–0.540) | 0.311 ± 0.039 (range 0.240–0.390) |
-| Validation (5) | 25.0 ± 3.3 (range 22.0–31.0) | 1.65 ± 0.08 (range 1.54–1.76) | 0.452 ± 0.027 (range 0.430–0.490) | 0.390 ± 0.019 (range 0.370–0.420) | 0.286 ± 0.030 (range 0.250–0.320) |
-| Test (5) | 20.8 ± 1.2 (range 20.0–23.0) | 1.66 ± 0.12 (range 1.50–1.86) | 0.474 ± 0.049 (range 0.400–0.550) | 0.388 ± 0.060 (range 0.310–0.490) | 0.304 ± 0.027 (range 0.250–0.320) |
-
 - Accelerometer saturation (all trials): 125 of 99278 samples (0.126 %) have an axis at full scale.
 - Accelerometer saturation (test trials): 8 of 16917 samples (0.047 %) have an axis at full scale.
 
@@ -44,4 +34,4 @@ A rigid segment has constant length, so the length SD bounds the combined error 
 
 ## IMU–camera synchronisation check
 
-Lag that maximises the correlation between the optical knee angle and the IMU-only analytical knee angle (near leg, ±300 ms search): 5.2 ± 43.7 (range -300.0–170.0) ms; median 10 ms; |lag| ≤ 30 ms in 82 % of trials; peak correlation 0.91 ± 0.06 (range 0.67–1.00).
+Lag that maximises the correlation between the optical knee angle and the IMU-only analytical knee angle (near leg, ±300 ms search): 5.2 ± 43.7 (range -300.0–170.0) ms; median 10 ms; |lag| ≤ 30 ms in 99 of 120 trials (82 %); peak correlation 0.91 ± 0.06 (range 0.67–1.00).

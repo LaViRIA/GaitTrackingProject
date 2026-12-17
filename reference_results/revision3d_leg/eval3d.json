@@ -379,32 +379,6 @@
   -4.507458699575121,
   -4.57604821896322
  ],
- "inset": [
-  {
-   "inset knee/ankle (cm)": "0 / 0.0",
-   "Analytical": 0.11481756212479477,
-   "TCN Lite s42 (released)": 0.09720500310035256,
-   "Transformer s5 (released)": 0.08268859208803382
-  },
-  {
-   "inset knee/ankle (cm)": "3 / 2.0",
-   "Analytical": 0.11650644390584203,
-   "TCN Lite s42 (released)": 0.09696461355757145,
-   "Transformer s5 (released)": 0.0836596050893148
-  },
-  {
-   "inset knee/ankle (cm)": "5 / 3.5",
-   "Analytical": 0.11819953890641527,
-   "TCN Lite s42 (released)": 0.09782929012956253,
-   "Transformer s5 (released)": 0.08517160432683012
-  },
-  {
-   "inset knee/ankle (cm)": "7 / 5.0",
-   "Analytical": 0.12039287234885866,
-   "TCN Lite s42 (released)": 0.09931810593800398,
-   "Transformer s5 (released)": 0.08727483116146117
-  }
- ],
  "reference_quality": [
   {
    "quantity": "femur far SD (cm)",
@@ -446,7 +420,9 @@
  "hip": {
   "hip_sep_over_hip_width_mean": 0.5401055083428381,
   "sd": 0.07452729112114147,
-  "hip_sep_cm_mean": 16.575879418670297
+  "hip_sep_cm_mean": 16.575879418670297,
+  "kappa_train_median": 0.546002652486191,
+  "kappa_train_trials": 80
  },
  "yaw_abs_deg": {
   "Analytical": [

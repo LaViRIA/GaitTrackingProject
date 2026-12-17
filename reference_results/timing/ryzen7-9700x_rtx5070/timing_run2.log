@@ -44,4 +44,4 @@ Test trials: 20 (7231 frames)
 ── C. Analytical pipeline (single process) ──
   read+filter 0.011 ms/frame | reconstruction 0.229 ms/frame | total 0.240 ms/frame (16917 frames, 20 trials)
 
-Saved: ../timing_meltran_run2.json
+Saved: timing_run2.json

@@ -105,9 +105,4 @@
        • MAE error reduction:   +21.34%
 
 ═════════════════════════════════════════════════════════════════════════════════════
-═══════════════════════════════════════════════════════════════════════════════════════════════
-  Trajectory and global error plots saved to: nn-results/full_neural_vs_analytical/global_trajectory_and_error.png
-
-  Generating 3D GIF animation with global displacement (400 frames)...
-  Animation with displacement saved to: nn-results/full_neural_vs_analytical/global_pipeline_comparison.gif
 

@@ -33,7 +33,7 @@
       "repeats": 3,
       "skip_offline": false,
       "skip_analytical": false,
-      "out": "../timing_meltran_run1.json"
+      "out": "timing_run1.json"
     },
     "git_commit": "837e555e9a46de9373401cd428d46ff26ef694ac",
     "git_dirty": true

@@ -130,7 +130,7 @@ Drift rate = least-squares slope through the origin of pelvis error vs distance 
 | TCN Lite (released) | 81.7 ± 8.4 | 2.2 | 83.0 ± 9.4 | 55.3 ± 3.8 | 0.65 ± 0.11 | 45.2 ± 3.2 | 44.1 ± 3.8 |
 | Transformer (released) | 84.2 ± 12.6 | 1.8 | 83.0 ± 9.3 | 39.8 ± 5.6 | 0.67 ± 0.11 | 34.9 ± 3.0 | 33.1 ± 4.3 |
 
-'cadence, ankle minima' uses the stride detector of the manuscript (Sec. III-C) (ankle-height minima ≥ 0.7 s apart, prominence ≥ 8 mm, consecutive minima taken as one stride). 'minima/ankle' is the mean number of minima it found per ankle and trial. 'cadence, knee autocorr.' uses the stride period from the autocorrelation of the knee-flexion angle, which does not depend on the ankle height. Stance % uses the ankle forward-speed threshold of B1. Table V of the paper reports the knee-autocorrelation cadence.
+'cadence, ankle minima' uses the stride detector of the manuscript (Sec. III-C) (consecutive same-foot ankle-height minima, ≥ 0.7 s apart with prominence ≥ 8 mm, taken as one stride if 0.8 ≤ Δt ≤ 2.2 s and 0.5 ≤ d ≤ 2.2 m). 'minima/ankle' is the mean number of minima it found per ankle and trial. 'cadence, knee autocorr.' uses the stride period from the autocorrelation of the knee-flexion angle, which does not depend on the ankle height. Stance % uses the ankle forward-speed threshold of B1. Table V of the paper reports the knee-autocorrelation cadence.
 
 ### C2. Bland–Altman (method − GT) per trial
 

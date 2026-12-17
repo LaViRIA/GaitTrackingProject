@@ -1,4 +1,3 @@
-host: meltran
 date_packaged: 2026-11-26T22:49:31-06:00
 os: Linux 7.0.0-42-generic x86_64
 cpu: AMD Ryzen 7 9700X 8-Core Processor
