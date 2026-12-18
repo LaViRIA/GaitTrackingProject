@@ -236,7 +236,7 @@ The commands below are for running a single analysis by hand. Prefix the Python 
 | Table IV and Sec. IV-B (TransPose-style network) | `revision.eval_transpose val` (variant selection), `TP_FUSION=foot` and `TP_FUSION=ve` + `revision.eval_transpose val` (each translation branch alone), `revision.eval_transpose test`, then `TP_FUSION=ve` + `revision.eval_transpose test` | `transpose_{val,val_foot,val_ve,test,test_ve}.md` |
 | Sec. IV-B (inference time vs TransPose-style) | `revision.timing_transpose` | `timing_transpose.txt` (written by `tables_figures.sh timing`) |
 | Input cutoff of the networks (Sec. III-F) | `reproducibility/cutoff_check.sh` | `cutoff_check.md` |
-| Sec. IV-G (misplacement, online operation) | `revision.robustness` | `robustness.md` |
+| Sec. IV-G (sensor misplacement, causal filtering with tape-measured lengths) | `revision.robustness` | `robustness.md` |
 | Architecture search (Secs. III-F, IV-G) | `revision.arch_search` (stages in `reproducibility/arch_search.sh`) | `arch_stage1.md`, `arch_final.md`, `arch_test_winners.md` |
 | Figs. 2–4 | `reproducibility/figures.sh` | `runs/figures3d/paper_output/figures/`; the values in the figures and their captions (Sec. IV-C error distributions, the Sec. IV-D values of S18_mcd-3, TCN Lite's best case, gait metrics of Sec. IV-E) in `runs/figures3d/figs.log` |
 | Sec. V (Subject 21) | `revision.subject21` (features); `revision.analysis_main` (per-subject errors, table A4; per-trial endpoints of every model, table B4) | `subject21.md`, `analysis_main.md` |

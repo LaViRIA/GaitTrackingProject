@@ -31,7 +31,7 @@ ITEMS = [  # (paper item, produced by, output, reference)
      f"{R3}/transpose_val_foot.md", None),
     ("Sec. IV-B (velocity network alone, validation)", "test_networks.sh transpose", f"{R3}/transpose_val_ve.md", None),
     ("Table V (gait parameters)", "tables_figures.sh analyses", f"{R3}/analysis_main.md", None),
-    ("Misplacement and online operation (Sec. IV-G)", "tables_figures.sh analyses", f"{R3}/robustness.md", None),
+    ("Sensor misplacement, causal filtering with tape-measured lengths (Sec. IV-G)", "tables_figures.sh analyses", f"{R3}/robustness.md", None),
     ("Reference quality, Sec. IV-G; Sec. III-B (segment lengths); Sec. III-D (hip-separation ratio kappa)", "tables_figures.sh reference", f"{R3}/eval3d.md", None),
     ("Sec. III-B (observed frames only)", "tables_figures.sh reference", f"{R3}/observed.md", None),
     ("Sec. III-B (dataset statistics and anthropometry)", "tables_figures.sh reference", f"{R3}/reference_dataset.md", None),
