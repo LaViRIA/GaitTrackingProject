@@ -25,8 +25,6 @@ Checkpoints: nn-results/static_pivot/checkpoints/best_static_model.pt
 Usage:
     python -m models.nn_static_pivot              # Training (settings of the paper: train_all.sh)
     (test-set evaluation: evaluate_full_neural_vs_analytical.py)
-
-Author: GaitTracking Project
 """
 
 import time

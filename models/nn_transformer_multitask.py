@@ -27,8 +27,6 @@ Usage:
     python -m models.nn_transformer_multitask                         # Training (settings: train_all.sh)
     python -m models.nn_transformer_multitask --epochs 500 --lr 1e-4  # Custom hyperparameters
     (test-set evaluation: evaluate_full_neural_vs_analytical.py)
-
-Author: GaitTracking Project
 """
 
 import os

@@ -27,8 +27,6 @@ Checkpoints: nn-results/ttl_lite/checkpoints/best_ttl_lite.pt
 Usage:
     python -m models.nn_ttl_lite                  # Training (settings of the paper: train_all.sh)
     (test-set evaluation: evaluate_full_neural_vs_analytical.py)
-
-Author: GaitTracking Project
 """
 
 import os

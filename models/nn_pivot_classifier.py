@@ -25,8 +25,6 @@ Checkpoints: nn-results/pivot_classifier/checkpoints/best_pivot_classifier.pt
 Usage:
     python -m models.nn_pivot_classifier          # Training (settings of the paper: train_all.sh)
     (test-set evaluation: evaluate_full_neural_vs_analytical.py)
-
-Author: GaitTracking Project
 """
 
 import time

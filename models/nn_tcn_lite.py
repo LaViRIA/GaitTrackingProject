@@ -29,8 +29,6 @@ Usage:
     python -m models.nn_tcn_lite                         # Training (settings of the paper: train_all.sh)
     python -m models.nn_tcn_lite --epochs 500 --lr 1e-4  # Custom hyperparameters
     (test-set evaluation: evaluate_full_neural_vs_analytical.py)
-
-Author: GaitTracking Project
 """
 
 import os
