@@ -46,7 +46,7 @@ ITEMS = [  # (paper item, produced by, output, reference)
     ("Fig. 3 (trajectory and drift)", "tables_figures.sh figures", f"{F}/fig4_trajectory_and_drift_analysis_en.png", "Fig. 3 of the paper"),
     ("Fig. 4 (knee flexion, Bland-Altman)", "tables_figures.sh figures", f"{F}/fig5_biomechanical_agreement_en.png", "Fig. 4 of the paper"),
     ("Secs. IV-C, IV-D and IV-E (gait metrics; values of Figs. 2-4 and their captions)", "tables_figures.sh figures",
-     "runs/figures3d/figs.log", "reference_results/figures3d/figs.log"),
+     "runs/figures3d/figs.log", "Figs. 2-4, their captions and Secs. IV-C to IV-E of the paper"),
 ]
 
 

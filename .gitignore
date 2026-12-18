@@ -6,3 +6,6 @@ __pycache__/
 /DataSet_GaitFromIMU.zip
 /nn-results
 /paper_output
+*.log
+train.out
+.DS_Store

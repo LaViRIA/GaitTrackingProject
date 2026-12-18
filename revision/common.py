@@ -94,7 +94,8 @@ EVAL_AUG = "15"
 NET_CKPT = {"tcn": "nn-results/tcn_lite/checkpoints/best_tcn_lite.pt",
             "trans": "nn-results/transformer_multitask/checkpoints/best_multitask_model_trans.pt",
             "ttl": "nn-results/ttl_lite/checkpoints/best_ttl_lite.pt"}
-NET_LOG = {"tcn": "tcn.log", "ttl": "ttl.log", "trans": "trans.log", "static": "static.log", "pivot": "pivot.log"}
+NET_CKPT_ALL = {**NET_CKPT, "static": "nn-results/static_pivot/checkpoints/best_static_model.pt",
+                "pivot": "nn-results/pivot_classifier/checkpoints/best_pivot_classifier.pt"}
 # Seeds of the main runs, and the replacements used (in order) for runs that diverged.
 MAIN_SEEDS = (42, 1, 2, 3, 4)
 SPARE_SEEDS = (5, 6, 7)
@@ -114,13 +115,19 @@ def run_dir(net, seed, aug=None, tag=None):
 
 
 def best_val(d, net):
-    import re
-
-    log = d / "nn-results" / "train_logs" / NET_LOG[net]
-    if not (d / "DONE").exists() or not log.exists():
+    """Best validation loss of a finished run, read from its checkpoint and rounded to the
+    6 decimals that the training log prints (the value the divergence rule was applied to)."""
+    ck = d / NET_CKPT_ALL[net]
+    if not (d / "DONE").exists() or not ck.exists():
         return None
-    m = re.findall(r"Best val(?:idation)? loss: ([0-9.]+)", log.read_text(errors="ignore"))
-    return float(m[-1]) if m else None
+    key = (str(ck), ck.stat().st_mtime_ns)
+    if key not in _BEST_VAL:
+        v = torch.load(ck, map_location="cpu", weights_only=False).get("val_loss")
+        _BEST_VAL[key] = float(f"{float(v):.6f}") if v is not None else None
+    return _BEST_VAL[key]
+
+
+_BEST_VAL = {}
 
 
 def main_runs(net, aug=None, tag=None):

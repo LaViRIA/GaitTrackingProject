@@ -140,7 +140,7 @@ mv DataSet_Final/DataSet ./DataSet     # the zip stores the subjects under DataS
 
 | Folder | Contents |
 |---|---|
-| `runs/3d/<run>/` | One folder per trained network: a snapshot of the code, the checkpoint, the training log and `DONE`. Run names are listed in the headers of `train_networks.sh`, `arch_search.sh` and `ablations.sh`. |
+| `runs/3d/<run>/` | One folder per trained network: a snapshot of the code, the checkpoint, the training log (`train.out` and `nn-results/train_logs/`) and `DONE`. Run names are listed in the headers of `train_networks.sh`, `arch_search.sh` and `ablations.sh`. |
 | `runs/3d_eval_leg/slot<k>/eval.log` | Evaluation of every method for seed slot k (Table III) |
 | `runs/revision3d_leg/` | Every table, as Markdown and JSON, and **`INDEX.md`**, which maps the paper's tables and figures to these files |
 | `runs/figures3d/paper_output/figures/` | Figs. 2–4 (the header of `reproducibility/figures.sh` maps the file names to figure numbers) |
@@ -149,9 +149,10 @@ mv DataSet_Final/DataSet ./DataSet     # the zip stores the subjects under DataS
 
 **Reference outputs.** Our own outputs are in `reference_results/`, under the same file names as in `runs/`:
 
-- `reference_results/revision3d_leg/`: every table, as Markdown and JSON, plus `eval_slots/` (the seed-slot `eval.log` files and `slots.json`, corresponding to `runs/3d_eval_leg/`). `arch_test_summary.md` is our hand-written summary of the architecture search.
-- `reference_results/figures3d/figs.log`: the values that the figure script prints (the values in Figs. 2–4 and their captions: the error distributions of Sec. IV-C, the Sec. IV-D values of S18_mcd-3, TCN Lite's best case, and the gait metrics of Sec. IV-E).
-- `reference_results/timing/ryzen7-9700x_rtx5070/`: the latency measurements of Table II (`timing_run1`, `timing_run2`), on the computer named there, with its hardware in `environment.txt`.
+- `reference_results/revision3d_leg/`: every table, as Markdown and JSON, plus `eval_slots/slots.json` (the runs used in each seed slot after the divergence rule, as in `runs/3d_eval_leg/slots.json`). `aggregate3d.txt` and `aggregate3d.json` summarise the seed-slot evaluations of Table III. `arch_test_summary.md` is our hand-written summary of the architecture search.
+- `reference_results/timing/ryzen7-9700x_rtx5070/`: the latency measurements of Table II (`timing_run1.json`, `timing_run2.json`), on the computer named there, with its hardware in `environment.txt`.
+
+Logs are not part of the package: the run logs (`eval.log`, `figs.log`, `timing_run*.log`, the training logs) are written to `runs/` when you run the scripts. The values that the figure script prints in `runs/figures3d/figs.log` (the values in Figs. 2–4 and their captions: the error distributions of Sec. IV-C, the Sec. IV-D values of S18_mcd-3, TCN Lite's best case, and the gait metrics of Sec. IV-E) are compared with the paper itself.
 
 Most reference files were computed with the networks on a GPU. Three were computed on a CPU (an Intel Core i7-13620H laptop): `transpose_val*.md`, which also include the full-width TransPose runs of option B; `timing_transpose.txt`, the CPU inference comparison of Sec. IV-B; and `resources.md`, the memory and processor load measurements (Sec. V).
 
@@ -189,7 +190,7 @@ The settings of each training (window, strides, batch size, learning rate, epoch
 - the 81 ablation runs (Secs. III-F, IV-G);
 - the five runs of the selected TransPose-style network (Table IV).
 
-Each run keeps its checkpoint, its training log (reduced to one line per epoch; for the TransPose-style runs, `nn-results/train_logs/transpose.log` holds it and there is no `train.out`), and the command that trained it. `reproducibility/restore_3d_runs.sh` copies them to `runs/3d/`.
+Each run keeps its checkpoint (with its normalisation statistics, training configuration and best validation loss, from which the divergence rule and the selected runs are computed), `DONE`, and for the sequence networks `norm_stats.json`; the training logs are not included. The training settings of each network are in `train_all.sh` and `revision/run_transpose.sh`. `reproducibility/restore_3d_runs.sh` copies the runs to `runs/3d/`.
 
 **Not released, because of their size:** the 240 trainings of the architecture search (about 220 MB), the full-width TransPose variant (16 MB per run) and the 10 trainings of the input-cutoff check. Their scores are in `reference_results/revision3d_leg/`. In option A, the TransPose files therefore contain the quarter-width rows only (the "TransPose full" row of Table IV is in `reference_results/revision3d_leg/transpose_test.md`), and the cutoff check is not rerun. Option B retrains the TransPose variants and the cutoff check, and option C also the architecture search.
 

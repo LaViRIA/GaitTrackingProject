@@ -25,7 +25,6 @@ transpose_test (fused translation, Table IV) and transpose_test_ve (velocity net
 """
 import json
 import os
-import re
 import sys
 from pathlib import Path
 
@@ -57,11 +56,11 @@ def ckpt(v, s):
 
 
 def best_val(v, s):
-    log = run_dir(v, s) / "nn-results/train_logs/transpose.log"
-    if not (run_dir(v, s) / "DONE").exists() or not log.exists():
+    """Best validation loss of a finished run, from its checkpoint (6 decimals, as the log prints it)."""
+    if not (run_dir(v, s) / "DONE").exists() or not ckpt(v, s).exists():
         return None
-    m = re.findall(r"Best val loss: ([0-9.]+)", log.read_text(errors="ignore"))
-    return float(m[-1]) if m else None
+    val = torch.load(ckpt(v, s), map_location="cpu", weights_only=False).get("val_loss")
+    return float(f"{float(val):.6f}") if val is not None else None
 
 
 def kept_runs(v):
