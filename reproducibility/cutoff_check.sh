@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# Reconstructing 3D Lower-Limb Joint Trajectories During Gait from Four Wearable IMUs
+#
+# Moisés Badajoz-Martínez, Miguel-Ángel Mireles-Vázquez, Fernando Correa-Tomé, Magali Arellano-Vázquez, Felipe Torres-del-Carmen and Juan-Pablo Ramírez-Paredes
+#
+# Universidad de Guanajuato, Mexico, 2026-2027.
+#
+# Contact: jpi.ramirez@ugto.mx, jpiramirez@ieee.org
+#
 # Screening of the input low-pass cutoff of TCN Lite (Sec. III-F: moving the 7 Hz cutoff within
 # 5-13 Hz; revision/cutoff_check.py). TCN Lite is retrained with input cutoffs of
 # 5, 7, 9, 11 and 13 Hz, seeds 42 and 1, with the settings of train_all.sh and the 3D runs

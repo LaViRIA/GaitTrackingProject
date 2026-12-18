@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# Reconstructing 3D Lower-Limb Joint Trajectories During Gait from Four Wearable IMUs
+#
+# Moisés Badajoz-Martínez, Miguel-Ángel Mireles-Vázquez, Fernando Correa-Tomé, Magali Arellano-Vázquez, Felipe Torres-del-Carmen and Juan-Pablo Ramírez-Paredes
+#
+# Universidad de Guanajuato, Mexico, 2026-2027.
+#
+# Contact: jpi.ramirez@ugto.mx, jpiramirez@ieee.org
+#
 # Regenerate Figs. 2-4 of the paper with the released networks of the 3D runs (per network, the main
 # seed with the lowest validation loss: runs/3d/tcn_aug15_leg_s42, trans_aug15_leg_s5, ...; restore
 # the released runs first with reproducibility/restore_3d_runs.sh, or retrain them).

@@ -1,3 +1,11 @@
+# Reconstructing 3D Lower-Limb Joint Trajectories During Gait from Four Wearable IMUs
+#
+# Moisés Badajoz-Martínez, Miguel-Ángel Mireles-Vázquez, Fernando Correa-Tomé, Magali Arellano-Vázquez, Felipe Torres-del-Carmen and Juan-Pablo Ramírez-Paredes
+#
+# Universidad de Guanajuato, Mexico, 2026-2027.
+#
+# Contact: jpi.ramirez@ugto.mx, jpiramirez@ieee.org
+
 """Inference time of TCN Lite and the TransPose-style network (Sec. IV-B of the paper).
 
 One CPU thread, batch size 1, one 25-sample window of the 28 network inputs, forward pass only

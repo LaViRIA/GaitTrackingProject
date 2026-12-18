@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# Reconstructing 3D Lower-Limb Joint Trajectories During Gait from Four Wearable IMUs
+#
+# Moisés Badajoz-Martínez, Miguel-Ángel Mireles-Vázquez, Fernando Correa-Tomé, Magali Arellano-Vázquez, Felipe Torres-del-Carmen and Juan-Pablo Ramírez-Paredes
+#
+# Universidad de Guanajuato, Mexico, 2026-2027.
+#
+# Contact: jpi.ramirez@ugto.mx, jpiramirez@ieee.org
+#
 # Train the TransPose-style network (models/nn_transpose.py) in snapshots of the code repository.
 #   revision/run_transpose.sh REPO JOBS "variant:seed variant:seed ..."
 # Variants: tp  = TransPose widths (Table 7 of the TransPose paper, Yi et al. 2021: S1 256, S2 64, B1 64, B2 256)

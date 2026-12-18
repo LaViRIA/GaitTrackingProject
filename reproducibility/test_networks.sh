@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# Reconstructing 3D Lower-Limb Joint Trajectories During Gait from Four Wearable IMUs
+#
+# Moisés Badajoz-Martínez, Miguel-Ángel Mireles-Vázquez, Fernando Correa-Tomé, Magali Arellano-Vázquez, Felipe Torres-del-Carmen and Juan-Pablo Ramírez-Paredes
+#
+# Universidad de Guanajuato, Mexico, 2026-2027.
+#
+# Contact: jpi.ramirez@ugto.mx, jpiramirez@ieee.org
+#
 # Score the trained networks on the 20 test trials (CPU is enough; about 7 min on a 10-core laptop CPU). Uses whatever is in runs/3d/:
 # your retrained runs, or the released ones (reproducibility/restore_3d_runs.sh). A group whose runs
 # are missing is skipped with a message.

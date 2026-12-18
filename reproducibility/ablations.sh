@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# Reconstructing 3D Lower-Limb Joint Trajectories During Gait from Four Wearable IMUs
+#
+# Moisés Badajoz-Martínez, Miguel-Ángel Mireles-Vázquez, Fernando Correa-Tomé, Magali Arellano-Vázquez, Felipe Torres-del-Carmen and Juan-Pablo Ramírez-Paredes
+#
+# Universidad de Guanajuato, Mexico, 2026-2027.
+#
+# Contact: jpi.ramirez@ugto.mx, jpiramirez@ieee.org
+#
 # Trainings of the ablations (Secs. III-F and IV-G; GPU): 27 variants of TCN Lite and the Transformer
 # (8 loss-term variants each, plus design variants: no leg-length scaling, no rotation augmentation,
 # windows of 15 and 50 samples, no dilation / no self-attention / no BiLSTM), seeds 42 1 2:

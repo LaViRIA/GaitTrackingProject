@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# Reconstructing 3D Lower-Limb Joint Trajectories During Gait from Four Wearable IMUs
+#
+# Moisés Badajoz-Martínez, Miguel-Ángel Mireles-Vázquez, Fernando Correa-Tomé, Magali Arellano-Vázquez, Felipe Torres-del-Carmen and Juan-Pablo Ramírez-Paredes
+#
+# Universidad de Guanajuato, Mexico, 2026-2027.
+#
+# Contact: jpi.ramirez@ugto.mx, jpiramirez@ieee.org
+#
 # Trainings of the networks (full-3D reference, models/targets3d.py) on one machine.
 # Each run trains one network with one seed in its own snapshot of the package:
 #   runs/3d/<net>_aug<deg>[_<TAG>]_s<seed>/   (DONE marker written on success; finished runs are skipped,

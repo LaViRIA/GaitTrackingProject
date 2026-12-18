@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# Reconstructing 3D Lower-Limb Joint Trajectories During Gait from Four Wearable IMUs
+#
+# Moisés Badajoz-Martínez, Miguel-Ángel Mireles-Vázquez, Fernando Correa-Tomé, Magali Arellano-Vázquez, Felipe Torres-del-Carmen and Juan-Pablo Ramírez-Paredes
+#
+# Universidad de Guanajuato, Mexico, 2026-2027.
+#
+# Contact: jpi.ramirez@ugto.mx, jpiramirez@ieee.org
+#
 # One command for a whole reproduction. Choose a mode (README, "Choosing how far to reproduce"):
 #
 #   released  evaluate the released networks of the paper: every table and figure       CPU, ~30 min
@@ -16,7 +24,7 @@
 # Usage: reproducibility/reproduce_all.sh released|retrain|full
 set -euo pipefail
 MODE="${1:-}"
-case "$MODE" in released|retrain|full) ;; *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;; esac
+case "$MODE" in released|retrain|full) ;; *) sed -n '10,24p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;; esac
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; REPO="$(dirname "$HERE")"
 cd "$REPO"
 mkdir -p runs

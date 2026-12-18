@@ -1,3 +1,13 @@
+<!--
+Reconstructing 3D Lower-Limb Joint Trajectories During Gait from Four Wearable IMUs
+
+Moisés Badajoz-Martínez, Miguel-Ángel Mireles-Vázquez, Fernando Correa-Tomé, Magali Arellano-Vázquez, Felipe Torres-del-Carmen and Juan-Pablo Ramírez-Paredes
+
+Universidad de Guanajuato, Mexico, 2026-2027.
+
+Contact: jpi.ramirez@ugto.mx, jpiramirez@ieee.org
+-->
+
 # Reconstructing 3D Lower-Limb Joint Trajectories During Gait from Four Wearable IMUs: reproducibility package
 
 This package holds the code, the trained networks and the reference results of the paper *Reconstructing 3D Lower-Limb Joint Trajectories During Gait from Four Wearable IMUs*. The method reconstructs the 3D trajectories of the six lower-limb joints (hips, knees and ankles) from four inertial sensors worn on the thighs and shanks.

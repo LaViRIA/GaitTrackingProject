@@ -1,3 +1,13 @@
+<!--
+Reconstructing 3D Lower-Limb Joint Trajectories During Gait from Four Wearable IMUs
+
+Moisés Badajoz-Martínez, Miguel-Ángel Mireles-Vázquez, Fernando Correa-Tomé, Magali Arellano-Vázquez, Felipe Torres-del-Carmen and Juan-Pablo Ramírez-Paredes
+
+Universidad de Guanajuato, Mexico, 2026-2027.
+
+Contact: jpi.ramirez@ugto.mx, jpiramirez@ieee.org
+-->
+
 # Reproducibility scripts
 
 The main [README.md](../README.md) at the package root explains which option to choose, the dataset, and where the outputs go. Each script's header lists its steps, outputs and durations.

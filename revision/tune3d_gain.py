@@ -1,3 +1,11 @@
+# Reconstructing 3D Lower-Limb Joint Trajectories During Gait from Four Wearable IMUs
+#
+# Moisés Badajoz-Martínez, Miguel-Ángel Mireles-Vázquez, Fernando Correa-Tomé, Magali Arellano-Vázquez, Felipe Torres-del-Carmen and Juan-Pablo Ramírez-Paredes
+#
+# Universidad de Guanajuato, Mexico, 2026-2027.
+#
+# Contact: jpi.ramirez@ugto.mx, jpiramirez@ieee.org
+
 """Edge check of the 3D re-tuning (revision/tune3d.py): the selected Madgwick gain (0.01)
 lies at the lower edge of the hyperparameter grid, so the sweep is extended downward with the
 other parameters at their selected values (80 training trials). Writes OUT/tune3d_gain.json."""

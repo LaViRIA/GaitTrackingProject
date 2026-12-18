@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# Reconstructing 3D Lower-Limb Joint Trajectories During Gait from Four Wearable IMUs
+#
+# Moisés Badajoz-Martínez, Miguel-Ángel Mireles-Vázquez, Fernando Correa-Tomé, Magali Arellano-Vázquez, Felipe Torres-del-Carmen and Juan-Pablo Ramírez-Paredes
+#
+# Universidad de Guanajuato, Mexico, 2026-2027.
+#
+# Contact: jpi.ramirez@ugto.mx, jpiramirez@ieee.org
+#
 # Architecture search queue (revision/arch_grid.py): runs the job lines of JOBFILE assigned to
 # this host (line i goes to host i mod NHOSTS), 2 jobs at a time with 3 seed lanes each (6 lanes).
 # A job line is "<net> <tag> <seeds,comma,separated> [ENV=VALUE ...]"; each seed trains in
